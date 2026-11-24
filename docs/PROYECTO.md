@@ -73,7 +73,7 @@ El detalle de las estadísticas concretas a registrar **está pendiente** ("en l
 
 Decisión del usuario: **las pantallas se diseñan y programan en el orden en que las ve el usuario.**
 
-1. **Pantalla de carga** — balón que rueda sin desplazarse + "Cargando..." + escudo del equipo (genérico si no hay). ✅ Hecha (prueba de concepto).
+1. **Pantalla de carga** — balón que **bota y gira** (sombra que se encoge al subir) + "Cargando..." + escudo del equipo (genérico si no hay). ✅ Hecha.
 2. **Bienvenida** — 2-3 diapositivas saltables explicando la app.
 3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil).
 4. **Crear equipo** (opcionalmente añadir jugadores ya).

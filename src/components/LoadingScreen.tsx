@@ -24,6 +24,11 @@ type Props = {
   teamLogoUri?: string | null;
 };
 
+/** Una vuelta completa del balón (más alto = gira más lento) */
+const SPIN_DURATION_MS = 2400;
+/** Media del bote: subida o bajada (el bote completo dura el doble) */
+const BOUNCE_HALF_MS = 450;
+
 const COLORS = {
   background: '#0F1B2D',
   ball: '#E8772E',
@@ -40,25 +45,79 @@ export default function LoadingScreen({ teamLogoUri }: Props) {
   const ballSize = Math.min(shortSide * 0.32, 180);
   const logoSize = Math.min(shortSide * 0.3, 160);
 
+  // Altura del bote y tamaño de la sombra, proporcionales al balón
+  const bounceHeight = ballSize * 0.5;
+  const shadowHeight = ballSize * 0.2;
+
   const spin = useRef(new Animated.Value(0)).current;
+  // 0 = balón en el suelo, 1 = punto más alto del bote
+  const bounce = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const loop = Animated.loop(
+    const useNativeDriver = Platform.OS !== 'web';
+
+    const spinLoop = Animated.loop(
       Animated.timing(spin, {
         toValue: 1,
-        duration: 1400,
+        duration: SPIN_DURATION_MS,
         easing: Easing.linear,
-        useNativeDriver: Platform.OS !== 'web',
+        useNativeDriver,
       }),
     );
-    loop.start();
-    return () => loop.stop();
-  }, [spin]);
+
+    // Gravedad: sube frenando (ease-out) y baja acelerando (ease-in)
+    const bounceLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bounce, {
+          toValue: 1,
+          duration: BOUNCE_HALF_MS,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver,
+        }),
+        Animated.timing(bounce, {
+          toValue: 0,
+          duration: BOUNCE_HALF_MS,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver,
+        }),
+      ]),
+    );
+
+    spinLoop.start();
+    bounceLoop.start();
+    return () => {
+      spinLoop.stop();
+      bounceLoop.stop();
+    };
+  }, [spin, bounce]);
 
   const rotate = spin.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
   });
+
+  // Aplastamiento al tocar el suelo (solo en el primer 8 % del recorrido)
+  const SQUASH = 0.12;
+  const scaleY = bounce.interpolate({
+    inputRange: [0, 0.08, 1],
+    outputRange: [1 - SQUASH, 1, 1],
+  });
+  const scaleX = bounce.interpolate({
+    inputRange: [0, 0.08, 1],
+    outputRange: [1 + SQUASH * 0.8, 1, 1],
+  });
+  // Al aplastarse desde el centro, la base del balón subiría: se compensa bajándolo
+  const translateY = Animated.add(
+    bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -bounceHeight] }),
+    bounce.interpolate({
+      inputRange: [0, 0.08, 1],
+      outputRange: [ballSize * 0.46 * SQUASH, 0, 0],
+    }),
+  );
+
+  // La sombra se encoge y se aclara cuando el balón está arriba
+  const shadowScale = bounce.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] });
+  const shadowOpacity = bounce.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0.15] });
 
   return (
     <View style={styles.container}>
@@ -75,28 +134,49 @@ export default function LoadingScreen({ teamLogoUri }: Props) {
         )}
       </View>
 
-      <View style={{ width: ballSize, height: ballSize * 1.15, alignItems: 'center' }}>
-        {/* Sombra fija en el suelo: el balón gira sobre ella sin desplazarse */}
-        <Svg
-          width={ballSize}
-          height={ballSize * 0.2}
-          style={{ position: 'absolute', bottom: 0 }}
+      {/* "Escenario" del bote: deja hueco arriba para que el balón suba */}
+      <View
+        style={{
+          width: ballSize,
+          height: bounceHeight + ballSize + shadowHeight / 2,
+          alignItems: 'center',
+        }}
+      >
+        {/* Sombra en el suelo: no sube con el balón, solo cambia de tamaño y opacidad */}
+        <Animated.View
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            opacity: shadowOpacity,
+            transform: [{ scale: shadowScale }],
+          }}
         >
-          <Ellipse
-            cx={ballSize / 2}
-            cy={ballSize * 0.1}
-            rx={ballSize * 0.38}
-            ry={ballSize * 0.06}
-            fill="#000"
-            opacity={0.35}
-          />
-        </Svg>
+          <Svg width={ballSize} height={shadowHeight}>
+            <Ellipse
+              cx={ballSize / 2}
+              cy={shadowHeight / 2}
+              rx={ballSize * 0.38}
+              ry={ballSize * 0.06}
+              fill="#000"
+            />
+          </Svg>
+        </Animated.View>
 
-        <View style={{ width: ballSize, height: ballSize }}>
+        {/* Balón: bota (translateY + aplastamiento) y gira por dentro */}
+        <Animated.View
+          style={{
+            position: 'absolute',
+            // El círculo del SVG deja un 4 % de margen: así la base toca el centro de la sombra
+            bottom: shadowHeight / 2 - ballSize * 0.04,
+            width: ballSize,
+            height: ballSize,
+            transform: [{ translateY }, { scaleX }, { scaleY }],
+          }}
+        >
           <Animated.View style={{ transform: [{ rotate }] }}>
             <BallSeams size={ballSize} />
           </Animated.View>
-          {/* Brillo fijo encima: la luz no gira con el balón, así parece que rueda */}
+          {/* Brillo encima: bota con el balón pero no gira (la luz viene siempre del mismo sitio) */}
           <Svg width={ballSize} height={ballSize} style={StyleSheet.absoluteFill}>
             <Defs>
               <RadialGradient id="shine" cx="35%" cy="30%" r="70%">
@@ -107,7 +187,7 @@ export default function LoadingScreen({ teamLogoUri }: Props) {
             </Defs>
             <Circle cx="50%" cy="50%" r={ballSize * 0.46} fill="url(#shine)" />
           </Svg>
-        </View>
+        </Animated.View>
       </View>
 
       <Text style={styles.loadingText}>Cargando...</Text>

@@ -65,3 +65,25 @@ Notas de entorno detectadas:
 - ✅ Proyecto creado y pantalla de carga hecha.
 - ✅ Repo privado en GitHub creado y con todo subido.
 - ⏭️ Siguiente pantalla: **Bienvenida** (2-3 diapositivas saltables). Al hacerla, implantar **Expo Router** (`src/app/`).
+
+---
+
+## 2026-11-24 — Pantalla de carga: balón que bota
+
+El usuario ya tiene la app corriendo en su móvil con Expo Go ✅. Pide: que el balón **bote** y que **gire más lento**. (Cambia la idea inicial de "balón que no se mueve de su sitio".)
+
+Cambios en `src/components/LoadingScreen.tsx`:
+- Constantes nuevas arriba del archivo para ajustar fácilmente:
+  - `SPIN_DURATION_MS = 2400` (antes 1400) → una vuelta cada 2,4 s.
+  - `BOUNCE_HALF_MS = 450` → subida 450 ms + bajada 450 ms (bote completo 0,9 s).
+- Nuevo `Animated.Value` `bounce` (0 = suelo, 1 = punto más alto), en bucle `sequence`: sube con `Easing.out(quad)` (frena) y baja con `Easing.in(quad)` (acelera) → efecto de gravedad.
+- Altura del bote: `bounceHeight = ballSize * 0.5`.
+- **Aplastamiento** al tocar el suelo (`SQUASH = 0.12`): en el primer 8 % del recorrido `scaleY` 0.88 y `scaleX` 1.096. Como la escala se aplica desde el centro, se compensa con un `translateY` extra (`ballSize * 0.46 * SQUASH`) para que la base siga tocando el suelo.
+- **Sombra**: ya no es fija; está en un `Animated.View` que se encoge (`scale` 1 → 0.55) y se aclara (`opacity` 0.4 → 0.15) cuando el balón sube. No se desplaza.
+- Estructura: un "escenario" de alto `bounceHeight + ballSize + shadowHeight/2`; sombra anclada abajo; balón en `position: absolute` con su base en el centro de la sombra (`bottom = shadowHeight/2 - ballSize*0.04`, por el margen del 4 % del círculo en el SVG).
+- El **brillo** bota con el balón (está dentro del mismo `Animated.View` exterior) pero **no gira** (solo rota el `Animated.View` interior de las costuras).
+- Todas las animaciones usan `useNativeDriver` (salvo en web) → fluidas aunque el hilo de JS esté ocupado.
+
+Verificación: `npx.cmd tsc --noEmit` sin errores. Lo comprueba el usuario en su móvil (recarga en vivo).
+
+Estado: ✅ pantalla de carga con bote. ⏭️ Siguiente: **Bienvenida** + implantar **Expo Router**.
