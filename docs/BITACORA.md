@@ -245,3 +245,9 @@ Diseñar con el usuario la **pantalla de inicio** (y desde ahí: jugadores, nuev
 
 ### Siguiente paso
 **Plantilla**: lista de jugadores + alta/edición de jugador (definir con el usuario los campos de la ficha).
+
+---
+
+## 2026-11-24 — Idea anotada: precio y varios dispositivos
+
+Idea del usuario **para el final**: subir un poco el precio de la suscripción anunciando que con una misma cuenta se puede usar en varios dispositivos, aclarando que no se comparten los equipos. Anotada en PROYECTO.md §3 con el matiz de que "misma cuenta" no cruza entre iOS y Android. Sin cambios de código.
