@@ -15,6 +15,10 @@ import { COLORS } from '@/theme';
 type Props = {
   /** Ruta de la imagen del escudo del equipo. Si no hay, se muestra uno genérico. */
   teamLogoUri?: string | null;
+  /** Color principal del equipo (si ya hay equipo creado) */
+  teamColor?: string | null;
+  /** Iniciales para el escudo genérico (si el equipo no tiene escudo propio) */
+  teamInitials?: string | null;
 };
 
 /** Una vuelta completa del balón (más alto = gira más lento) */
@@ -22,7 +26,7 @@ const SPIN_DURATION_MS = 2400;
 /** Media del bote: subida o bajada (el bote completo dura el doble) */
 const BOUNCE_HALF_MS = 450;
 
-export default function LoadingScreen({ teamLogoUri }: Props) {
+export default function LoadingScreen({ teamLogoUri, teamColor, teamInitials }: Props) {
   const { width, height } = useWindowDimensions();
   const shortSide = Math.min(width, height);
   const ballSize = Math.min(shortSide * 0.32, 180);
@@ -104,7 +108,7 @@ export default function LoadingScreen({ teamLogoUri }: Props) {
 
   return (
     <View style={styles.container}>
-      <TeamBadge size={logoSize} logoUri={teamLogoUri} />
+      <TeamBadge size={logoSize} logoUri={teamLogoUri} color={teamColor} initials={teamInitials} />
 
       {/* "Escenario" del bote: deja hueco arriba para que el balón suba */}
       <View

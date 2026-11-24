@@ -15,7 +15,17 @@ export const COLORS = {
   ball: '#E8772E',
   ballSeam: '#2A1608',
   badgeFill: '#1E3A5F',
+  danger: '#FF6B6B',
 };
+
+/** Opciones de cabecera comunes para las pantallas que muestran barra superior con "atrás" */
+export const HEADER_OPTIONS = {
+  headerShown: true,
+  headerStyle: { backgroundColor: COLORS.background },
+  headerTintColor: COLORS.text,
+  headerShadowVisible: false,
+  animation: 'default',
+} as const;
 
 export const SPACING = {
   xs: 4,

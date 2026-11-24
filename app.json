@@ -24,7 +24,16 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "La app necesita acceder a tus fotos para poner el escudo del equipo y las fotos de los jugadores.",
+          "cameraPermission": "La app necesita acceder a la cámara para hacer la foto del escudo del equipo y de los jugadores.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

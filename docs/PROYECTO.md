@@ -8,7 +8,7 @@
 
 ## 1. Qué es la app
 
-App para llevar la **estadística avanzada de partidos de baloncesto desde el banquillo**, pensada para **ligas menores (de EBA hacia abajo)** y categorías **desde minibasket**. Además de registrar estadísticas, ofrece análisis post partido y de temporada, fichas de jugador (exportables a PDF) y recomendaciones de ejercicios de entrenamiento.
+App para llevar la **estadística avanzada de partidos de baloncesto desde el banquillo**, pensada para **ligas menores (de EBA hacia abajo)**. Categorías seleccionables: **Infantil, Cadete, Junior, Sénior y Otra** (el usuario quitó las de minibasket el 2026-11-24; "Otra" permite escribir cualquier categoría). Además de registrar estadísticas, ofrece análisis post partido y de temporada, fichas de jugador (exportables a PDF) y recomendaciones de ejercicios de entrenamiento.
 
 Prioridades del usuario (propietario del proyecto):
 - **Muy completa pero muy fácil de usar.** La pantalla de partido en directo debe ser rapidísima (lo que la hace triunfar o fracasar).
@@ -45,7 +45,7 @@ Prioridades del usuario (propietario del proyecto):
 
 ### 2.3 Formato de partido
 
-- **4 cuartos de 10 minutos**, prórrogas de **5 minutos**, **sin minutos obligatorios** (también en minibasket).
+- **4 cuartos de 10 minutos**, prórrogas de **5 minutos**, **sin minutos obligatorios**.
 - Nº de periodos y duración serán **configurables** igualmente (cubre torneos/federaciones con otras normas; coste casi nulo).
 
 ### 2.4 Fases orientativas
@@ -76,15 +76,20 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 1. **Pantalla de carga** — balón que **bota y gira** (sombra que se encoge al subir) + "Cargando..." + escudo del equipo (**redondo**; genérico si no hay). ✅ Hecha.
 2. **Bienvenida** — 3 diapositivas saltables explicando la app (textos provisionales). ✅ Hecha.
 3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil). ✅ Hecha (los dos botones llevan a una pantalla provisional "Próximamente").
-4. **Crear equipo** (opcionalmente añadir jugadores ya). Requiere **permisos de cámara y galería** (escudo y fotos de jugadores). ⏭️ Siguiente.
-5. **Pantalla de inicio.**
+4. **Crear equipo** + confirmación "¡Equipo creado!" (Añadir jugadores / Más tarde). ✅ Hecha. Permisos de cámara y galería.
+5. **Pantalla de inicio.** ⏳ Provisional (solo muestra el equipo). ⏭️ Siguiente a diseñar.
+
+**Arranque de la app (decidido):** la bienvenida y "¿Cómo quieres empezar?" **solo aparecen mientras no hay ningún equipo** en el dispositivo. En cuanto se crea un equipo o se restaura una copia, la app arranca siempre: carga (con el escudo y color de ese equipo) → **inicio con el último equipo usado**. Crear más equipos, cambiar de equipo y restaurar copias se hará desde dentro de la app (inicio / ajustes).
 
 ### 4.1 Equipos y temporadas (decidido 2026-11-24)
 
 - **Un usuario puede llevar varios equipos** con una sola suscripción (p. ej. infantil y junior del mismo club).
 - Cada equipo persiste entre años y tiene **temporadas** dentro (2026/27, 2027/28…). Al empezar una temporada nueva se ofrece **copiar la plantilla** de la anterior (marcar quién sigue). Las estadísticas van por temporada; el historial del jugador se acumula.
-- **Datos del equipo:** obligatorios solo **nombre** y **categoría** (minibasket, preinfantil, infantil, cadete, junior, sénior…; de la categoría sale la configuración por defecto de los periodos). Opcionales: **escudo** (cámara o galería, recortado, **siempre redondo**), género (masculino/femenino/mixto), temporada (autorrellenada, p. ej. 2026/27), competición/liga (texto libre), club, entrenador y ayudantes (salen en los PDF), **color principal**.
-- **Color principal + escudo personalizan la app** (botones, cabeceras, pantalla de carga, PDF).
+- **Datos del equipo:** obligatorios solo **nombre** y **categoría** (**Infantil, Cadete, Junior, Sénior, Otra** → con "Otra" se escribe el nombre) y la temporada (autorrellenada). Opcionales: **escudo** (cámara o galería, recortado, **siempre redondo**), género (masculino/femenino/mixto), temporada (autorrellenada, p. ej. 2026/27), competición/liga (texto libre), club, entrenador y ayudantes (salen en los PDF), **color principal**.
+- **Color principal**: paleta de 12 colores de equipación (no selector libre). Sin escudo propio, se dibuja uno genérico con las **iniciales** del equipo sobre su color.
+- **Color principal + escudo personalizan la app** (botones, cabeceras, pantalla de carga, PDF). Hoy ya se usan en la pantalla de carga y en el escudo; el resto, en el rediseño.
+- **Imágenes** (escudo y fotos): recorte cuadrado (iOS siempre cuadrado; Android forzado 1:1), reducidas a **512 px** y JPEG 70 %, guardadas en la carpeta de documentos de la app (`images/logos`, `images/players`).
+- **Permisos:** la **galería no necesita permiso** en iOS ni Android (selector del sistema); la **cámara sí** (se pide la primera vez; si se deniega se muestra aviso con botón "Abrir ajustes"). Micrófono bloqueado. Textos de permiso en español en `app.json`.
 - Tras guardar el equipo: *"¿Añadir jugadores ahora?"* (alta rápida). La ficha completa del jugador es una pantalla aparte que se diseña después.
 
 ### 4.2 Enfoque MVP (decidido 2026-11-24)
@@ -140,7 +145,9 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 | Web (previsualización en portátil) | `react-dom`, `react-native-web`, `@expo/metro-runtime`. |
 | Navegación | **Expo Router** (rutas en `src/app/`, cada archivo es una pantalla; `package.json` → `"main": "expo-router/entry"`). Alias de imports `@/` → `src/`. |
 | Estilos | Provisionales, centralizados en `src/theme.ts` (colores, espaciados, radios, ancho máximo en tablet). |
-| Base de datos local | **SQLite** (`expo-sqlite`) — previsto. |
+| Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts`. IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings`. |
+| Imágenes | `expo-image-picker` (cámara/galería), `expo-image-manipulator` (reducir/comprimir), `expo-file-system` (guardar en documentos). Lógica en `src/lib/images.ts`. |
+| Plataformas | **iOS y Android (móvil y tablet) por igual.** Cada cambio se empaqueta para ambos (`expo export --platform android --platform ios`). La **vista web** ya **no** sirve para probar pantallas con base de datos (SQLite en web requiere configuración extra que no compensa): se prueba en los dispositivos. |
 | PDF / compartir | `expo-print` + `expo-sharing` — previsto. |
 | Pagos | StoreKit / Play Billing nativos (requerirá *development build*, no funciona en Expo Go) — previsto. |
 | Compilación / publicación | EAS Build + EAS Submit. |
@@ -192,16 +199,27 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 basket-stats/
 ├─ src/
 │  ├─ app/                 ← pantallas (Expo Router: cada archivo = una ruta)
-│  │  ├─ _layout.tsx       ← navegación raíz (Stack sin cabecera, StatusBar clara)
-│  │  ├─ index.tsx         ← 1. Carga (2 s mínimo) → /bienvenida
-│  │  ├─ bienvenida.tsx    ← 2. Diapositivas de bienvenida
-│  │  ├─ empezar.tsx       ← 3. Crear equipo / Restaurar copia
+│  │  ├─ _layout.tsx       ← raíz: SQLiteProvider + Stack (sin cabecera salvo donde se activa)
+│  │  ├─ index.tsx         ← 1. Carga (2 s mín.) → /inicio si hay equipo, si no /bienvenida
+│  │  ├─ bienvenida.tsx    ← 2. Diapositivas de bienvenida (solo primer uso)
+│  │  ├─ empezar.tsx       ← 3. Crear equipo / Restaurar copia (solo primer uso)
+│  │  ├─ equipo/
+│  │  │  ├─ nuevo.tsx      ← 4. Formulario de crear equipo
+│  │  │  └─ creado.tsx     ← confirmación: Añadir jugadores / Más tarde
+│  │  ├─ inicio.tsx        ← 5. Inicio (provisional)
 │  │  └─ proximamente.tsx  ← provisional para funciones aún no hechas (param `titulo`)
 │  ├─ components/          ← piezas reutilizables (no son rutas)
 │  │  ├─ LoadingScreen.tsx ← balón que bota + escudo + "Cargando..."
-│  │  ├─ TeamBadge.tsx     ← escudo redondo (imagen o genérico)
-│  │  └─ PrimaryButton.tsx ← botón grande (primario / secundario)
-│  └─ theme.ts             ← colores y medidas (provisional)
+│  │  ├─ TeamBadge.tsx     ← escudo redondo (imagen o genérico con iniciales y color) + teamInitials()
+│  │  ├─ PrimaryButton.tsx ← botón grande (primario / secundario)
+│  │  └─ form.tsx          ← Field, TextField, ChipGroup, SectionTitle
+│  ├─ db/
+│  │  ├─ database.ts       ← nombre de la BD + migraciones
+│  │  └─ teams.ts          ← equipos, temporadas, ajustes (CRUD) + CATEGORIES, GENDERS, currentSeason()
+│  ├─ lib/
+│  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar imágenes, abrir ajustes
+│  │  └─ colors.ts         ← paleta de colores de equipo + color de texto legible
+│  └─ theme.ts             ← colores, medidas y cabecera común (provisional)
 ├─ docs/                   ← PROYECTO.md (decisiones) y BITACORA.md (registro)
 ├─ assets/                 ← iconos de la app
 ├─ app.json, package.json, tsconfig.json

@@ -1,25 +1,49 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import LoadingScreen from '@/components/LoadingScreen';
+import { teamInitials } from '@/components/TeamBadge';
+import { getStartupTeam, type Team } from '@/db/teams';
 
 /** Tiempo mínimo que se ve la pantalla de carga (para que la animación no sea un parpadeo) */
 const MIN_LOADING_MS = 2000;
 
 /**
  * Pantalla 1 — Carga.
- * De momento solo espera y pasa a la bienvenida.
- * Más adelante aquí se abrirá la base de datos y se decidirá el destino:
- *  - si ya hay algún equipo creado → pantalla de inicio
- *  - si no → bienvenida
+ * Decide a dónde ir:
+ *  - Si ya hay algún equipo en el dispositivo → inicio (con el escudo de ese equipo en la carga).
+ *  - Si no hay ninguno (primer uso) → bienvenida.
  */
 export default function Index() {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      router.replace('/bienvenida');
-    }, MIN_LOADING_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const db = useSQLiteContext();
+  const [team, setTeam] = useState<Team | null>(null);
 
-  // Sin escudo de momento: se muestra el genérico hasta que el usuario suba el suyo
-  return <LoadingScreen teamLogoUri={null} />;
+  useEffect(() => {
+    let cancelled = false;
+    const startedAt = Date.now();
+
+    (async () => {
+      const startupTeam = await getStartupTeam(db);
+      if (cancelled) return;
+      setTeam(startupTeam);
+
+      const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
+      setTimeout(() => {
+        if (cancelled) return;
+        router.replace(startupTeam ? '/inicio' : '/bienvenida');
+      }, remaining);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [db]);
+
+  return (
+    <LoadingScreen
+      teamLogoUri={team?.logo_path}
+      teamColor={team?.color}
+      teamInitials={team ? teamInitials(team.name) : null}
+    />
+  );
 }

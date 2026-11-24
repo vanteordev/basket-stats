@@ -129,3 +129,69 @@ Estado: ✅ pantalla de carga con bote. ⏭️ Siguiente: **Bienvenida** + impla
 
 ### Siguiente paso
 **Pantalla 4 — Crear equipo**: formulario (nombre, categoría, escudo, color, etc.), permisos de cámara/galería (`expo-image-picker`, con textos de permiso en `app.json`), recorte redondo del escudo, y **almacenamiento local** (introducir SQLite: `expo-sqlite`). Comentarlo antes con el usuario.
+
+---
+
+## 2026-11-24 — Pantalla 4: Crear equipo + base de datos local + arranque inteligente
+
+### Decisiones del usuario
+- **Categorías:** solo **Infantil, Cadete, Junior, Sénior y Otra** (fuera Premini, Minibasket, Preinfantil, Sub-22, Veteranos). Con "Otra" se escribe el nombre.
+- **Color del equipo:** paleta de 12 colores (aprobada).
+- Confirmado: bienvenida y "¿Cómo quieres empezar?" **solo en el primer uso**; después la app abre directamente el equipo.
+- Recordatorio del usuario: **se desarrolla para iOS y Android por igual** → cada cambio se empaqueta y revisa para ambas plataformas.
+
+### Librerías (consultada antes la documentación de SDK 58)
+`npx.cmd expo install expo-sqlite expo-image-picker expo-image-manipulator expo-file-system expo-crypto`
+- `expo-sqlite` añadió su plugin a `app.json` automáticamente.
+- `app.json`: plugin `expo-image-picker` con `photosPermission` y `cameraPermission` en español y `microphonePermission: false` (bloquea el permiso de micrófono en Android).
+- Todas incluidas en **Expo Go** → se puede probar sin development build.
+
+### Base de datos (`src/db/`)
+- `database.ts`: `DATABASE_NAME = 'basketstats.db'`, `migrateDbIfNeeded(db)` (patrón oficial con `PRAGMA user_version`, `DATABASE_VERSION = 1`). Activa `foreign_keys` en **cada** apertura (SQLite no lo recuerda) y `journal_mode = WAL`. Tablas v1:
+  - `teams` (id UUID, name, category, category_other, gender, club, competition, coach, assistants, color, logo_path, created_at, updated_at)
+  - `seasons` (id, team_id → teams ON DELETE CASCADE, name '2026/27', start_year, created_at) + índice por equipo
+  - `settings` (key, value) — p. ej. `last_team_id`
+  - Para cambiar el esquema en el futuro: subir `DATABASE_VERSION` y añadir bloque `if (version < N)`.
+- `teams.ts`: `CATEGORIES`, `GENDERS`, tipos `Team`/`NewTeamInput`, `currentSeason()` (desde julio cuenta ya la temporada siguiente), `createTeam()` (transacción: equipo + primera temporada + `last_team_id`), `getTeam()`, `countTeams()`, `getStartupTeam()` (último usado o el más reciente; null si no hay), `categoryLabel()`, `getSetting()`/`setSetting()`.
+- `_layout.tsx`: todo envuelto en `<SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDbIfNeeded}>`; pantallas usan `useSQLiteContext()`.
+
+### Imágenes (`src/lib/images.ts`)
+- `pickSquareImage('camera' | 'library')` → recorte cuadrado (`allowsEditing`, `aspect [1,1]`; en iOS el recorte siempre es cuadrado), reduce a **512 px** máx. y guarda JPEG **70 %** (en caché) con `ImageManipulator.manipulate().resize().renderAsync().saveAsync()`. Devuelve `ok` / `canceled` / `denied`.
+  - Cámara: `requestCameraPermissionsAsync()` antes de abrirla. Galería: sin permiso (selector del sistema, iOS y Android).
+- `persistImage(tempUri, 'logos'|'players')` → copia a `Paths.document/images/<carpeta>/<uuid>.jpg` (la caché la puede borrar el sistema). **Ojo SDK 58:** `File.copy()` es **asíncrono** (existe `copySync`).
+- `deleteImage(uri)`, `openAppSettings()` (`Linking.openSettings()`).
+- La imagen solo se copia a documentos **al guardar** el equipo → elegir varias veces no deja basura permanente.
+
+### Componentes
+- `TeamBadge.tsx`: nuevas props `color` (aro / relleno) e `initials`; el genérico usa el color del equipo con texto blanco o negro según contraste (`readableTextColor`). Nueva función `teamInitials(name)` ("Club Baloncesto Alcalá" → "CBA").
+- `form.tsx` (nuevo): `Field` (etiqueta, *, error/ayuda), `TextField`, `ChipGroup` (píldoras, opcionalmente desmarcables), `SectionTitle`.
+- `lib/colors.ts` (nuevo): `TEAM_COLORS` (12), `DEFAULT_TEAM_COLOR` (azul), `readableTextColor()`.
+- `theme.ts`: añadido `COLORS.danger` y `HEADER_OPTIONS` (cabecera común con "atrás").
+- `LoadingScreen.tsx`: nuevas props `teamColor` y `teamInitials` (muestra el escudo del equipo guardado).
+
+### Pantallas
+- `index.tsx` (carga): lee `getStartupTeam()`; muestra su escudo/color; tras ≥2 s → `/inicio` si hay equipo, `/bienvenida` si no.
+- `empezar.tsx`: "Crear mi equipo" → `/equipo/nuevo`.
+- `equipo/nuevo.tsx` (**pantalla 4**, con cabecera "Nuevo equipo" y atrás):
+  - Escudo: vista previa 120 px (con iniciales y color en directo), botones 📷 Cámara / 🖼️ Galería / Quitar, indicador de carga, aviso + "Abrir ajustes" si se deniega la cámara.
+  - Nombre* (máx. 60), Categoría* (chips; "Otra" muestra campo de nombre), Color (12 muestras), Temporada* (autorrellenada, formato `2026/27` validado).
+  - "Más datos (opcional)": Género (chips desmarcables), Club, Competición/liga, Entrenador/a, Ayudantes (separados por comas).
+  - Validación al pulsar "Guardar equipo" con errores bajo cada campo. Guardar: copia el escudo → `createTeam()` → `router.replace('/equipo/creado?id=…')`.
+  - `KeyboardAvoidingView` (`padding` en iOS, `height` en Android) + `keyboardShouldPersistTaps="handled"`. Ancho máx. en tablet.
+- `equipo/creado.tsx`: escudo + "¡Equipo creado!" + nombre; **Añadir jugadores** (→ `/proximamente` por ahora) y **Más tarde** (→ `router.dismissAll()` + `replace('/inicio')`, para que "atrás" no vuelva al primer uso).
+- `inicio.tsx` (**provisional**): escudo, nombre y categoría del equipo + "en construcción".
+
+### Verificación
+- `npx.cmd tsc --noEmit` → sin errores.
+- `npx.cmd expo export --platform android --platform ios` → **Android (1295 módulos) e iOS (1322 módulos) empaquetan bien.**
+- `npx.cmd expo-doctor` → 20/20 OK.
+- **La vista web ya no sirve** para pantallas con BD (SQLite web necesitaría wasm + cabeceras COOP/COEP; no compensa). Pruebas en dispositivo.
+- Pendiente: prueba del usuario en iPhone/Android (nuevas librerías → **reiniciar con `npx expo start --clear`**).
+
+### Limitaciones conocidas / pendientes
+- En Android, el botón físico "atrás" en "¡Equipo creado!" vuelve a "¿Cómo quieres empezar?" (el equipo ya está guardado). Se resolverá al rediseñar la navegación de inicio.
+- No hay aún editar/borrar equipo, ni cambiar de equipo, ni color aplicado al resto de la interfaz.
+- Para volver a ver el primer uso hay que borrar los datos de la app (en Expo Go: borrar datos de Expo Go o desinstalar/reinstalar).
+
+### Siguiente paso
+Diseñar con el usuario la **pantalla de inicio** (y desde ahí: jugadores, nuevo partido, cambiar/añadir equipo, ajustes).

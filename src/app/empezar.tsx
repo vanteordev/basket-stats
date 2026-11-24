@@ -6,7 +6,8 @@ import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 /**
  * Pantalla 3 — Elegir cómo empezar.
- * - Crear mi equipo → formulario de equipo (pantalla 4, pendiente)
+ * Solo aparece mientras no haya ningún equipo en el dispositivo (primer uso).
+ * - Crear mi equipo → formulario de equipo (pantalla 4)
  * - Restaurar una copia de seguridad → para quien cambia de móvil (pendiente)
  */
 export default function Empezar() {
@@ -24,9 +25,7 @@ export default function Empezar() {
             title="Crear mi equipo"
             description="Empieza desde cero: crea tu equipo y añade a tus jugadores."
             highlighted
-            onPress={() =>
-              router.push({ pathname: '/proximamente', params: { titulo: 'Crear equipo' } })
-            }
+            onPress={() => router.push('/equipo/nuevo')}
           />
 
           <OptionCard
