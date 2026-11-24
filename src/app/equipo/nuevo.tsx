@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import TeamForm, { SEASON_PATTERN, type TeamFormValues } from '@/components/TeamForm';
+import TeamForm, { type TeamFormValues } from '@/components/TeamForm';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { createTeam, currentSeason } from '@/db/teams';
 import { DEFAULT_TEAM_COLOR } from '@/lib/colors';
 import { persistImage } from '@/lib/images';
+import { parseSeason } from '@/lib/seasons';
 
 const EMPTY: TeamFormValues = {
   logoUri: null,
@@ -30,12 +31,12 @@ export default function NuevoEquipo() {
 
   const save = async (values: TeamFormValues & { category: NonNullable<TeamFormValues['category']> }) => {
     const logoPath = values.logoUri ? await persistImage(values.logoUri, 'logos') : null;
-    const startYear = Number(SEASON_PATTERN.exec(values.season.trim())![1]);
+    const season = parseSeason(values.season)!; // ya validada por el formulario
     const teamId = await createTeam(db, {
       ...values,
       logoPath,
-      seasonName: values.season,
-      seasonStartYear: startYear,
+      seasonName: season.name,
+      seasonStartYear: season.startYear,
     });
     await selectTeam(teamId); // el equipo recién creado pasa a ser el equipo actual
     router.replace({ pathname: '/equipo/creado', params: { id: teamId } });

@@ -11,7 +11,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import PrimaryButton from '@/components/PrimaryButton';
 import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
@@ -44,7 +44,9 @@ export default function Bienvenida() {
   const [index, setIndex] = useState(0);
   const isLast = index === SLIDES.length - 1;
 
-  const goToStart = () => router.replace('/empezar');
+  // ?repaso=1 → abierta desde Ajustes: al terminar se vuelve atrás en vez de ir al primer uso
+  const { repaso } = useLocalSearchParams<{ repaso?: string }>();
+  const goToStart = () => (repaso === '1' ? router.back() : router.replace('/empezar'));
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const newIndex = Math.round(e.nativeEvent.contentOffset.x / width);

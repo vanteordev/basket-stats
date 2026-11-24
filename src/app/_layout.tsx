@@ -26,6 +26,18 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ animation: 'default' }} />
           <Stack.Screen name="equipo/nuevo" options={{ ...HEADER_OPTIONS, title: 'Nuevo equipo' }} />
           <Stack.Screen name="equipo/editar/[id]" options={{ ...HEADER_OPTIONS, title: 'Editar equipo' }} />
+          <Stack.Screen name="equipo/temporadas" options={{ ...HEADER_OPTIONS, title: 'Temporadas' }} />
+          <Stack.Screen name="equipo/temporada-nueva" options={{ ...HEADER_OPTIONS, title: 'Nueva temporada' }} />
+          <Stack.Screen name="jugador/nuevo" options={{ ...HEADER_OPTIONS, title: 'Nuevo jugador' }} />
+          <Stack.Screen name="jugador/[id]" options={{ ...HEADER_OPTIONS, title: 'Ficha del jugador' }} />
+          <Stack.Screen name="jugador/editar/[id]" options={{ ...HEADER_OPTIONS, title: 'Editar jugador' }} />
+          <Stack.Screen name="partido/preparar" options={{ ...HEADER_OPTIONS, title: 'Nuevo partido' }} />
+          <Stack.Screen name="copia-seguridad" options={{ ...HEADER_OPTIONS, title: 'Copia de seguridad' }} />
+          <Stack.Screen name="restaurar" options={{ ...HEADER_OPTIONS, title: 'Restaurar copia' }} />
+          <Stack.Screen name="bloqueo" options={{ ...HEADER_OPTIONS, title: 'Bloqueo' }} />
+          <Stack.Screen name="pin" options={{ ...HEADER_OPTIONS, title: 'PIN' }} />
+          <Stack.Screen name="privacidad" options={{ ...HEADER_OPTIONS, title: 'Privacidad' }} />
+          <Stack.Screen name="suscripcion" options={{ ...HEADER_OPTIONS, title: 'Suscripción' }} />
           <Stack.Screen name="proximamente" options={{ ...HEADER_OPTIONS, title: '' }} />
         </Stack>
         <StatusBar style="light" />

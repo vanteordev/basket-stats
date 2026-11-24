@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { TextField } from '@/components/form';
+import { normalizeForCompare } from '@/lib/text';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
 type Props = {
@@ -20,11 +21,11 @@ type Props = {
   message: string;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
+  /** Texto del botón de confirmar (por defecto "Borrar") */
+  confirmLabel?: string;
 };
 
-/** Normaliza para comparar: sin espacios sobrantes, sin mayúsculas y sin tildes */
-const normalize = (s: string) =>
-  s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const normalize = normalizeForCompare;
 
 /**
  * Confirmación segura para acciones irreversibles: el botón de borrar solo se activa
@@ -37,18 +38,22 @@ export default function ConfirmDeleteModal({
   message,
   onCancel,
   onConfirm,
+  confirmLabel = 'Borrar',
 }: Props) {
   const [typed, setTyped] = useState('');
   const [working, setWorking] = useState(false);
   const matches = normalize(typed) === normalize(confirmText) && typed.trim().length > 0;
 
-  // Limpiar al abrir/cerrar
-  useEffect(() => {
+  // Limpiar al cerrar (ajuste de estado durante el render, patrón recomendado por React en lugar
+  // de un efecto: https://react.dev/learn/you-might-not-need-an-effect)
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (!visible) {
       setTyped('');
       setWorking(false);
     }
-  }, [visible]);
+  }
 
   const confirm = async () => {
     if (!matches || working) return;
@@ -103,7 +108,7 @@ export default function ConfirmDeleteModal({
               {working ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.deleteText}>Borrar</Text>
+                <Text style={styles.deleteText}>{confirmLabel}</Text>
               )}
             </Pressable>
           </View>

@@ -251,3 +251,136 @@ Diseñar con el usuario la **pantalla de inicio** (y desde ahí: jugadores, nuev
 ## 2026-11-24 — Idea anotada: precio y varios dispositivos
 
 Idea del usuario **para el final**: subir un poco el precio de la suscripción anunciando que con una misma cuenta se puede usar en varios dispositivos, aclarando que no se comparten los equipos. Anotada en PROYECTO.md §3 con el matiz de que "misma cuenta" no cruza entre iOS y Android. Sin cambios de código.
+
+---
+
+## 2026-11-25 — Sesión 2: todas las pantallas del MVP (1–12), pruebas unitarias y lint
+
+### Petición del usuario
+Aclarar qué hay hecho y qué falta, dejando aparte las funcionalidades complicadas. Se acordó una lista de 12 pantallas y un orden. El usuario pidió **hacerlas todas en esta sesión**, completas con sus botones y opciones aunque algunos aún no hagan nada, **centrándose en la navegación**. Al terminar, listar las pruebas unitarias. También aceptó los campos propuestos para el jugador.
+
+### Criterio seguido
+- Lo **sencillo funciona de verdad**: jugadores, plantillas por temporada, temporadas, preparación de partidos guardada, borrar todos los datos y el recordatorio de copia.
+- Lo **complejo** (partido en directo, cálculos de estadísticas, PDF, copia real, PIN real, pagos) tiene su pantalla y sus botones. Esos botones muestran un aviso **"Próximamente"** con `comingSoon()` / `soon()` de `src/lib/soon.ts`. Para ver lo pendiente: buscar `soon(` en `src/`.
+- **Suscripción simulada** (`src/lib/subscription.ts`, ajuste `dev_trial_started_at`): permite recorrer el flujo del paywall. Hay que sustituirla por StoreKit/Play Billing.
+
+### Base de datos — migración v2 (`src/db/database.ts`, `DATABASE_VERSION = 2`)
+Tablas nuevas:
+- `players`: jugador del equipo, se conserva entre temporadas.
+- `season_players`: plantilla de cada temporada con el dorsal de ese año (texto, para admitir 0 y 00).
+- `matches`: partido con rival, fecha ISO, hora, local, tipo, pabellón, estado, modo del rival, plantilla de estadísticas, formato y marcador.
+- `match_players`: convocatoria con dorsal y titular.
+
+Todo cuelga del equipo o de la temporada con `ON DELETE CASCADE`. Los equipos existentes se migran solos.
+- `db/players.ts` (nuevo): `POSITIONS`, `HANDS`, `listRoster`, `listFormerPlayers` (con `last_number`), `getPlayer`, `getPlayerNumber`, `isNumberTaken`, `createPlayer`, `updatePlayer`, `addToSeason` (upsert), `removeFromSeason`, `deletePlayer`, `listPlayerSeasons`.
+- `db/matches.ts` (nuevo): `MATCH_TYPES`, `OPPONENT_MODES`, `STATS_TEMPLATES`, `createMatch`, `updateMatch`, `getMatch`, `getMatchPlayers`, `listMatches` (pendientes primero, por fecha), `getNextMatch`, `getLastPlayedMatch`, `deleteMatch`.
+- `db/teams.ts`:
+  - `deleteTeam` devuelve **todas** las imágenes (escudo y fotos de jugadores) para borrarlas.
+  - Funciones nuevas: `deleteAllData`, `listSeasons` (con nº de jugadores y de partidos), `getSeason`, `createSeason` (copia los jugadores que siguen), `deleteSeason`.
+  - `currentSeason` se movió a `lib/seasons.ts` y se reexporta.
+- `context/CurrentTeam.tsx`:
+  - Nuevo `selectSeason(id)` para ver otra temporada.
+  - `refresh()` conserva la temporada que se está viendo; si se ha borrado, pasa a la más reciente.
+
+### Lógica pura (con pruebas) en `src/lib/`
+- `dates.ts`: `parseDisplayDate`, `formatDisplayDate`, `toIsoDate`, `formatMatchDate`, `ageOn`, `isValidTime`, `maskDateInput`, `maskTimeInput`. Las máscaras existen porque el teclado numérico no tiene "/" ni ":".
+- `seasons.ts`: `SEASON_PATTERN`, `seasonName`, `currentSeason`, `parseSeason` (exige años seguidos), `nextSeason`.
+- `text.ts`: `normalizeForCompare` (antes estaba dentro de ConfirmDeleteModal), `teamInitials` (antes en TeamBadge, que la reexporta), `playerFullName`, `playerShortName`.
+- `validation.ts`: `isValidJerseyNumber`, `parseMeasure`, `isValidPin`.
+- `matchRules.ts`: `DEFAULT_FORMAT`, `MAX_SQUAD` (12), `STARTERS` (5), `validateLineup` (errores y avisos), `formatMatchFormat`, `parseFormatNumber`, `matchOutcome`.
+- `TeamForm` valida la temporada con `parseSeason`, que ahora rechaza `2026/29`. `equipo/nuevo.tsx` también la usa.
+
+### Componentes nuevos
+- `Screen`: contenedor de pantalla de pila con scroll, teclado, ancho máximo y pie fijo.
+- `SettingsList`: `Section`, `Row` y `SwitchRow`.
+- `EmptyState`, `Notice` (info / warning / danger / soon), `PlayerAvatar`, `PlayerForm`, `MatchCard`, `StatTile` y `StatGrid`.
+- Cambios en componentes existentes:
+  - `PrimaryButton`: variante `danger` y props `disabled` y `loading`.
+  - `ConfirmDeleteModal`: prop `confirmLabel`.
+- `lib/images.ts`: nueva función `deleteAllImages()`.
+
+### Pantallas (rutas en `src/app/`)
+1. **Plantilla** `(tabs)/plantilla.tsx`:
+   - Lista por dorsal con foto o número.
+   - Botón "Añadir jugador" y acceso a Temporadas.
+   - Bloque plegable "Otros jugadores del equipo" con **Recuperar**. Si su dorsal está ocupado, lleva a editar.
+   - Exportar plantilla en PDF (próximamente).
+2. **Alta / edición de jugador** `jugador/nuevo.tsx` y `jugador/editar/[id].tsx` (formulario `PlayerForm`):
+   - Obligatorios: nombre y dorsal. Validaciones de dorsal, fecha, altura (100–250) y peso (25–200). Dorsal único por temporada.
+   - Botón "Guardar y añadir otro" con aviso "✅ Añadidos: …".
+   - La edición incluye "Dar de baja en esta temporada" (Alert) y "Borrar jugador" (escribiendo su nombre).
+3. **Ficha** `jugador/[id].tsx`:
+   - Cabecera con dorsal, nombre, apodo, posición y edad.
+   - Botones Editar, PDF y Compartir (estos dos, próximamente).
+   - Estadísticas con "—", mapa de tiro, partido a partido vacío, datos, notas e historial por temporadas.
+   - Si el jugador no está en la temporada, muestra aviso y "Dar de alta".
+   - Si al volver el jugador ya no existe, sale sola.
+4. **Partidos** `(tabs)/partidos.tsx`:
+   - Balance V-D, chips de temporada (con 2 o más) y filtros Todos / Pendientes / Jugados.
+   - Tarjetas `MatchCard`. Un partido pendiente abre su preparación; uno jugado, el resumen (próximamente).
+5. **Preparar partido** `partido/preparar.tsx`, en 4 pasos (Datos, Convocatoria, Quinteto, Opciones):
+   - Se puede saltar entre pasos. "Siguiente" valida el paso actual.
+   - "Guardar para más tarde" exige solo el paso 1. "Empezar partido" valida todo y, si algo falla, lleva al primer paso con problemas; si no, va a "Próximamente: Partido en directo".
+   - `?id=` edita un partido; el borrado está en el paso 4.
+   - Al volver de "Añadir jugador" recarga la plantilla sin perder lo rellenado.
+6. **Temporadas** `equipo/temporadas.tsx` y **Nueva temporada** `equipo/temporada-nueva.tsx`:
+   - Lista con nº de jugadores y partidos; la que se está viendo, marcada. Borrar escribiendo su nombre.
+   - Nueva temporada: "¿Quién sigue?" con todos marcados y el dorsal conservado.
+7. **Copia de seguridad** `copia-seguridad.tsx`:
+   - Muestra la última copia ("Nunca").
+   - Crear (próximamente) / Restaurar.
+   - Interruptor de recordatorio (se guarda en `settings.backup_reminder`).
+   - Copia automática de iCloud/Google y guía paso a paso desplegable.
+8. **Restaurar** `restaurar.tsx`:
+   - Aviso rojo si ya hay equipos y ayuda "¿Dónde está mi copia?".
+   - "Elegir archivo" (próximamente).
+   - Enlazada desde el primer uso y desde Copia.
+9. **Bloqueo** `bloqueo.tsx` y **PIN** `pin.tsx`:
+   - Al activar el interruptor se abre crear PIN (4 cifras y repetirlo).
+   - Opciones de biometría y "bloquear tras…".
+   - Vista previa del desbloqueo con escudo y teclado.
+   - Aviso de que está en preparación: no guarda el PIN ni bloquea.
+10. **Privacidad** `privacidad.tsx`:
+    - Textos sobre datos locales y menores, permisos y abrir los ajustes del móvil.
+    - Política y condiciones (próximamente).
+    - **Borrar todos los datos** escribiendo BORRAR: borra la BD y las imágenes y vuelve a `/empezar`. Primero navega y después hace `clear()`.
+11. **Suscripción** `suscripcion.tsx`:
+    - Modo ajustes: estado simulado y botón "Reiniciar simulación".
+    - Modo paywall `?paywall=1`: "Empieza tu mes gratis" → preparar partido; "Ahora no" → atrás.
+    - Lista de lo incluido, precio por definir, aviso de varios dispositivos, Restaurar compras y Gestionar (próximamente).
+12. **Estadísticas** `(tabs)/estadisticas.tsx`:
+    - Vistas Equipo (balance, por partido, tiro, avanzadas), Jugadores (tabla ordenable → ficha), Quintetos y Análisis (con un ejemplo de frase).
+    - Informe PDF, gráficas, comparar temporadas y ejercicios (próximamente).
+
+Navegación conectada:
+- **Inicio**: "Nuevo partido" pasa por `goToNewMatch()` (paywall la primera vez). Añade aviso si no hay jugadores, "Próximo partido" y "Último partido".
+- **Ajustes**: añade Temporadas, rutas reales para Copia / Bloqueo / Suscripción / Privacidad, sección Ayuda, "Ver otra vez la bienvenida" (`?repaso=1` → al terminar, `back()`) y versión.
+- `empezar.tsx` → `/restaurar`.
+- `equipo/creado.tsx` → "Añadir jugadores" deja la pila `[equipos] → [inicio]` y abre `/jugador/nuevo` encima.
+- `_layout.tsx`: títulos de cabecera de todas las rutas nuevas.
+
+### Pruebas unitarias (nuevo)
+- Documentación consultada: docs.expo.dev/develop/unit-testing y router/reference/testing. En SDK 58, `jest-expo` requiere Jest 30, y los tests no pueden ir en `src/app/`.
+- Instalación: `npx.cmd expo install jest-expo jest @types/jest "--" --dev`. Ojo: en PowerShell el `--` no llega y se instalaron como dependencias normales, así que **se movieron a mano a `devDependencies`**.
+- `package.json`: scripts `test` (`jest`) y `test:watch`; `"jest": { "preset": "jest-expo" }`. `tsconfig.json`: `"types": ["jest"]`. El alias `@/` funciona en Jest sin configuración extra.
+- 5 archivos en `__tests__/`: **56 pruebas, todas en verde**. Listado y lista de pruebas manuales en **[PRUEBAS.md](PRUEBAS.md)** (nuevo).
+
+### Lint (nuevo)
+- `npx expo lint` instaló y configuró `eslint@9` y `eslint-config-expo` y creó `eslint.config.js`. La primera ejecución falla con un mensaje falso de versión; la segunda funciona. Se añadió `.expo/*` a `ignores`.
+- Salieron 19 errores en código **anterior** (reglas nuevas del compilador de React). Corregidos:
+  - `LoadingScreen`: `useRef(new Animated.Value(0)).current` → `useState(() => new Animated.Value(0))`.
+  - `ConfirmDeleteModal`: el efecto que limpiaba el estado se cambió por un ajuste durante el render (patrón de React).
+  - `(tabs)/_layout.tsx`: `displayName` en los iconos de la barra.
+
+### Verificación
+- `npx.cmd tsc --noEmit` → OK. Las rutas tipadas se regeneran arrancando Expo; se hizo con `expo start --offline` unos segundos.
+- `npx.cmd eslint .` → 0 problemas.
+- `npx.cmd jest` → 56/56.
+- `npx.cmd expo export --platform android --platform ios` (salida en una carpeta temporal) → **iOS 1380 módulos, Android 1382, OK**.
+- `npx.cmd expo-doctor` → 20/20.
+- **Pendiente: prueba del usuario en dispositivos** siguiendo [PRUEBAS.md §2](PRUEBAS.md). Usar `npx expo start --clear`.
+
+### Siguiente paso
+Que el usuario pruebe la navegación en iOS y Android y ajustar lo que no le encaje. Después, empezar con las funcionalidades:
+1. **Definir la lista de estadísticas** (Básico / Completo / a la carta y sus dependencias).
+2. **Partido en directo**: la pantalla clave, que debe ser rapidísima.

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
-import { getCurrentSeason, getSetting, getTeam, setSetting, type Team } from '@/db/teams';
+import { getCurrentSeason, getSeason, getSetting, getTeam, setSetting, type Team } from '@/db/teams';
 
-type Season = { id: string; name: string; start_year: number };
+export type Season = { id: string; name: string; start_year: number };
 
 type CurrentTeamValue = {
   /** Equipo con el que se está trabajando ahora (null si no se ha elegido) */
@@ -11,6 +11,8 @@ type CurrentTeamValue = {
   season: Season | null;
   /** Elegir equipo (lo recuerda para la próxima vez) */
   selectTeam: (teamId: string) => Promise<void>;
+  /** Ver otra temporada del equipo (por defecto se abre la más reciente) */
+  selectSeason: (seasonId: string) => Promise<void>;
   /** Volver a leer el equipo de la BD (tras editarlo) */
   refresh: () => Promise<void>;
   /** Olvidar el equipo actual (p. ej. si se ha borrado) */
@@ -29,13 +31,18 @@ export function CurrentTeamProvider({ children }: { children: React.ReactNode })
   const [season, setSeason] = useState<Season | null>(null);
 
   const load = useCallback(
-    async (teamId: string | null) => {
+    async (teamId: string | null, seasonId?: string | null) => {
       if (!teamId) {
         setTeam(null);
         setSeason(null);
         return;
       }
-      const [t, s] = await Promise.all([getTeam(db, teamId), getCurrentSeason(db, teamId)]);
+      const [t, wanted] = await Promise.all([
+        getTeam(db, teamId),
+        seasonId ? getSeason(db, seasonId) : Promise.resolve(null),
+      ]);
+      // Si la temporada pedida ya no existe (p. ej. se ha borrado), usar la más reciente
+      const s = wanted ?? (await getCurrentSeason(db, teamId));
       setTeam(t);
       setSeason(s);
     },
@@ -55,14 +62,22 @@ export function CurrentTeamProvider({ children }: { children: React.ReactNode })
     [db, load],
   );
 
-  const refresh = useCallback(() => load(team?.id ?? null), [load, team?.id]);
+  const selectSeason = useCallback(
+    async (seasonId: string) => {
+      if (team) await load(team.id, seasonId);
+    },
+    [load, team],
+  );
+
+  // Mantiene la temporada que se está viendo (si sigue existiendo)
+  const refresh = useCallback(() => load(team?.id ?? null, season?.id), [load, team?.id, season?.id]);
   const clear = useCallback(() => {
     setTeam(null);
     setSeason(null);
   }, []);
 
   return (
-    <CurrentTeamContext.Provider value={{ team, season, selectTeam, refresh, clear }}>
+    <CurrentTeamContext.Provider value={{ team, season, selectTeam, selectSeason, refresh, clear }}>
       {children}
     </CurrentTeamContext.Provider>
   );

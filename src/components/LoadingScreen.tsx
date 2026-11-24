@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -36,9 +36,10 @@ export default function LoadingScreen({ teamLogoUri, teamColor, teamInitials }: 
   const bounceHeight = ballSize * 0.5;
   const shadowHeight = ballSize * 0.2;
 
-  const spin = useRef(new Animated.Value(0)).current;
+  // useState con inicializador: el valor animado se crea una sola vez y se puede usar al pintar
+  const [spin] = useState(() => new Animated.Value(0));
   // 0 = balón en el suelo, 1 = punto más alto del bote
-  const bounce = useRef(new Animated.Value(0)).current;
+  const [bounce] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const useNativeDriver = Platform.OS !== 'web';

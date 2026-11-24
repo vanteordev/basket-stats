@@ -6,11 +6,13 @@ import { COLORS } from '@/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-const tabIcon =
-  (name: IconName, focusedName: IconName) =>
-  ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
+const tabIcon = (name: IconName, focusedName: IconName) => {
+  const TabIcon = ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
     <Ionicons name={focused ? focusedName : name} size={size} color={color as string} />
   );
+  TabIcon.displayName = `TabIcon(${name})`;
+  return TabIcon;
+};
 
 /**
  * Barra de pestañas inferior del equipo elegido:

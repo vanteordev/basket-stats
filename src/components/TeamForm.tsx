@@ -16,11 +16,9 @@ import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { ChipGroup, Field, SectionTitle, TextField } from '@/components/form';
 import { CATEGORIES, GENDERS, type Category, type Gender } from '@/db/teams';
 import { TEAM_COLORS } from '@/lib/colors';
+import { parseSeason } from '@/lib/seasons';
 import { openAppSettings, pickSquareImage, type PickSource } from '@/lib/images';
 import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
-
-/** Formato de temporada: "2026/27" */
-export const SEASON_PATTERN = /^(\d{4})\/(\d{2})$/;
 
 export type TeamFormValues = {
   /** Escudo: ruta guardada (al editar) o imagen temporal recién elegida. null = sin escudo */
@@ -80,7 +78,7 @@ export default function TeamForm({ initialValues, showSeason, submitLabel, onSub
     if (!values.category) e.category = 'Elige una categoría.';
     if (values.category === 'otra' && !values.categoryOther.trim())
       e.categoryOther = 'Escribe el nombre de la categoría.';
-    if (showSeason && !SEASON_PATTERN.test(values.season.trim())) e.season = 'Formato: 2026/27';
+    if (showSeason && !parseSeason(values.season)) e.season = 'Formato: 2026/27 (dos años seguidos)';
     return e;
   };
 

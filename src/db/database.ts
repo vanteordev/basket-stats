@@ -9,7 +9,7 @@ export const DATABASE_NAME = 'basketstats.db';
  *  2. Añadir un bloque `if (version < N)` en `migrateDbIfNeeded` con los cambios.
  * Así los usuarios que ya tienen datos se actualizan sin perderlos.
  */
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 /** Se ejecuta al abrir la app (SQLiteProvider → onInit), antes de mostrar ninguna pantalla. */
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
@@ -60,8 +60,74 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     version = 1;
   }
 
+  if (version < 2) {
+    await db.execAsync(`
+      -- Jugadores: pertenecen al EQUIPO y se conservan entre temporadas (historial acumulado)
+      CREATE TABLE IF NOT EXISTS players (
+        id           TEXT PRIMARY KEY NOT NULL,
+        team_id      TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+        first_name   TEXT NOT NULL,
+        last_name    TEXT,
+        nickname     TEXT,                   -- nombre corto que se ve en el partido
+        photo_path   TEXT,
+        position     TEXT,                   -- 'base' | 'escolta' | 'alero' | 'ala_pivot' | 'pivot'
+        birth_date   TEXT,                   -- 'aaaa-mm-dd'
+        height_cm    INTEGER,
+        weight_kg    INTEGER,
+        hand         TEXT,                   -- 'diestro' | 'zurdo' | 'ambidiestro'
+        notes        TEXT,
+        created_at   TEXT NOT NULL,
+        updated_at   TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_players_team ON players(team_id);
+
+      -- Plantilla de cada temporada (quién juega ese año y con qué dorsal)
+      CREATE TABLE IF NOT EXISTS season_players (
+        season_id    TEXT NOT NULL REFERENCES seasons(id) ON DELETE CASCADE,
+        player_id    TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+        number       TEXT NOT NULL,          -- texto para admitir "0" y "00"
+        PRIMARY KEY (season_id, player_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_season_players_player ON season_players(player_id);
+
+      -- Partidos (de momento solo la preparación; el directo añadirá eventos jugada a jugada)
+      CREATE TABLE IF NOT EXISTS matches (
+        id                TEXT PRIMARY KEY NOT NULL,
+        team_id           TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+        season_id         TEXT NOT NULL REFERENCES seasons(id) ON DELETE CASCADE,
+        opponent          TEXT NOT NULL,
+        date              TEXT NOT NULL,     -- 'aaaa-mm-dd'
+        time              TEXT,              -- 'hh:mm'
+        is_home           INTEGER NOT NULL,  -- 1 = local, 0 = visitante
+        match_type        TEXT NOT NULL,     -- 'liga' | 'copa' | 'playoff' | 'torneo' | 'amistoso'
+        venue             TEXT,
+        status            TEXT NOT NULL,     -- 'pendiente' | 'en_juego' | 'finalizado'
+        opponent_mode     TEXT NOT NULL,     -- 'jugadores' | 'equipo' | 'marcador'
+        stats_template    TEXT NOT NULL,     -- 'basico' | 'completo' | 'personalizado'
+        periods           INTEGER NOT NULL,
+        period_minutes    INTEGER NOT NULL,
+        overtime_minutes  INTEGER NOT NULL,
+        our_score         INTEGER,
+        their_score       INTEGER,
+        created_at        TEXT NOT NULL,
+        updated_at        TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_matches_team_season ON matches(team_id, season_id);
+
+      -- Convocatoria de cada partido y quinteto inicial
+      CREATE TABLE IF NOT EXISTS match_players (
+        match_id     TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+        player_id    TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+        number       TEXT NOT NULL,          -- dorsal con el que juega ese partido
+        is_starter   INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (match_id, player_id)
+      );
+    `);
+    version = 2;
+  }
+
   // Futuras migraciones:
-  // if (version < 2) { await db.execAsync(`ALTER TABLE ...`); version = 2; }
+  // if (version < 3) { await db.execAsync(`ALTER TABLE ...`); version = 3; }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
 }

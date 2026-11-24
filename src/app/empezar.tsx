@@ -32,9 +32,7 @@ export default function Empezar() {
             icon="📂"
             title="Restaurar una copia de seguridad"
             description="¿Has cambiado de móvil? Recupera tus equipos, jugadores y partidos desde un archivo de copia."
-            onPress={() =>
-              router.push({ pathname: '/proximamente', params: { titulo: 'Restaurar copia' } })
-            }
+            onPress={() => router.push('/restaurar')}
           />
         </View>
       </ScrollView>

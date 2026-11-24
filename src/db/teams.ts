@@ -1,6 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 
+// La lógica de temporadas vive en lib/seasons (pura y con pruebas); se reexporta por comodidad
+export { currentSeason } from '@/lib/seasons';
+
 export const CATEGORIES = [
   { value: 'infantil', label: 'Infantil' },
   { value: 'cadete', label: 'Cadete' },
@@ -50,17 +53,6 @@ export type NewTeamInput = {
 
 /** Texto vacío → NULL en la base de datos */
 const orNull = (v?: string | null) => (v && v.trim() ? v.trim() : null);
-
-/**
- * Temporada actual según la fecha: a partir de julio ya cuenta la siguiente
- * (en julio/agosto se preparan las plantillas de la temporada que empieza en septiembre).
- */
-export function currentSeason(date = new Date()) {
-  const year = date.getFullYear();
-  const startYear = date.getMonth() >= 6 ? year : year - 1; // getMonth(): 0 = enero, 6 = julio
-  const name = `${startYear}/${String((startYear + 1) % 100).padStart(2, '0')}`;
-  return { name, startYear };
-}
 
 /** Crea el equipo + su primera temporada y lo marca como último equipo abierto. */
 export async function createTeam(db: SQLiteDatabase, input: NewTeamInput): Promise<string> {
@@ -149,19 +141,92 @@ export async function updateTeam(db: SQLiteDatabase, id: string, input: TeamUpda
 }
 
 /**
- * Borra el equipo y TODO lo que cuelga de él (temporadas y, en el futuro, jugadores,
- * partidos y estadísticas, vía ON DELETE CASCADE).
- * Devuelve la ruta del escudo para que quien llama borre también el archivo.
+ * Borra el equipo y TODO lo que cuelga de él (temporadas, jugadores, plantillas y partidos,
+ * vía ON DELETE CASCADE).
+ * Devuelve las rutas de las imágenes (escudo + fotos de jugadores) para que quien llama
+ * borre también los archivos.
  */
-export async function deleteTeam(db: SQLiteDatabase, id: string) {
+export async function deleteTeam(db: SQLiteDatabase, id: string): Promise<string[]> {
   const team = await getTeam(db, id);
+  const photos = await db.getAllAsync<{ photo_path: string }>(
+    'SELECT photo_path FROM players WHERE team_id = ? AND photo_path IS NOT NULL',
+    [id],
+  );
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM teams WHERE id = ?', [id]);
     if ((await getSetting(db, 'last_team_id')) === id) {
       await setSetting(db, 'last_team_id', null);
     }
   });
-  return team?.logo_path ?? null;
+  return [team?.logo_path, ...photos.map((p) => p.photo_path)].filter((p): p is string => !!p);
+}
+
+/** Borra TODOS los datos de la app (equipos y todo lo que cuelga, y ajustes). */
+export async function deleteAllData(db: SQLiteDatabase) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM teams');
+    await db.runAsync('DELETE FROM settings');
+  });
+}
+
+/** Temporadas del equipo, de la más reciente a la más antigua, con cuántos jugadores y partidos tiene */
+export type SeasonListItem = {
+  id: string;
+  name: string;
+  start_year: number;
+  players: number;
+  matches: number;
+};
+
+export async function listSeasons(db: SQLiteDatabase, teamId: string) {
+  return db.getAllAsync<SeasonListItem>(
+    `SELECT s.id, s.name, s.start_year,
+            (SELECT COUNT(*) FROM season_players sp WHERE sp.season_id = s.id) AS players,
+            (SELECT COUNT(*) FROM matches m WHERE m.season_id = s.id) AS matches
+       FROM seasons s
+      WHERE s.team_id = ?
+      ORDER BY s.start_year DESC`,
+    [teamId],
+  );
+}
+
+export async function getSeason(db: SQLiteDatabase, id: string) {
+  return db.getFirstAsync<{ id: string; name: string; start_year: number }>(
+    'SELECT id, name, start_year FROM seasons WHERE id = ?',
+    [id],
+  );
+}
+
+/**
+ * Crea una temporada nueva y copia a ella los jugadores que siguen (con su dorsal).
+ * Devuelve el id de la temporada.
+ */
+export async function createSeason(
+  db: SQLiteDatabase,
+  teamId: string,
+  season: { name: string; startYear: number },
+  carryOver: { playerId: string; number: string }[],
+) {
+  const seasonId = Crypto.randomUUID();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT INTO seasons (id, team_id, name, start_year, created_at) VALUES (?, ?, ?, ?, ?)',
+      [seasonId, teamId, season.name, season.startYear, new Date().toISOString()],
+    );
+    for (const p of carryOver) {
+      await db.runAsync('INSERT INTO season_players (season_id, player_id, number) VALUES (?, ?, ?)', [
+        seasonId,
+        p.playerId,
+        p.number,
+      ]);
+    }
+  });
+  return seasonId;
+}
+
+/** Borra una temporada con su plantilla y sus partidos (los jugadores siguen en el equipo). */
+export async function deleteSeason(db: SQLiteDatabase, seasonId: string) {
+  await db.runAsync('DELETE FROM seasons WHERE id = ?', [seasonId]);
 }
 
 export async function countTeams(db: SQLiteDatabase) {

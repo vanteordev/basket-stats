@@ -79,6 +79,16 @@ export function deleteImage(uri: string | null | undefined) {
   }
 }
 
+/** Borra la carpeta con todas las imágenes guardadas (escudos y fotos). Para "Borrar todos los datos". */
+export function deleteAllImages() {
+  try {
+    const dir = new Directory(Paths.document, 'images');
+    if (dir.exists) dir.delete();
+  } catch (e) {
+    console.warn('[images] No se pudo borrar la carpeta de imágenes', e);
+  }
+}
+
 /** Abre los ajustes de la app en el sistema (para conceder un permiso denegado). */
 export function openAppSettings() {
   Linking.openSettings();

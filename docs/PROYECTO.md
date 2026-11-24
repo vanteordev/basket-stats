@@ -2,7 +2,7 @@
 
 > **Documento vivo.** Recoge TODAS las decisiones tomadas sobre la app. Cualquier conversación nueva debe leer este archivo y [BITACORA.md](BITACORA.md) antes de hacer nada.
 > Nombre "basket-stats" provisional (el nombre comercial está pendiente de decidir).
-> Última actualización: 2026-11-24.
+> Última actualización: 2026-11-25.
 
 ---
 
@@ -78,20 +78,36 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 
 1. **Pantalla de carga** — balón que **bota y gira** (sombra que se encoge al subir) + "Cargando..." + escudo del equipo (**redondo**; genérico si no hay). ✅ Hecha.
 2. **Bienvenida** — 3 diapositivas saltables explicando la app (textos provisionales). ✅ Hecha.
-3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil). ✅ Hecha (los dos botones llevan a una pantalla provisional "Próximamente").
-4. **Crear equipo** + confirmación "¡Equipo creado!" (Añadir jugadores / Más tarde). ✅ Hecha. Permisos de cámara y galería.
+3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil). ✅ Hecha.
+4. **Crear equipo** + confirmación "¡Equipo creado!" (Añadir jugadores → alta de jugador / Más tarde). ✅ Hecha. Permisos de cámara y galería.
 5. **Elegir equipo** ✅ — lista de equipos (tarjeta con escudo, nombre, categoría · temporada, "Último usado"), tocar = abrir; ✏️ = editar; botón fijo **"＋ Añadir equipo"**. En tablet, 2 columnas.
 6. **Editar equipo** ✅ — mismo formulario (sin temporada) + "Zona peligrosa" → **Borrar equipo** con **confirmación segura: escribir el nombre del equipo** (no distingue mayúsculas ni tildes). Borra también todo lo que cuelga del equipo y su escudo.
 7. **Pestañas del equipo** ✅ (barra inferior): **Inicio · Plantilla · Partidos · Estadísticas · Ajustes**. Cabecera común con escudo, nombre, categoría · temporada y botón **"Cambiar"** (vuelve a elegir equipo).
-   - **Inicio:** botón grande "Nuevo partido" (→ próximamente), tarjeta "Último partido" (vacía), accesos rápidos a las otras pestañas.
-   - **Ajustes:** Editar este equipo, Cambiar/añadir/editar equipos (funcionan); Copia de seguridad, Bloqueo, Suscripción, Privacidad (próximamente).
-   - Plantilla, Partidos, Estadísticas: "en construcción".
+   - **Inicio:** "Nuevo partido", aviso si no hay jugadores, **Próximo partido** (pendiente), **Último partido**, accesos rápidos.
+   - **Ajustes:** Equipo (editar, **Temporadas**, cambiar equipos) · Datos (Copia de seguridad) · App (Bloqueo, Suscripción, Privacidad) · Ayuda (ayuda, contacto, valorar → próximamente; ver otra vez la bienvenida) · versión.
+
+**Bloque de pantallas MVP (hecho el 2026-11-25, sesión 2).** Todas existen con sus botones y opciones; lo que aún no funciona muestra un aviso "Próximamente" (función `comingSoon()` de `src/lib/soon.ts`, buscarla para ver lo pendiente):
+
+| # | Pantalla | Ruta | Funciona de verdad | Pendiente (botones con "Próximamente") |
+|---|---|---|---|---|
+| 1 | Plantilla (pestaña) | `(tabs)/plantilla` | Lista por dorsal, alta, ficha, "Otros jugadores del equipo" + Recuperar, acceso a Temporadas | Exportar plantilla PDF |
+| 2 | Alta / edición de jugador | `jugador/nuevo`, `jugador/editar/[id]` | Todo: foto, datos, validaciones, dorsal único por temporada, "Guardar y añadir otro", dar de baja, borrar | — |
+| 3 | Ficha de jugador | `jugador/[id]` | Datos, edad, historial por temporadas, alta en la temporada | Estadísticas (salen "—"), mapa de tiro, partido a partido, PDF, compartir |
+| 4 | Lista de partidos (pestaña) | `(tabs)/partidos` | Lista, filtros, balance V-D, selector de temporada, abrir pendiente | Resumen de partido jugado |
+| 5 | Nuevo partido / preparación | `partido/preparar` (`?id=` edita) | 4 pasos (Datos, Convocatoria, Quinteto, Opciones), guardar pendiente, editar, borrar | Partido en directo (al pulsar "Empezar" va a "Próximamente"), estadísticas a la carta, vídeo (v2) |
+| 6 | Temporadas + Nueva temporada | `equipo/temporadas`, `equipo/temporada-nueva` | Ver/cambiar temporada, crear copiando plantilla (quién sigue), borrar | — |
+| 7 | Copia de seguridad | `copia-seguridad` | Interruptor de recordatorio (se guarda), guía paso a paso | Crear copia, comprobar copia automática, capturas de la guía |
+| 8 | Restaurar copia | `restaurar` | Aviso si ya hay equipos, ayuda "¿Dónde está mi copia?" | Elegir archivo e importar |
+| 9 | Bloqueo + PIN | `bloqueo`, `pin` (`?modo=crear` o `desbloquear`) | Teclado de PIN (crear y repetir), vista previa del desbloqueo | Guardar PIN, biometría, bloquear de verdad (los interruptores solo cambian en pantalla) |
+| 10 | Privacidad | `privacidad` | Abrir ajustes del móvil, **Borrar todos los datos** (escribiendo BORRAR) | Política de privacidad, condiciones |
+| 11 | Suscripción / paywall | `suscripcion` (`?paywall=1`) | Paywall al primer "Nuevo partido" con **suscripción SIMULADA** (`src/lib/subscription.ts`) | Pagos reales, precio, restaurar compras, gestionar |
+| 12 | Estadísticas (pestaña) | `(tabs)/estadisticas` | Vistas Equipo / Jugadores / Quintetos / Análisis, selector de temporada, tabla de jugadores → ficha | Todos los cálculos (salen "—"), informe PDF, gráficas, comparar temporadas, ejercicios (v2) |
 
 **Arranque de la app (decidido):** la bienvenida y "¿Cómo quieres empezar?" **solo aparecen mientras no hay ningún equipo**. Con equipos: carga (con el escudo del último usado) → **Elegir equipo** (siempre, decisión del usuario 2026-11-24) → pestañas de ese equipo. Si se borran todos los equipos, se vuelve a "¿Cómo quieres empezar?".
 
 **Navegación (pila):** `[Elegir equipo] → [Pestañas]`; "atrás"/"Cambiar" desde las pestañas vuelve a Elegir equipo. Tras crear un equipo, "Más tarde" (o el "atrás" físico de Android) deja la pila así: `[Elegir equipo] → [Inicio del equipo nuevo]`.
 
-**Mapa de pantallas pendientes (orden previsto):** Plantilla + alta/edición de jugador → Ficha de jugador → Nuevo partido/preparación → **(antes: definir la lista de estadísticas)** → Partido en directo → Fin de partido/análisis → Repaso del partido → Lista de partidos → Estadísticas de temporada → PDF del jugador → Ajustes (copia de seguridad, bloqueo, suscripción, privacidad) → Pantalla de suscripción (al final del MVP; necesita development build) → Imagen del resultado para redes. v2: entrenamientos/ejercicios y vídeo.
+**Lo que falta (funcionalidades, no pantallas sueltas):** **definir la lista de estadísticas** → Partido en directo → Fin de partido / análisis (motor de reglas) → Repaso jugada a jugada → cálculos de estadísticas (ficha, temporada, quintetos) → PDF del jugador → copia de seguridad real (crear/restaurar) → bloqueo real → pagos reales (necesita development build) → imagen del resultado para redes. v2: entrenamientos/ejercicios y vídeo.
 
 ### 4.1 Equipos y temporadas (decidido 2026-11-24)
 
@@ -103,6 +119,21 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 - **Imágenes** (escudo y fotos): recorte cuadrado (iOS siempre cuadrado; Android forzado 1:1), reducidas a **512 px** y JPEG 70 %, guardadas en la carpeta de documentos de la app (`images/logos`, `images/players`).
 - **Permisos:** la **galería no necesita permiso** en iOS ni Android (selector del sistema); la **cámara sí** (se pide la primera vez; si se deniega se muestra aviso con botón "Abrir ajustes"). Micrófono bloqueado. Textos de permiso en español en `app.json`.
 - Tras guardar el equipo: *"¿Añadir jugadores ahora?"* (alta rápida). La ficha completa del jugador es una pantalla aparte que se diseña después.
+
+### 4.1.1 Jugadores (decidido 2026-11-25)
+
+- El **jugador pertenece al equipo** y se conserva entre temporadas; la **plantilla es por temporada** (tabla `season_players`) con el **dorsal de esa temporada** (texto: admite `0` y `00`).
+- Obligatorios: **nombre y dorsal**. Opcionales: apellidos, **apodo** (nombre corto del partido; si no hay, "Juan G."), foto, posición (Base, Escolta, Alero, Ala-pívot, Pívot), fecha de nacimiento (dd/mm/aaaa, se muestra la edad), altura (cm, 100–250), peso (kg, 25–200), mano dominante, notas.
+- **Dorsal único** dentro de la misma temporada.
+- **Dar de baja** = sale de la plantilla de esa temporada pero se conserva todo; aparece en "Otros jugadores del equipo" con botón **Recuperar**. **Borrar** = elimina ficha y estadísticas de todas las temporadas (confirmación escribiendo el nombre).
+- **Nueva temporada:** propone la siguiente; lista de jugadores de la última temporada todos marcados ("¿Quién sigue?"), conservando el dorsal.
+- Al abrir un equipo se ve siempre su **temporada más reciente**; se puede cambiar desde Temporadas (o con los chips de Partidos/Estadísticas).
+
+### 4.1.2 Preparación del partido (decidido 2026-11-25, provisional hasta probarlo)
+
+- 4 pasos con indicador arriba (se puede saltar entre ellos): **Datos** (rival*, fecha* precargada hoy, hora, local/visitante, tipo: Liga/Copa/Playoff/Torneo/Amistoso, pabellón) → **Convocatoria** (con ≤12 jugadores vienen todos marcados; >12 se permite con aviso; mínimo 5) → **Quinteto inicial** (exactamente 5 convocados) → **Opciones** (registro del rival: jugador a jugador / solo equipo [por defecto] / solo marcador; estadísticas: Básico / Completo [por defecto] / A la carta; formato 4×10 + prórroga 5 editable; vídeo v2).
+- **"Guardar para más tarde"** (solo exige el paso 1) deja el partido **pendiente**; **"Empezar partido"** exige todo.
+- Paywall: la primera vez que se pulsa "Nuevo partido" sin suscripción → pantalla de suscripción. Mientras no haya pagos reales, "Empieza tu mes gratis" activa una **prueba simulada** (se puede reiniciar desde Ajustes → Suscripción).
 
 ### 4.2 Enfoque MVP (decidido 2026-11-24)
 
@@ -157,7 +188,9 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 | Web (previsualización en portátil) | `react-dom`, `react-native-web`, `@expo/metro-runtime`. |
 | Navegación | **Expo Router** (rutas en `src/app/`, cada archivo es una pantalla; `package.json` → `"main": "expo-router/entry"`). Alias de imports `@/` → `src/`. |
 | Estilos | Provisionales, centralizados en `src/theme.ts` (colores, espaciados, radios, ancho máximo en tablet). |
-| Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts`. IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings`. |
+| Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts` (**versión 2**). IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings` (v1) · `players`, `season_players`, `matches`, `match_players` (v2). Todo cuelga del equipo con `ON DELETE CASCADE`. |
+| Pruebas unitarias | **Jest 30 + `jest-expo`** (`npm test`). Pruebas en `__tests__/*-test.ts` (nunca en `src/app/`). Solo lógica pura de `src/lib/`. Listado y pruebas manuales en [PRUEBAS.md](PRUEBAS.md). |
+| Lint | **ESLint 9 + `eslint-config-expo`** (`npx expo lint`), configurado en `eslint.config.js` (ignora `dist/` y `.expo/`). |
 | Imágenes | `expo-image-picker` (cámara/galería), `expo-image-manipulator` (reducir/comprimir), `expo-file-system` (guardar en documentos). Lógica en `src/lib/images.ts`. |
 | Plataformas | **iOS y Android (móvil y tablet) por igual.** Cada cambio se empaqueta para ambos (`expo export --platform android --platform ios`). La **vista web** ya **no** sirve para probar pantallas con base de datos (SQLite en web requiere configuración extra que no compensa): se prueba en los dispositivos. |
 | PDF / compartir | `expo-print` + `expo-sharing` — previsto. |
@@ -209,49 +242,62 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 
 ```
 basket-stats/
+├─ __tests__/              ← pruebas unitarias (Jest): dates, seasons, text, validation, matchRules
 ├─ src/
 │  ├─ app/                 ← pantallas (Expo Router: cada archivo = una ruta)
-│  │  ├─ _layout.tsx       ← raíz: SQLiteProvider + CurrentTeamProvider + Stack
-│  │  ├─ index.tsx         ← 1. Carga (2 s mín.) → /equipos si hay equipos, si no /bienvenida
-│  │  ├─ bienvenida.tsx    ← 2. Diapositivas de bienvenida (solo primer uso)
-│  │  ├─ empezar.tsx       ← 3. Crear equipo / Restaurar copia (solo primer uso)
+│  │  ├─ _layout.tsx       ← raíz: SQLiteProvider + CurrentTeamProvider + Stack (títulos de cabecera)
+│  │  ├─ index.tsx         ← Carga (2 s mín.) → /equipos si hay equipos, si no /bienvenida
+│  │  ├─ bienvenida.tsx    ← Diapositivas (primer uso; ?repaso=1 desde Ajustes → vuelve atrás)
+│  │  ├─ empezar.tsx       ← Crear equipo / Restaurar copia (solo primer uso)
 │  │  ├─ equipos.tsx       ← Elegir equipo (+ añadir, ✏️ editar)
 │  │  ├─ equipo/
-│  │  │  ├─ nuevo.tsx      ← 4. Crear equipo (usa TeamForm)
-│  │  │  ├─ creado.tsx     ← confirmación: Añadir jugadores / Más tarde
-│  │  │  └─ editar/[id].tsx← Editar equipo + borrar con confirmación segura
-│  │  ├─ (tabs)/           ← pestañas del equipo elegido (el grupo no aparece en la URL)
-│  │  │  ├─ _layout.tsx    ← barra de pestañas (Ionicons); sin equipo → Redirect a /equipos
-│  │  │  ├─ inicio.tsx     ← Nuevo partido, último partido, accesos rápidos
-│  │  │  ├─ plantilla.tsx  ← (en construcción)
-│  │  │  ├─ partidos.tsx   ← (en construcción)
-│  │  │  ├─ estadisticas.tsx ← (en construcción)
-│  │  │  └─ ajustes.tsx    ← opciones de equipo (funcionan) + resto próximamente
-│  │  └─ proximamente.tsx  ← provisional para funciones aún no hechas (param `titulo`)
+│  │  │  ├─ nuevo.tsx, creado.tsx, editar/[id].tsx
+│  │  │  ├─ temporadas.tsx       ← 6. Temporadas (ver/cambiar/borrar)
+│  │  │  └─ temporada-nueva.tsx  ← 6. Nueva temporada (¿quién sigue?)
+│  │  ├─ jugador/
+│  │  │  ├─ nuevo.tsx            ← 2. Alta de jugador (+ "Guardar y añadir otro")
+│  │  │  ├─ [id].tsx             ← 3. Ficha de jugador
+│  │  │  └─ editar/[id].tsx      ← 2. Editar / dar de baja / borrar
+│  │  ├─ partido/preparar.tsx    ← 5. Nuevo partido / preparación (4 pasos; ?id= edita)
+│  │  ├─ copia-seguridad.tsx     ← 7
+│  │  ├─ restaurar.tsx           ← 8
+│  │  ├─ bloqueo.tsx, pin.tsx    ← 9
+│  │  ├─ privacidad.tsx          ← 10 (incluye Borrar todos los datos)
+│  │  ├─ suscripcion.tsx         ← 11 (?paywall=1 al primer "Nuevo partido")
+│  │  ├─ (tabs)/           ← pestañas del equipo elegido
+│  │  │  ├─ _layout.tsx    ← barra de pestañas; sin equipo → Redirect a /equipos
+│  │  │  ├─ inicio.tsx     ← Nuevo partido, próximo/último partido, accesos rápidos
+│  │  │  ├─ plantilla.tsx  ← 1. Plantilla
+│  │  │  ├─ partidos.tsx   ← 4. Lista de partidos
+│  │  │  ├─ estadisticas.tsx ← 12. Estadísticas (Equipo/Jugadores/Quintetos/Análisis)
+│  │  │  └─ ajustes.tsx
+│  │  └─ proximamente.tsx  ← provisional (hoy solo: "Partido en directo")
 │  ├─ components/          ← piezas reutilizables (no son rutas)
-│  │  ├─ LoadingScreen.tsx ← balón que bota + escudo + "Cargando..."
-│  │  ├─ TeamBadge.tsx     ← escudo redondo (imagen o genérico con iniciales y color) + teamInitials()
-│  │  ├─ TeamForm.tsx      ← formulario de equipo compartido (crear / editar)
-│  │  ├─ TeamHeader.tsx    ← cabecera del equipo actual + botón Cambiar + goToTeamSelection()
-│  │  ├─ TabScreen.tsx     ← contenedor común de pestañas (zona segura + TeamHeader + scroll)
-│  │  ├─ ConfirmDeleteModal.tsx ← confirmación escribiendo un texto (borrados irreversibles)
-│  │  ├─ ComingSoon.tsx    ← bloque "en construcción"
-│  │  ├─ PrimaryButton.tsx ← botón grande (primario / secundario)
-│  │  ├─ SmallButton.tsx   ← botón pequeño (normal / peligro)
+│  │  ├─ LoadingScreen, TeamBadge, TeamForm, TeamHeader, TabScreen, ConfirmDeleteModal (con confirmLabel)
+│  │  ├─ Screen.tsx        ← contenedor de pantallas con cabecera: scroll, teclado, ancho máx., pie fijo
+│  │  ├─ SettingsList.tsx  ← Section, Row, SwitchRow (listas tipo ajustes) + tipo IconName
+│  │  ├─ PlayerForm.tsx    ← formulario de jugador (alta y edición)
+│  │  ├─ PlayerAvatar.tsx  ← foto redonda o círculo con el dorsal
+│  │  ├─ MatchCard.tsx     ← tarjeta de partido (Partidos, Inicio)
+│  │  ├─ StatTile.tsx      ← StatTile + StatGrid (casillas de estadística, "—" sin datos)
+│  │  ├─ EmptyState.tsx, Notice.tsx, ComingSoon.tsx
+│  │  ├─ PrimaryButton.tsx (primary/secondary/danger, disabled, loading), SmallButton.tsx
 │  │  └─ form.tsx          ← Field, TextField, ChipGroup, SectionTitle
-│  ├─ context/
-│  │  └─ CurrentTeam.tsx   ← equipo y temporada actuales compartidos por toda la app (useCurrentTeam)
+│  ├─ context/CurrentTeam.tsx ← equipo y temporada actuales (selectTeam, selectSeason, refresh, clear)
 │  ├─ db/
-│  │  ├─ database.ts       ← nombre de la BD + migraciones
-│  │  └─ teams.ts          ← equipos (crear, listar, editar, borrar), temporadas, ajustes
-│  ├─ lib/
-│  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar imágenes, abrir ajustes
-│  │  └─ colors.ts         ← paleta de colores de equipo + color de texto legible
-│  └─ theme.ts             ← colores, medidas y cabecera común (provisional)
-├─ docs/                   ← PROYECTO.md (decisiones) y BITACORA.md (registro)
-├─ assets/                 ← iconos de la app
-├─ app.json, package.json, tsconfig.json
-└─ CLAUDE.md, AGENTS.md    ← instrucciones para Claude
+│  │  ├─ database.ts       ← migraciones (v1 equipos/temporadas/ajustes, v2 jugadores/partidos)
+│  │  ├─ teams.ts          ← equipos, temporadas (listar/crear copiando plantilla/borrar), ajustes, borrar todo
+│  │  ├─ players.ts        ← jugadores y plantillas por temporada, posiciones, mano
+│  │  └─ matches.ts        ← partidos, convocatoria, tipos, modos de rival, plantillas de stats
+│  ├─ lib/                 ← lógica pura (con pruebas) y utilidades
+│  │  ├─ dates.ts, seasons.ts, text.ts, validation.ts, matchRules.ts, colors.ts  ← PURAS (probadas)
+│  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar/borrar imágenes
+│  │  ├─ soon.ts           ← comingSoon(): aviso "Próximamente" de botones aún sin función
+│  │  └─ subscription.ts   ← suscripción SIMULADA + goToNewMatch() (paywall)
+│  └─ theme.ts
+├─ docs/                   ← PROYECTO.md, BITACORA.md, PRUEBAS.md
+├─ eslint.config.js, app.json, package.json, tsconfig.json
+└─ CLAUDE.md, AGENTS.md
 ```
 
 ---

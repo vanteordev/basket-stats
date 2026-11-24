@@ -62,8 +62,8 @@ export default function EditarEquipo() {
   };
 
   const remove = async () => {
-    const logo = await deleteTeam(db, team.id);
-    deleteImage(logo);
+    const images = await deleteTeam(db, team.id);
+    images.forEach(deleteImage);
     setConfirmVisible(false);
     if (current.team?.id === team.id) {
       // Era el equipo abierto: volver directamente a la elección de equipo (saltando sus pestañas)

@@ -60,17 +60,5 @@ export default function TeamBadge({ size, logoUri, color, initials }: Props) {
   );
 }
 
-/** Iniciales para el escudo genérico: "Club Baloncesto Alcalá" → "CBA" (máx. 3). */
-export function teamInitials(name: string): string | null {
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .filter((w) => w.length > 0);
-  if (words.length === 0) return null;
-  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  return words
-    .slice(0, 3)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-}
+/** Reexportado desde lib/text (lógica pura con pruebas) */
+export { teamInitials } from '@/lib/text';

@@ -30,6 +30,15 @@ export default function EquipoCreado() {
     router.push('/inicio');
   }, []);
 
+  /**
+   * Añadir jugadores: deja la pila como en "Más tarde" ([elegir equipo] → [inicio]) y abre el
+   * alta encima. Al terminar, "atrás" lleva al inicio del equipo nuevo, no a esta confirmación.
+   */
+  const addPlayers = useCallback(() => {
+    goHome();
+    router.push('/jugador/nuevo');
+  }, [goHome]);
+
   // Android: el botón físico "atrás" hace lo mismo que "Más tarde" (el equipo ya está guardado)
   useFocusEffect(
     useCallback(() => {
@@ -57,9 +66,7 @@ export default function EquipoCreado() {
         <View style={styles.buttons}>
           <PrimaryButton
             label="Añadir jugadores"
-            onPress={() =>
-              router.push({ pathname: '/proximamente', params: { titulo: 'Añadir jugadores' } })
-            }
+            onPress={addPlayers}
           />
           <PrimaryButton label="Más tarde" variant="secondary" onPress={goHome} />
         </View>
