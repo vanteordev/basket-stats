@@ -1,0 +1,183 @@
+# Basket Stats — Documento de proyecto
+
+> **Documento vivo.** Recoge TODAS las decisiones tomadas sobre la app. Cualquier conversación nueva debe leer este archivo y [BITACORA.md](BITACORA.md) antes de hacer nada.
+> Nombre "basket-stats" provisional (el nombre comercial está pendiente de decidir).
+> Última actualización: 2026-11-24.
+
+---
+
+## 1. Qué es la app
+
+App para llevar la **estadística avanzada de partidos de baloncesto desde el banquillo**, pensada para **ligas menores (de EBA hacia abajo)** y categorías **desde minibasket**. Además de registrar estadísticas, ofrece análisis post partido y de temporada, fichas de jugador (exportables a PDF) y recomendaciones de ejercicios de entrenamiento.
+
+Prioridades del usuario (propietario del proyecto):
+- **Muy completa pero muy fácil de usar.** La pantalla de partido en directo debe ser rapidísima (lo que la hace triunfar o fracasar).
+- **Comercial:** se publicará en App Store y Google Play cobrando.
+- **iOS y Android, móvil y tablet → responsive obligatorio.**
+- **Todo en local:** sin base de datos en la nube, sin servicios de IA, sin APIs ni servicios de terceros de pago. Todo el procesamiento y almacenamiento en el dispositivo.
+
+---
+
+## 2. Alcance
+
+### 2.1 Entra
+
+| Funcionalidad | Notas |
+|---|---|
+| Equipos y jugadores | Ficha de jugador con **foto, datos físicos y estadísticas** partido a partido y promedios de temporada. |
+| Estadística en directo | **Alto nivel de detalle.** Registro de **cambios** (necesario para **+/-** y **quintetos**). **Mapa de tiro.** Debe ser lo más rápido posible. |
+| Estadísticas "a la carta" | Plantillas **"Básico"** y **"Completo"** + personalización (activar/desactivar cada estadística a registrar). **Regla:** lo que no se registra no se puede calcular → al desactivar algo, la app avisa de qué se pierde (ej.: sin pérdidas no hay posesiones ni ORtg/DRtg). |
+| Estadística del rival | Se elige **al empezar cada partido**: **jugador a jugador**, **solo como equipo**, o solo **marcador**. Con solo marcador: parciales, rachas, puntos encajados por quinteto. Para stats defensivas avanzadas hace falta al menos tiros, pérdidas y rebotes ofensivos del rival (aunque sea como equipo). |
+| Partido guardado y repasable | Cada partido (propio + rival) se guarda **jugada a jugada** (play-by-play) y se puede repasar cuando se quiera. |
+| Análisis post partido y de temporada | **Motor de reglas** (sin IA) que genera frases tipo: *"Habéis perdido el rebote ofensivo 14-5; en las derrotas os pasa en el 80% de los partidos"*. |
+| Ejercicios de entrenamiento | **Biblioteca de ejercicios incluida en la app**, filtrable por **nº de jugadores asistentes**, objetivo y duración, y enlazada con las debilidades detectadas por el análisis. El contenido (ejercicios) es trabajo a validar por el usuario (entrenador). |
+| Ficha PDF del jugador | Generada en el móvil y enviada por el **menú Compartir nativo** (WhatsApp, email…). Sin servidor. |
+| Copia de seguridad (3 capas) | Ver §5. |
+| Bloqueo opcional con PIN / Face ID | Protege fichas con fotos y datos de menores (suma para RGPD). |
+| Vídeo enlazado (v2) | Ver §6. |
+
+### 2.2 Descartado (decisión explícita del usuario)
+
+- Alertas durante el partido (recomendaciones de cambios/tiempos muertos).
+- Análisis/scouting de equipos rivales.
+- Análisis de toda la liga (requeriría scraping de federaciones: internet, frágil y legalmente dudoso).
+- Uso / sincronización entre varios dispositivos (de momento no interesa).
+
+### 2.3 Formato de partido
+
+- **4 cuartos de 10 minutos**, prórrogas de **5 minutos**, **sin minutos obligatorios** (también en minibasket).
+- Nº de periodos y duración serán **configurables** igualmente (cubre torneos/federaciones con otras normas; coste casi nulo).
+
+### 2.4 Fases orientativas
+
+- **v1:** equipos, jugadores con ficha, estadística en directo (con cambios, +/-, quintetos, mapa de tiro, stats a la carta), estadística avanzada, repaso de partido, análisis post partido y de temporada, ficha PDF, copia de seguridad, suscripción.
+- **v2:** biblioteca de ejercicios + planificador de entrenamientos según asistencia; vídeo enlazado y sincronizado.
+- **Futuro (si va bien):** lo que surja (p. ej. sincronización multi-dispositivo, que ya sí requeriría servidor).
+
+El detalle de las estadísticas concretas a registrar **está pendiente** ("en las estadísticas ya entraremos después").
+
+---
+
+## 3. Cuentas, login y suscripción
+
+- **Sin login ni registro.** La suscripción va asociada a la cuenta Apple / Google del dispositivo.
+- Compra y comprobación de la suscripción **en el propio dispositivo** (StoreKit en iOS, Play Billing en Android). Sin servidor propio.
+- Botón **"Restaurar compras"** obligatorio (lo exige Apple) — para cambio de móvil.
+- **Modelo:** **1 mes de prueba gratis** gestionado por la tienda (una sola vez por cuenta Apple/Google; reinstalar no lo reinicia) y después **suscripción mensual** (las temporadas tienen longitudes distintas: playoffs, eliminatorias…). Precio pendiente.
+- **Regla única de acceso:** **sin suscripción activa se puede hacer TODO excepto crear partidos nuevos.** Se puede crear equipo, jugadores, ver y exportar datos, analizar partidos antiguos (útil en pretemporada/postemporada sin pagar). Aplica igual si no ha pagado nunca, si cancela o si falla el pago.
+- **Paywall:** aparece al pulsar **"Nuevo partido"** por primera vez → *"Empieza tu mes gratis"*. Así el usuario se engancha configurando su equipo antes de poner la tarjeta.
+
+---
+
+## 4. Flujo de primer uso (orden de pantallas)
+
+Decisión del usuario: **las pantallas se diseñan y programan en el orden en que las ve el usuario.**
+
+1. **Pantalla de carga** — balón que rueda sin desplazarse + "Cargando..." + escudo del equipo (genérico si no hay). ✅ Hecha (prueba de concepto).
+2. **Bienvenida** — 2-3 diapositivas saltables explicando la app.
+3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil).
+4. **Crear equipo** (opcionalmente añadir jugadores ya).
+5. **Pantalla de inicio.**
+
+Después (orden propuesto, a confirmar a medida que avancemos): preparación del partido (convocatoria, quinteto inicial, modo de registro del rival, vídeo) → **partido en directo** → repaso y análisis post partido → ficha de jugador y PDF → equipo y temporada → entrenamientos y ejercicios → ajustes, copia de seguridad y suscripción.
+
+---
+
+## 5. Copia de seguridad (3 capas)
+
+1. **Automática del sistema:** iOS incluye los datos de la app en la copia de iCloud; Android en la Auto Backup de Google (**límite ~25 MB** → **comprimir las fotos** de jugadores).
+2. **Manual a archivo:** botón **"Crear copia"** → genera **un único archivo** con todo (datos + fotos) → menú **Compartir** → el usuario lo guarda en Google Drive, iCloud Drive, email, WhatsApp a sí mismo… Botón **"Restaurar copia"** para importarlo.
+3. **Recordatorio:** *"Hace 15 días que no haces copia"*.
+
+**Requisito:** todo explicado **paso a paso dentro de la app, con capturas**, para un usuario con conocimientos informáticos básicos.
+
+---
+
+## 6. Vídeo (v2)
+
+- **No se guarda el vídeo dentro de la app**: se **enlaza** (Google Drive o YouTube; también se valorará archivo de la galería). **Reproducirlo dentro de la propia app** si es posible.
+- Durante el partido **cada evento se guarda con la hora real (reloj del dispositivo)**, además del tiempo de juego. → **Diseñar la toma de datos desde v1 guardando este timestamp.**
+- El usuario **sincroniza un único punto** (p. ej. el salto inicial) y la app calcula el resto → tocar un evento ("triple de Juan, 3er cuarto") salta a ese momento del vídeo.
+
+---
+
+## 7. RGPD / privacidad
+
+- Se tratará **casi al final**, pero hay que tenerlo en cuenta durante el diseño.
+- Hay datos de **menores** (fotos, datos físicos). Ser 100% local facilita mucho (el desarrollador no trata datos), pero hará falta **política de privacidad** y rellenar las **etiquetas de privacidad** de las tiendas.
+
+---
+
+## 8. Publicación, cuentas y aspectos legales/fiscales
+
+- Cuenta Apple Developer (99 $/año) y Google Play (25 $ una vez): el usuario las paga sin problema. **Sacar la de Apple cuando haga falta (fase C de pruebas)**, no antes.
+- Comisión de las tiendas: 15 % (programa de pequeños desarrolladores).
+- **Se puede publicar en App Store sin Mac:** EAS Build (compila en la nube) + EAS Submit + App Store Connect (web). Capturas desde iPhone/iPad reales. Plan gratuito de EAS con límite mensual de compilaciones (comprobar condiciones actuales).
+- Cuenta de **persona física** → en la tienda aparece el nombre del usuario.
+- **DSA (UE):** vendedor debe mostrar públicamente dirección, teléfono y email. Valorar oficina virtual/apartado si no quiere su dirección personal.
+- **Fiscalidad (orientativo, consultar gestoría antes de la primera venta):** alta en Hacienda (036 + ROI), IRPF (130 trimestral + renta), IVA lo gestionan Apple/Google al consumidor (operación B2B intracomunitaria → 303/349 informativos), formulario W-8BEN para Apple. Seguridad Social (RETA): la "regla del SMI" es jurisprudencial, no oficial; tarifa plana ~80 €/mes. Mientras se desarrolla no hay que hacer nada. Guardar facturas de gastos de la app.
+
+---
+
+## 9. Tecnología
+
+| Pieza | Elección |
+|---|---|
+| Framework | **React Native + Expo** (SDK **58**), **TypeScript**. Elegido por poder desarrollar desde Windows y compilar iOS en la nube. |
+| Gráficos | `react-native-svg` (balón, escudo, futuro mapa de tiro). |
+| Web (previsualización en portátil) | `react-dom`, `react-native-web`, `@expo/metro-runtime`. |
+| Navegación | **Expo Router** (rutas en `src/app/`) — **aún no implantado**; se adoptará al crear la 2ª pantalla. Ver [AGENTS.md](../AGENTS.md). |
+| Base de datos local | **SQLite** (`expo-sqlite`) — previsto. |
+| PDF / compartir | `expo-print` + `expo-sharing` — previsto. |
+| Pagos | StoreKit / Play Billing nativos (requerirá *development build*, no funciona en Expo Go) — previsto. |
+| Compilación / publicación | EAS Build + EAS Submit. |
+| Control de versiones | Git + repositorio **privado** en GitHub: https://github.com/vanteordev/basket-stats (rama `main`). Autoría con email `noreply` de GitHub. Código propietario (ver `LICENSE`). |
+
+Reglas de Expo del proyecto en [AGENTS.md](../AGENTS.md) (usar siempre `npx expo install`, consultar la documentación de la versión del SDK, no editar `ios/` ni `android/` a mano, pasar `tsc` antes de dar algo por terminado).
+
+---
+
+## 10. Cómo se prueba la app
+
+| Fase | Dónde | Para qué |
+|---|---|---|
+| A | Portátil: navegador (`w` en la terminal de Expo) y emulador Android (Android Studio) | Ajustes rápidos de diseño. No hay simulador iOS en Windows. |
+| B | **Expo Go** en móvil/tablet (escanear QR) | Primeras fases; cambios en vivo en 1-2 s. |
+| C | **Development build** (EAS) instalada en el dispositivo | Cuando haga falta código nativo (compras, ciertos reproductores de vídeo). iOS: cuenta de desarrollador + registrar dispositivos + "Modo desarrollador". Android: .apk directo. |
+| D | **TestFlight** / prueba interna de **Google Play** | Como un usuario real; beta con 3-5 entrenadores conocidos. |
+
+Requisitos: portátil y móvil en la **misma Wi-Fi** (o `npx expo start --tunnel`); permitir Node.js en el firewall (redes privadas).
+
+---
+
+## 11. Entorno de desarrollo (portátil Windows 11 del usuario)
+
+Instalado el 2026-11-24 con `winget`:
+- **Node.js LTS v26.13.1** (npm 11.20.0)
+- **Git 2.56.1**
+- **GitHub CLI (gh) 2.105.0** — `C:\Program Files\GitHub CLI\gh.exe`
+
+Notas importantes:
+- Tras instalar programas, **la terminal de VS Code no los reconoce hasta reiniciar VS Code** o refrescar el PATH en esa terminal con:
+  ```powershell
+  $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+  ```
+- PowerShell bloquea por defecto los scripts `.ps1` de npm (`npx.ps1`). Solución única para el usuario: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Desde las herramientas de Claude se usa `npx.cmd` para evitarlo.
+- Las herramientas de Claude no heredan el PATH actualizado: anteponer el refresco de PATH en cada comando que use node/git/gh.
+
+Arrancar la app:
+```powershell
+cd basket-stats
+npx expo start        # QR para Expo Go; 'w' abre el navegador
+```
+
+---
+
+## 12. Decisiones pendientes
+
+- Nombre comercial de la app.
+- Lista detallada de estadísticas a registrar y calcular.
+- Precio de la suscripción mensual.
+- Diseño detallado de cada pantalla (se irá haciendo en orden de aparición).
+- Contenido de la biblioteca de ejercicios.
+- Política de privacidad / RGPD (al final).
