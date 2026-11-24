@@ -87,3 +87,45 @@ Cambios en `src/components/LoadingScreen.tsx`:
 Verificación: `npx.cmd tsc --noEmit` sin errores. Lo comprueba el usuario en su móvil (recarga en vivo).
 
 Estado: ✅ pantalla de carga con bote. ⏭️ Siguiente: **Bienvenida** + implantar **Expo Router**.
+
+---
+
+## 2026-11-24 — Decisiones de equipo + Expo Router + pantallas 2 y 3
+
+### Decisiones del usuario (volcadas en PROYECTO.md §4.1 y §4.2)
+- Acepta todas las propuestas sobre el registro de equipo: **varios equipos por usuario**, **temporadas** dentro de cada equipo (copiar plantilla al cambiar), datos obligatorios solo nombre + categoría, **color principal** que personaliza la app, añadir jugadores tras crear el equipo.
+- **Escudo redondo** en lugar de la forma de escudo clásica.
+- Pantalla 4 (crear equipo) necesitará **permisos de cámara y galería** (escudo y fotos de jugadores).
+- **Todo lo visual es provisional**: primero un **MVP** con todas las pantallas y funciones; después se rediseñará estilo, colores, animaciones y disposición.
+
+### Implantación de Expo Router
+- Consultada la documentación oficial de instalación (SDK 58) antes de tocar nada.
+- `npx.cmd expo install expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants expo-status-bar` → añadió automáticamente los plugins `expo-router` y `expo-status-bar` en `app.json`.
+- `package.json`: `"main"` de `index.ts` → **`"expo-router/entry"`**.
+- `app.json`: añadido `"scheme": "basketstats"` (necesario para enlaces/navegación) y `"experiments": { "typedRoutes": true }` (rutas tipadas).
+- `tsconfig.json`: alias `"@/*": ["./src/*"]` → imports tipo `@/components/...`.
+- **Eliminados** `index.ts` y `App.tsx` (ya no son el punto de entrada; con `git rm`).
+- Rutas en `src/app/`.
+
+### Archivos nuevos
+- `src/theme.ts` — `COLORS`, `SPACING`, `RADIUS`, `MAX_CONTENT_WIDTH` (560, para que en tablet el contenido no se estire). Provisional y centralizado.
+- `src/components/TeamBadge.tsx` — **escudo redondo**: si hay `logoUri` muestra la imagen recortada en círculo con borde; si no, SVG genérico (círculo con doble aro y "TU EQUIPO").
+- `src/components/PrimaryButton.tsx` — botón grande (mín. 52 px de alto, fácil de pulsar en el banquillo), variantes `primary` / `secondary`.
+- `src/app/_layout.tsx` — `Stack` con `headerShown: false`, fondo del tema, animación `fade`; la ruta `proximamente` sí muestra cabecera con "atrás". `StatusBar` clara.
+- `src/app/index.tsx` — **Pantalla 1**: muestra `LoadingScreen` un mínimo de 2 s (`MIN_LOADING_MS`) y hace `router.replace('/bienvenida')` (replace → no se puede volver atrás a la carga). TODO futuro: abrir BD y si ya hay equipo ir a inicio.
+- `src/app/bienvenida.tsx` — **Pantalla 2**: `ScrollView` horizontal con `pagingEnabled` y 3 diapositivas (icono emoji en círculo + título + texto, provisionales): "Tu estadística desde el banquillo", "Análisis que se entiende", "Todo en tu móvil". Puntos indicadores (el activo es alargado), botón "Siguiente" (en la última "Empezar"), "Saltar" arriba a la derecha (oculto en la última). El índice se calcula en `onScroll` (funciona también en web). Ambos llevan a `router.replace('/empezar')`.
+  - Nota técnica RN 0.88: el ref de `ScrollView` se tipa como **`ScrollViewInstance`** (importado de `react-native`), no `ScrollView`.
+- `src/app/empezar.tsx` — **Pantalla 3**: escudo genérico + "¿Cómo quieres empezar?" + 2 tarjetas pulsables (`OptionCard`): **"Crear mi equipo"** (destacada con borde de color) y **"Restaurar una copia de seguridad"**. De momento ambas hacen `router.push` a `/proximamente` con `titulo`.
+- `src/app/proximamente.tsx` — pantalla provisional "🚧 Próximamente" con cabecera y botón atrás; título por parámetro. Se eliminará cuando existan todas las pantallas.
+
+### Archivos modificados
+- `src/components/LoadingScreen.tsx` — usa `TeamBadge` (redondo) y `COLORS` de `@/theme`; eliminados `GenericShield` y la paleta local.
+
+### Verificación
+- `npx.cmd tsc --noEmit` → sin errores (tras corregir el tipo del ref).
+- `npx.cmd expo export --platform web` → empaqueta las 5 rutas correctamente.
+- `npx.cmd expo-doctor` → **20/20 comprobaciones OK**.
+- Pendiente: prueba del usuario en el móvil. **Importante:** al haber cambiado el punto de entrada, hay que **parar Expo (Ctrl+C) y arrancar con `npx expo start --clear`**.
+
+### Siguiente paso
+**Pantalla 4 — Crear equipo**: formulario (nombre, categoría, escudo, color, etc.), permisos de cámara/galería (`expo-image-picker`, con textos de permiso en `app.json`), recorte redondo del escudo, y **almacenamiento local** (introducir SQLite: `expo-sqlite`). Comentarlo antes con el usuario.

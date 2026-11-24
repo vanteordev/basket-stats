@@ -2,22 +2,15 @@ import { useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
-  Image,
   Platform,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
-import Svg, {
-  Circle,
-  Defs,
-  Ellipse,
-  Path,
-  RadialGradient,
-  Stop,
-  Text as SvgText,
-} from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
+import TeamBadge from '@/components/TeamBadge';
+import { COLORS } from '@/theme';
 
 type Props = {
   /** Ruta de la imagen del escudo del equipo. Si no hay, se muestra uno genérico. */
@@ -28,16 +21,6 @@ type Props = {
 const SPIN_DURATION_MS = 2400;
 /** Media del bote: subida o bajada (el bote completo dura el doble) */
 const BOUNCE_HALF_MS = 450;
-
-const COLORS = {
-  background: '#0F1B2D',
-  ball: '#E8772E',
-  seam: '#2A1608',
-  text: '#F4F6FA',
-  textMuted: '#9AA8BC',
-  shieldFill: '#1E3A5F',
-  shieldStroke: '#F2A65A',
-};
 
 export default function LoadingScreen({ teamLogoUri }: Props) {
   const { width, height } = useWindowDimensions();
@@ -121,18 +104,7 @@ export default function LoadingScreen({ teamLogoUri }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.logoWrap, { width: logoSize, height: logoSize * 1.2 }]}>
-        {teamLogoUri ? (
-          <Image
-            source={{ uri: teamLogoUri }}
-            style={{ width: logoSize, height: logoSize }}
-            resizeMode="contain"
-            accessibilityLabel="Escudo del equipo"
-          />
-        ) : (
-          <GenericShield size={logoSize} />
-        )}
-      </View>
+      <TeamBadge size={logoSize} logoUri={teamLogoUri} />
 
       {/* "Escenario" del bote: deja hueco arriba para que el balón suba */}
       <View
@@ -201,46 +173,12 @@ function BallSeams({ size }: { size: number }) {
       <Circle cx="50" cy="50" r="46" fill={COLORS.ball} />
       <Path
         d="M50 4 L50 96 M4 50 L96 50 M20 12 Q42 50 20 88 M80 12 Q58 50 80 88"
-        stroke={COLORS.seam}
+        stroke={COLORS.ballSeam}
         strokeWidth={2.6}
         strokeLinecap="round"
         fill="none"
       />
-      <Circle cx="50" cy="50" r="46" stroke={COLORS.seam} strokeWidth={2.6} fill="none" />
-    </Svg>
-  );
-}
-
-function GenericShield({ size }: { size: number }) {
-  return (
-    <Svg width={size} height={size * 1.2} viewBox="0 0 100 120">
-      <Path
-        d="M50 4 L94 18 L94 58 Q94 98 50 116 Q6 98 6 58 L6 18 Z"
-        fill={COLORS.shieldFill}
-        stroke={COLORS.shieldStroke}
-        strokeWidth={4}
-        strokeLinejoin="round"
-      />
-      <SvgText
-        x="50"
-        y="56"
-        fontSize="15"
-        fontWeight="bold"
-        fill={COLORS.text}
-        textAnchor="middle"
-      >
-        TU
-      </SvgText>
-      <SvgText
-        x="50"
-        y="76"
-        fontSize="15"
-        fontWeight="bold"
-        fill={COLORS.text}
-        textAnchor="middle"
-      >
-        EQUIPO
-      </SvgText>
+      <Circle cx="50" cy="50" r="46" stroke={COLORS.ballSeam} strokeWidth={2.6} fill="none" />
     </Svg>
   );
 }
@@ -253,10 +191,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 40,
     paddingHorizontal: 16,
-  },
-  logoWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   loadingText: {
     color: COLORS.text,

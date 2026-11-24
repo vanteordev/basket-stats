@@ -73,11 +73,23 @@ El detalle de las estadísticas concretas a registrar **está pendiente** ("en l
 
 Decisión del usuario: **las pantallas se diseñan y programan en el orden en que las ve el usuario.**
 
-1. **Pantalla de carga** — balón que **bota y gira** (sombra que se encoge al subir) + "Cargando..." + escudo del equipo (genérico si no hay). ✅ Hecha.
-2. **Bienvenida** — 2-3 diapositivas saltables explicando la app.
-3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil).
-4. **Crear equipo** (opcionalmente añadir jugadores ya).
+1. **Pantalla de carga** — balón que **bota y gira** (sombra que se encoge al subir) + "Cargando..." + escudo del equipo (**redondo**; genérico si no hay). ✅ Hecha.
+2. **Bienvenida** — 3 diapositivas saltables explicando la app (textos provisionales). ✅ Hecha.
+3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil). ✅ Hecha (los dos botones llevan a una pantalla provisional "Próximamente").
+4. **Crear equipo** (opcionalmente añadir jugadores ya). Requiere **permisos de cámara y galería** (escudo y fotos de jugadores). ⏭️ Siguiente.
 5. **Pantalla de inicio.**
+
+### 4.1 Equipos y temporadas (decidido 2026-11-24)
+
+- **Un usuario puede llevar varios equipos** con una sola suscripción (p. ej. infantil y junior del mismo club).
+- Cada equipo persiste entre años y tiene **temporadas** dentro (2026/27, 2027/28…). Al empezar una temporada nueva se ofrece **copiar la plantilla** de la anterior (marcar quién sigue). Las estadísticas van por temporada; el historial del jugador se acumula.
+- **Datos del equipo:** obligatorios solo **nombre** y **categoría** (minibasket, preinfantil, infantil, cadete, junior, sénior…; de la categoría sale la configuración por defecto de los periodos). Opcionales: **escudo** (cámara o galería, recortado, **siempre redondo**), género (masculino/femenino/mixto), temporada (autorrellenada, p. ej. 2026/27), competición/liga (texto libre), club, entrenador y ayudantes (salen en los PDF), **color principal**.
+- **Color principal + escudo personalizan la app** (botones, cabeceras, pantalla de carga, PDF).
+- Tras guardar el equipo: *"¿Añadir jugadores ahora?"* (alta rápida). La ficha completa del jugador es una pantalla aparte que se diseña después.
+
+### 4.2 Enfoque MVP (decidido 2026-11-24)
+
+**Todo el aspecto visual actual es PROVISIONAL.** Primero se construye un **producto mínimo viable** con todas las pantallas y funcionalidades; cuando esté completo se rediseñarán estilos, colores, animaciones y disposiciones. Por eso: priorizar funcionalidad y estructura sobre pulido visual, y centralizar colores/medidas en `src/theme.ts` para poder cambiarlos fácilmente.
 
 Después (orden propuesto, a confirmar a medida que avancemos): preparación del partido (convocatoria, quinteto inicial, modo de registro del rival, vídeo) → **partido en directo** → repaso y análisis post partido → ficha de jugador y PDF → equipo y temporada → entrenamientos y ejercicios → ajustes, copia de seguridad y suscripción.
 
@@ -126,7 +138,8 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 | Framework | **React Native + Expo** (SDK **58**), **TypeScript**. Elegido por poder desarrollar desde Windows y compilar iOS en la nube. |
 | Gráficos | `react-native-svg` (balón, escudo, futuro mapa de tiro). |
 | Web (previsualización en portátil) | `react-dom`, `react-native-web`, `@expo/metro-runtime`. |
-| Navegación | **Expo Router** (rutas en `src/app/`) — **aún no implantado**; se adoptará al crear la 2ª pantalla. Ver [AGENTS.md](../AGENTS.md). |
+| Navegación | **Expo Router** (rutas en `src/app/`, cada archivo es una pantalla; `package.json` → `"main": "expo-router/entry"`). Alias de imports `@/` → `src/`. |
+| Estilos | Provisionales, centralizados en `src/theme.ts` (colores, espaciados, radios, ancho máximo en tablet). |
 | Base de datos local | **SQLite** (`expo-sqlite`) — previsto. |
 | PDF / compartir | `expo-print` + `expo-sharing` — previsto. |
 | Pagos | StoreKit / Play Billing nativos (requerirá *development build*, no funciona en Expo Go) — previsto. |
@@ -173,7 +186,31 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 
 ---
 
-## 12. Decisiones pendientes
+## 12. Estructura del código
+
+```
+basket-stats/
+├─ src/
+│  ├─ app/                 ← pantallas (Expo Router: cada archivo = una ruta)
+│  │  ├─ _layout.tsx       ← navegación raíz (Stack sin cabecera, StatusBar clara)
+│  │  ├─ index.tsx         ← 1. Carga (2 s mínimo) → /bienvenida
+│  │  ├─ bienvenida.tsx    ← 2. Diapositivas de bienvenida
+│  │  ├─ empezar.tsx       ← 3. Crear equipo / Restaurar copia
+│  │  └─ proximamente.tsx  ← provisional para funciones aún no hechas (param `titulo`)
+│  ├─ components/          ← piezas reutilizables (no son rutas)
+│  │  ├─ LoadingScreen.tsx ← balón que bota + escudo + "Cargando..."
+│  │  ├─ TeamBadge.tsx     ← escudo redondo (imagen o genérico)
+│  │  └─ PrimaryButton.tsx ← botón grande (primario / secundario)
+│  └─ theme.ts             ← colores y medidas (provisional)
+├─ docs/                   ← PROYECTO.md (decisiones) y BITACORA.md (registro)
+├─ assets/                 ← iconos de la app
+├─ app.json, package.json, tsconfig.json
+└─ CLAUDE.md, AGENTS.md    ← instrucciones para Claude
+```
+
+---
+
+## 13. Decisiones pendientes
 
 - Nombre comercial de la app.
 - Lista detallada de estadísticas a registrar y calcular.
