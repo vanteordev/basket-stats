@@ -384,3 +384,9 @@ Navegación conectada:
 Que el usuario pruebe la navegación en iOS y Android y ajustar lo que no le encaje. Después, empezar con las funcionalidades:
 1. **Definir la lista de estadísticas** (Básico / Completo / a la carta y sus dependencias).
 2. **Partido en directo**: la pantalla clave, que debe ser rapidísima.
+
+---
+
+## 2026-11-25 — Hoja de ruta de funcionalidades complejas
+
+A petición del usuario se listan las funcionalidades complejas que faltan para tener la v1 al 100 % (núcleo del partido, exportar, datos y seguridad, comercial) más la v2, con tamaño relativo, dependencias y orden recomendado. Guardado en PROYECTO.md §14. Sin cambios de código.

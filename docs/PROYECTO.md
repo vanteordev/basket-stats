@@ -310,3 +310,48 @@ basket-stats/
 - Diseño detallado de cada pantalla (se irá haciendo en orden de aparición).
 - Contenido de la biblioteca de ejercicios.
 - Política de privacidad / RGPD (al final).
+
+---
+
+## 14. Hoja de ruta: funcionalidades complejas pendientes (2026-11-25)
+
+Las pantallas del MVP ya existen (§4). Para que la app esté **100 % funcional (v1)** faltan estas funcionalidades. Tamaño relativo: M (mediana) · L (grande) · XL (muy grande).
+
+### A. Núcleo del partido (imprescindible)
+| # | Funcionalidad | Qué incluye | Tamaño | Depende de |
+|---|---|---|---|---|
+| 1 | **Catálogo de estadísticas** | Qué se registra en Básico y Completo; personalización "a la carta"; dependencias y avisos de lo que se pierde (p. ej. sin pérdidas no hay posesiones ni ORtg/DRtg); pantalla "Elegir estadísticas". Decisión conjunta con el usuario. | M | — |
+| 2 | **Partido en directo** | Reloj por periodos y prórrogas (arrancar, parar, corregir) · botonera rapidísima (tiros de 1/2/3 anotados/fallados, rebotes of./def., asistencias, pérdidas, recuperaciones, tapones, faltas) · cambios y quién está en pista · mapa de tiro (tocar en la cancha) · rival según el modo elegido · faltas de equipo (bonus) y tiempos muertos · deshacer/corregir · guardado jugada a jugada con hora real (para el vídeo v2) · recuperar el partido si se cierra la app · pantalla siempre encendida · diseño móvil y tablet · finalizar partido. | XL | 1 |
+| 3 | **Motor de cálculo** | Box score, totales y promedios, avanzadas (posesiones, ORtg/DRtg, eFG%, TS%, % rebote…), +/-, quintetos (minutos juntos, a favor/en contra), valoración. Debe tolerar estadísticas no registradas. Con muchas pruebas unitarias. | L | 2 |
+| 4 | **Fin de partido / resumen** | Marcador final, parciales por cuarto, box score de ambos equipos, líderes. | M | 3 |
+| 5 | **Repaso jugada a jugada** | Lista de eventos con filtros; editar o borrar jugadas después del partido y recalcular. | M | 2, 3 |
+| 6 | **Datos reales en las pantallas** | Ficha (estadísticas, partido a partido, mapa de tiro), Estadísticas (4 vistas), gráficas de evolución, comparar temporadas, último partido en Inicio. | M | 3 |
+| 7 | **Análisis automático (motor de reglas)** | Frases post partido y de temporada, comparación victorias/derrotas. Las reglas las valida el usuario. | L | 3 |
+
+### B. Exportar y compartir
+| # | Funcionalidad | Qué incluye | Tamaño | Depende de |
+|---|---|---|---|---|
+| 8 | **PDF** | Ficha del jugador, informe de temporada y plantilla (`expo-print` + menú Compartir). | M | 3 |
+| 9 | **Imagen del resultado para redes** | Generar la imagen del partido y compartirla. | M | 4 |
+
+### C. Datos y seguridad
+| # | Funcionalidad | Qué incluye | Tamaño | Depende de |
+|---|---|---|---|---|
+| 10 | **Copia de seguridad real** | Archivo único con base de datos y fotos · compartirlo · importarlo con el selector de archivos · comprobar versión y sustituir datos · recordatorio a los 15 días · comprobar que entra en la copia automática de iCloud/Google. | L | — (mejor tras 2, cuando hay datos valiosos) |
+| 11 | **Bloqueo real** | PIN guardado cifrado, Face ID/huella, bloquear al volver a la app pasado el tiempo elegido, qué pasa si se olvida el PIN. | M | — |
+
+### D. Comercial y publicación
+| # | Funcionalidad | Qué incluye | Tamaño | Depende de |
+|---|---|---|---|---|
+| 12 | **Suscripción real** | Compras en el propio dispositivo (StoreKit / Play Billing, sin servicios intermediarios), mes gratis, restaurar compras, comprobar el estado sin internet. Requiere development build y cuentas de desarrollador. | L | — |
+| 13 | **Preparar la publicación** | Nombre comercial, icono y pantalla de inicio, rediseño visual (color del equipo en toda la app), política de privacidad y etiquetas de las tiendas, capturas, EAS Build/Submit, beta con entrenadores. | L | todo lo anterior |
+
+### Pequeñas (no complejas)
+Ayuda/preguntas frecuentes, contacto (email), valorar la app, textos legales, enlace "Gestionar suscripción".
+
+### v2
+- **14. Biblioteca de ejercicios + planificador por asistencia**, enlazada con las debilidades del análisis (contenido del usuario). L.
+- **15. Vídeo enlazado y sincronizado** (Drive/YouTube, sincronizar un punto, saltar a cada jugada). L.
+
+### Orden recomendado
+1 → 2 → 3 → 4 → 5 → 6 → 7 (con esto la app ya sirve en un partido real) → 10 (antes de la beta, para que nadie pierda datos) → 8 → 11 → 9 → 12 → 13.
