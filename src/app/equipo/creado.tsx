@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import PrimaryButton from '@/components/PrimaryButton';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
@@ -20,11 +20,26 @@ export default function EquipoCreado() {
     if (id) getTeam(db, id).then(setTeam);
   }, [db, id]);
 
-  const goHome = () => {
-    // Vaciar la pila (bienvenida/empezar) para que "atrás" no vuelva al primer uso
+  /**
+   * Ir al inicio del equipo dejando la pila limpia: [elegir equipo] → [inicio].
+   * Así "atrás" desde inicio lleva a la elección de equipo y nunca al primer uso.
+   */
+  const goHome = useCallback(() => {
     if (router.canDismiss()) router.dismissAll();
-    router.replace('/inicio');
-  };
+    router.replace('/equipos');
+    router.push('/inicio');
+  }, []);
+
+  // Android: el botón físico "atrás" hace lo mismo que "Más tarde" (el equipo ya está guardado)
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goHome();
+        return true;
+      });
+      return () => sub.remove();
+    }, [goHome]),
+  );
 
   return (
     <SafeAreaView style={styles.safe}>

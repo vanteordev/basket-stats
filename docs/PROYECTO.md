@@ -35,6 +35,7 @@ Prioridades del usuario (propietario del proyecto):
 | Copia de seguridad (3 capas) | Ver §5. |
 | Bloqueo opcional con PIN / Face ID | Protege fichas con fotos y datos de menores (suma para RGPD). |
 | Vídeo enlazado (v2) | Ver §6. |
+| **Imagen del resultado para compartir** (al final) | Generar una **imagen del resultado del partido** para subirla a redes sociales o compartirla por cualquier vía (menú Compartir). Idea del usuario 2026-11-24; los detalles se definirán más adelante. |
 
 ### 2.2 Descartado (decisión explícita del usuario)
 
@@ -63,6 +64,7 @@ El detalle de las estadísticas concretas a registrar **está pendiente** ("en l
 - **Sin login ni registro.** La suscripción va asociada a la cuenta Apple / Google del dispositivo.
 - Compra y comprobación de la suscripción **en el propio dispositivo** (StoreKit en iOS, Play Billing en Android). Sin servidor propio.
 - Botón **"Restaurar compras"** obligatorio (lo exige Apple) — para cambio de móvil.
+- **La suscripción va por cuenta, no por dispositivo:** un iPhone y un iPad con el mismo Apple ID comparten la suscripción; igual en Android con la misma cuenta de Google. **No se comparte entre iOS y Android** (sin servidor propio no hay forma de vincularlas). Los **datos** sí son por dispositivo (cada uno tiene su base de datos local; se pasan con la copia de seguridad).
 - **Modelo:** **1 mes de prueba gratis** gestionado por la tienda (una sola vez por cuenta Apple/Google; reinstalar no lo reinicia) y después **suscripción mensual** (las temporadas tienen longitudes distintas: playoffs, eliminatorias…). Precio pendiente.
 - **Regla única de acceso:** **sin suscripción activa se puede hacer TODO excepto crear partidos nuevos.** Se puede crear equipo, jugadores, ver y exportar datos, analizar partidos antiguos (útil en pretemporada/postemporada sin pagar). Aplica igual si no ha pagado nunca, si cancela o si falla el pago.
 - **Paywall:** aparece al pulsar **"Nuevo partido"** por primera vez → *"Empieza tu mes gratis"*. Así el usuario se engancha configurando su equipo antes de poner la tarjeta.
@@ -77,9 +79,18 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 2. **Bienvenida** — 3 diapositivas saltables explicando la app (textos provisionales). ✅ Hecha.
 3. **Elegir cómo empezar** — *"Crear mi equipo"* o *"Restaurar una copia de seguridad"* (imprescindible para cambio de móvil). ✅ Hecha (los dos botones llevan a una pantalla provisional "Próximamente").
 4. **Crear equipo** + confirmación "¡Equipo creado!" (Añadir jugadores / Más tarde). ✅ Hecha. Permisos de cámara y galería.
-5. **Pantalla de inicio.** ⏳ Provisional (solo muestra el equipo). ⏭️ Siguiente a diseñar.
+5. **Elegir equipo** ✅ — lista de equipos (tarjeta con escudo, nombre, categoría · temporada, "Último usado"), tocar = abrir; ✏️ = editar; botón fijo **"＋ Añadir equipo"**. En tablet, 2 columnas.
+6. **Editar equipo** ✅ — mismo formulario (sin temporada) + "Zona peligrosa" → **Borrar equipo** con **confirmación segura: escribir el nombre del equipo** (no distingue mayúsculas ni tildes). Borra también todo lo que cuelga del equipo y su escudo.
+7. **Pestañas del equipo** ✅ (barra inferior): **Inicio · Plantilla · Partidos · Estadísticas · Ajustes**. Cabecera común con escudo, nombre, categoría · temporada y botón **"Cambiar"** (vuelve a elegir equipo).
+   - **Inicio:** botón grande "Nuevo partido" (→ próximamente), tarjeta "Último partido" (vacía), accesos rápidos a las otras pestañas.
+   - **Ajustes:** Editar este equipo, Cambiar/añadir/editar equipos (funcionan); Copia de seguridad, Bloqueo, Suscripción, Privacidad (próximamente).
+   - Plantilla, Partidos, Estadísticas: "en construcción".
 
-**Arranque de la app (decidido):** la bienvenida y "¿Cómo quieres empezar?" **solo aparecen mientras no hay ningún equipo** en el dispositivo. En cuanto se crea un equipo o se restaura una copia, la app arranca siempre: carga (con el escudo y color de ese equipo) → **inicio con el último equipo usado**. Crear más equipos, cambiar de equipo y restaurar copias se hará desde dentro de la app (inicio / ajustes).
+**Arranque de la app (decidido):** la bienvenida y "¿Cómo quieres empezar?" **solo aparecen mientras no hay ningún equipo**. Con equipos: carga (con el escudo del último usado) → **Elegir equipo** (siempre, decisión del usuario 2026-11-24) → pestañas de ese equipo. Si se borran todos los equipos, se vuelve a "¿Cómo quieres empezar?".
+
+**Navegación (pila):** `[Elegir equipo] → [Pestañas]`; "atrás"/"Cambiar" desde las pestañas vuelve a Elegir equipo. Tras crear un equipo, "Más tarde" (o el "atrás" físico de Android) deja la pila así: `[Elegir equipo] → [Inicio del equipo nuevo]`.
+
+**Mapa de pantallas pendientes (orden previsto):** Plantilla + alta/edición de jugador → Ficha de jugador → Nuevo partido/preparación → **(antes: definir la lista de estadísticas)** → Partido en directo → Fin de partido/análisis → Repaso del partido → Lista de partidos → Estadísticas de temporada → PDF del jugador → Ajustes (copia de seguridad, bloqueo, suscripción, privacidad) → Pantalla de suscripción (al final del MVP; necesita development build) → Imagen del resultado para redes. v2: entrenamientos/ejercicios y vídeo.
 
 ### 4.1 Equipos y temporadas (decidido 2026-11-24)
 
@@ -199,23 +210,39 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 basket-stats/
 ├─ src/
 │  ├─ app/                 ← pantallas (Expo Router: cada archivo = una ruta)
-│  │  ├─ _layout.tsx       ← raíz: SQLiteProvider + Stack (sin cabecera salvo donde se activa)
-│  │  ├─ index.tsx         ← 1. Carga (2 s mín.) → /inicio si hay equipo, si no /bienvenida
+│  │  ├─ _layout.tsx       ← raíz: SQLiteProvider + CurrentTeamProvider + Stack
+│  │  ├─ index.tsx         ← 1. Carga (2 s mín.) → /equipos si hay equipos, si no /bienvenida
 │  │  ├─ bienvenida.tsx    ← 2. Diapositivas de bienvenida (solo primer uso)
 │  │  ├─ empezar.tsx       ← 3. Crear equipo / Restaurar copia (solo primer uso)
+│  │  ├─ equipos.tsx       ← Elegir equipo (+ añadir, ✏️ editar)
 │  │  ├─ equipo/
-│  │  │  ├─ nuevo.tsx      ← 4. Formulario de crear equipo
-│  │  │  └─ creado.tsx     ← confirmación: Añadir jugadores / Más tarde
-│  │  ├─ inicio.tsx        ← 5. Inicio (provisional)
+│  │  │  ├─ nuevo.tsx      ← 4. Crear equipo (usa TeamForm)
+│  │  │  ├─ creado.tsx     ← confirmación: Añadir jugadores / Más tarde
+│  │  │  └─ editar/[id].tsx← Editar equipo + borrar con confirmación segura
+│  │  ├─ (tabs)/           ← pestañas del equipo elegido (el grupo no aparece en la URL)
+│  │  │  ├─ _layout.tsx    ← barra de pestañas (Ionicons); sin equipo → Redirect a /equipos
+│  │  │  ├─ inicio.tsx     ← Nuevo partido, último partido, accesos rápidos
+│  │  │  ├─ plantilla.tsx  ← (en construcción)
+│  │  │  ├─ partidos.tsx   ← (en construcción)
+│  │  │  ├─ estadisticas.tsx ← (en construcción)
+│  │  │  └─ ajustes.tsx    ← opciones de equipo (funcionan) + resto próximamente
 │  │  └─ proximamente.tsx  ← provisional para funciones aún no hechas (param `titulo`)
 │  ├─ components/          ← piezas reutilizables (no son rutas)
 │  │  ├─ LoadingScreen.tsx ← balón que bota + escudo + "Cargando..."
 │  │  ├─ TeamBadge.tsx     ← escudo redondo (imagen o genérico con iniciales y color) + teamInitials()
+│  │  ├─ TeamForm.tsx      ← formulario de equipo compartido (crear / editar)
+│  │  ├─ TeamHeader.tsx    ← cabecera del equipo actual + botón Cambiar + goToTeamSelection()
+│  │  ├─ TabScreen.tsx     ← contenedor común de pestañas (zona segura + TeamHeader + scroll)
+│  │  ├─ ConfirmDeleteModal.tsx ← confirmación escribiendo un texto (borrados irreversibles)
+│  │  ├─ ComingSoon.tsx    ← bloque "en construcción"
 │  │  ├─ PrimaryButton.tsx ← botón grande (primario / secundario)
+│  │  ├─ SmallButton.tsx   ← botón pequeño (normal / peligro)
 │  │  └─ form.tsx          ← Field, TextField, ChipGroup, SectionTitle
+│  ├─ context/
+│  │  └─ CurrentTeam.tsx   ← equipo y temporada actuales compartidos por toda la app (useCurrentTeam)
 │  ├─ db/
 │  │  ├─ database.ts       ← nombre de la BD + migraciones
-│  │  └─ teams.ts          ← equipos, temporadas, ajustes (CRUD) + CATEGORIES, GENDERS, currentSeason()
+│  │  └─ teams.ts          ← equipos (crear, listar, editar, borrar), temporadas, ajustes
 │  ├─ lib/
 │  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar imágenes, abrir ajustes
 │  │  └─ colors.ts         ← paleta de colores de equipo + color de texto legible

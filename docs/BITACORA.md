@@ -195,3 +195,53 @@ Estado: ✅ pantalla de carga con bote. ⏭️ Siguiente: **Bienvenida** + impla
 
 ### Siguiente paso
 Diseñar con el usuario la **pantalla de inicio** (y desde ahí: jugadores, nuevo partido, cambiar/añadir equipo, ajustes).
+
+---
+
+## 2026-11-24 — Elegir equipo, editar/borrar equipo y pestañas del equipo
+
+### Contexto y decisiones del usuario
+- El usuario probó la pantalla 4 en **dos dispositivos** (uno con equipo creado y otro sin) → todo correcto. Se le recordó cómo probar en Android (Expo Go: escanear el QR **desde dentro de Expo Go**; emulador de Android Studio con la tecla `a`).
+- Se le presentó el mapa completo de pantallas (ver PROYECTO.md §4) y una propuesta de **barra de pestañas** (Inicio, Plantilla, Partidos, Estadísticas, Ajustes) → aceptada.
+- **Nueva decisión:** al abrir la app (con equipos) **primero se elige equipo**. En esa pantalla, **añadir/editar equipos muy accesible**. Borrar equipo con **confirmación segura escribiendo el nombre**.
+- Pregunta: ¿suscripción por dispositivo o por cuenta? → **por cuenta** de Apple/Google (iPhone + iPad con el mismo Apple ID la comparten; Android igual con la cuenta de Google; no se comparte entre iOS y Android). Volcado en PROYECTO.md §3.
+- **Idea para el final:** generar una **imagen del resultado del partido** para redes sociales / compartir. Anotada en PROYECTO.md §2.1 (sin detallar aún).
+
+### Librerías
+- `npx.cmd expo install @expo/vector-icons` (iconos Ionicons de la barra de pestañas; incluido en Expo Go, iOS y Android).
+- `expo-doctor` avisó de que falta su dependencia `expo-font` → `npx.cmd expo install expo-font` (añadió su plugin a `app.json`). Sin ella la app podría fallar fuera de Expo Go.
+
+### Base de datos (`src/db/teams.ts`)
+- Nuevas: `listTeams()` (con `season_name` de la temporada más reciente, orden alfabético sin distinguir mayúsculas), `getCurrentSeason()`, `updateTeam()` (no toca la temporada), `deleteTeam()` (transacción; borra en cascada temporadas —y en el futuro jugadores, partidos…—; limpia `last_team_id` si era ese; devuelve la ruta del escudo para borrar el archivo).
+
+### Estado global: equipo actual (`src/context/CurrentTeam.tsx`)
+- `CurrentTeamProvider` (en `_layout.tsx`, dentro de `SQLiteProvider`) + hook `useCurrentTeam()` → `{ team, season, selectTeam(id), refresh(), clear() }`.
+- Al arrancar lee `last_team_id`. `selectTeam` guarda `last_team_id` y carga equipo + temporada.
+
+### Componentes nuevos / refactor
+- `TeamForm.tsx`: el formulario de `equipo/nuevo.tsx` se extrajo a un componente compartido (props `initialValues`, `showSeason`, `submitLabel`, `onSubmit`, `footer`). Exporta `SEASON_PATTERN` y `TeamFormValues`. `nuevo.tsx` queda en ~40 líneas y ahora también hace `selectTeam()` del equipo creado.
+- `SmallButton.tsx` (extraído; variantes `default` / `danger`).
+- `ConfirmDeleteModal.tsx`: modal que solo activa "Borrar" cuando el texto escrito coincide con `confirmText` (normaliza espacios, mayúsculas y tildes). Reutilizable para futuros borrados (jugadores, partidos…).
+- `TeamHeader.tsx`: escudo 56 px + nombre + "categoría · temporada" + botón **Cambiar** (`goToTeamSelection()`: `router.back()` o `replace('/equipos')`).
+- `TabScreen.tsx`: contenedor de pestañas (SafeArea arriba, `TeamHeader`, contenido centrado con ancho máx., scroll opcional).
+- `ComingSoon.tsx`: bloque "en construcción" dentro de pestañas.
+
+### Pantallas
+- `index.tsx`: con equipos → **`/equipos`** (antes `/inicio`).
+- `equipos.tsx` (**Elegir equipo**): recarga la lista con `useFocusEffect` cada vez que se vuelve (tras crear/editar/borrar). Si no queda ninguno → `replace('/empezar')`. Tarjeta con borde izquierdo del color del equipo, "Último usado", indicador al abrir, botón ✏️ (44 px) → `/equipo/editar/[id]`. Abrir = `selectTeam()` + `router.push('/inicio')`. Botón fijo abajo "＋ Añadir equipo" → `/equipo/nuevo`. **Tablet (≥700 px de ancho): 2 columnas.**
+- `equipo/editar/[id].tsx`: `TeamForm` sin temporada. Guardar: si el escudo cambió, guarda el nuevo y borra el archivo viejo; si es el equipo actual, `refresh()`; `router.back()`. "Zona peligrosa" → `ConfirmDeleteModal` (escribir el nombre). Al borrar: borra el escudo; si era el equipo abierto → `router.dismissTo('/equipos')` + `clear()`; si no → `back()`.
+- `equipo/creado.tsx`: "Más tarde" ahora deja la pila `[equipos] → [inicio]` (`dismissAll` + `replace('/equipos')` + `push('/inicio')`). **Arreglado el "atrás" físico de Android** (`BackHandler` → hace lo mismo que "Más tarde").
+- `(tabs)/_layout.tsx`: `Tabs` de expo-router, iconos Ionicons (contorno / relleno si está activa), colores del tema. Si no hay equipo actual → `<Redirect href="/equipos" />`. Nota de tipos: el `color` del icono llega como `ColorValue`.
+- `(tabs)/inicio.tsx` (movido desde `src/app/inicio.tsx` con `git mv`): "🏀 Nuevo partido" (→ próximamente), "Último partido" (vacío), accesos rápidos 2×2 (`router.navigate` a cada pestaña).
+- `(tabs)/ajustes.tsx`: secciones Equipo (Editar este equipo; Cambiar/añadir/editar equipos), Datos (Copia de seguridad), App (Bloqueo, Suscripción, Privacidad) — estas últimas a `/proximamente`.
+- `(tabs)/plantilla.tsx`, `partidos.tsx`, `estadisticas.tsx`: `ComingSoon`.
+- `_layout.tsx` raíz: registra `equipos`, `(tabs)`, `equipo/editar/[id]` (cabecera "Editar equipo").
+
+### Verificación
+- `npx.cmd tsc --noEmit` → OK.
+- `npx.cmd expo export --platform android --platform ios` → **iOS (1329 módulos) y Android (1354) OK**.
+- `npx.cmd expo-doctor` → 20/20 (tras instalar `expo-font`).
+- Pendiente: prueba del usuario en dispositivos (librerías nuevas → `npx expo start --clear`).
+
+### Siguiente paso
+**Plantilla**: lista de jugadores + alta/edición de jugador (definir con el usuario los campos de la ficha).

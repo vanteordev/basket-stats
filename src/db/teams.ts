@@ -102,6 +102,68 @@ export async function getTeam(db: SQLiteDatabase, id: string) {
   return db.getFirstAsync<Team>('SELECT * FROM teams WHERE id = ?', [id]);
 }
 
+export type TeamListItem = Team & { season_name: string | null };
+
+/** Todos los equipos con el nombre de su temporada más reciente, ordenados por nombre. */
+export async function listTeams(db: SQLiteDatabase) {
+  return db.getAllAsync<TeamListItem>(
+    `SELECT t.*,
+            (SELECT s.name FROM seasons s WHERE s.team_id = t.id
+              ORDER BY s.start_year DESC LIMIT 1) AS season_name
+       FROM teams t
+      ORDER BY t.name COLLATE NOCASE`,
+  );
+}
+
+/** Temporada más reciente del equipo (la que se usa por defecto). */
+export async function getCurrentSeason(db: SQLiteDatabase, teamId: string) {
+  return db.getFirstAsync<{ id: string; name: string; start_year: number }>(
+    'SELECT id, name, start_year FROM seasons WHERE team_id = ? ORDER BY start_year DESC LIMIT 1',
+    [teamId],
+  );
+}
+
+export type TeamUpdateInput = Omit<NewTeamInput, 'seasonName' | 'seasonStartYear'>;
+
+/** Actualiza los datos del equipo (la temporada se gestiona aparte). */
+export async function updateTeam(db: SQLiteDatabase, id: string, input: TeamUpdateInput) {
+  await db.runAsync(
+    `UPDATE teams SET name = ?, category = ?, category_other = ?, gender = ?, club = ?,
+            competition = ?, coach = ?, assistants = ?, color = ?, logo_path = ?, updated_at = ?
+      WHERE id = ?`,
+    [
+      input.name.trim(),
+      input.category,
+      input.category === 'otra' ? orNull(input.categoryOther) : null,
+      input.gender ?? null,
+      orNull(input.club),
+      orNull(input.competition),
+      orNull(input.coach),
+      orNull(input.assistants),
+      input.color,
+      input.logoPath ?? null,
+      new Date().toISOString(),
+      id,
+    ],
+  );
+}
+
+/**
+ * Borra el equipo y TODO lo que cuelga de él (temporadas y, en el futuro, jugadores,
+ * partidos y estadísticas, vía ON DELETE CASCADE).
+ * Devuelve la ruta del escudo para que quien llama borre también el archivo.
+ */
+export async function deleteTeam(db: SQLiteDatabase, id: string) {
+  const team = await getTeam(db, id);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM teams WHERE id = ?', [id]);
+    if ((await getSetting(db, 'last_team_id')) === id) {
+      await setSetting(db, 'last_team_id', null);
+    }
+  });
+  return team?.logo_path ?? null;
+}
+
 export async function countTeams(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM teams');
   return row?.n ?? 0;

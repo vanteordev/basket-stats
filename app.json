@@ -33,7 +33,8 @@
           "cameraPermission": "La app necesita acceder a la cámara para hacer la foto del escudo del equipo y de los jugadores.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

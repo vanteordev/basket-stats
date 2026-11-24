@@ -11,7 +11,7 @@ const MIN_LOADING_MS = 2000;
 /**
  * Pantalla 1 — Carga.
  * Decide a dónde ir:
- *  - Si ya hay algún equipo en el dispositivo → inicio (con el escudo de ese equipo en la carga).
+ *  - Si ya hay algún equipo en el dispositivo → elegir equipo (con el escudo del último usado en la carga).
  *  - Si no hay ninguno (primer uso) → bienvenida.
  */
 export default function Index() {
@@ -30,7 +30,7 @@ export default function Index() {
       const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
       setTimeout(() => {
         if (cancelled) return;
-        router.replace(startupTeam ? '/inicio' : '/bienvenida');
+        router.replace(startupTeam ? '/equipos' : '/bienvenida');
       }, remaining);
     })();
 
