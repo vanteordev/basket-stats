@@ -78,7 +78,8 @@ export default function VideoPartido() {
     setEvents(evs);
     setNames(Object.fromEntries(sq.map((p) => [p.player_id, `${p.number} ${playerShortName(p)}`])));
     setUrl(m?.video_url && !m.video_url.startsWith('file') ? m.video_url : '');
-    setRefId((cur) => cur ?? evs.find((e) => e.type === 'period_start')?.id ?? evs[0]?.id ?? null);
+    // Punto de sincronización por defecto: el salto inicial (si se apuntó) o el inicio del partido
+    setRefId((cur) => cur ?? evs.find((e) => e.type === 'jump_ball')?.id ?? evs.find((e) => e.type === 'period_start')?.id ?? evs[0]?.id ?? null);
   }, [db, id]);
 
   useFocusEffect(
@@ -222,7 +223,7 @@ export default function VideoPartido() {
           <Field label="Jugada de referencia">
             <ChipGroup
               options={events
-                .filter((e) => e.type === 'period_start' || eventPoints(e) > 0)
+                .filter((e) => e.type === 'period_start' || e.type === 'jump_ball' || eventPoints(e) > 0)
                 .slice(0, 6)
                 .map((e) => ({
                   value: e.id,

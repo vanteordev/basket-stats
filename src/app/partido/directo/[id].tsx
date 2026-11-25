@@ -21,6 +21,7 @@ import {
 } from '@/db/events';
 import { getMatch, getMatchSquad, matchStats, type Match, type SquadPlayer } from '@/db/matches';
 import { contextOf } from '@/db/stats';
+import { periodLengthMs } from '@/lib/stats/engine';
 import { getSetting, setSetting } from '@/db/teams';
 import { readableTextColor } from '@/lib/colors';
 import { EVENT_STAT, eventLabel, formatClock, periodLabel, periodName, type GameEvent, type Side, type StatEventType } from '@/lib/stats/events';
@@ -30,8 +31,10 @@ import {
   afterPeriod,
   currentRemaining,
   deriveLiveState,
-  FOUL_OUT,
   inBonus,
+  needsJumpBall,
+  pendingTimeout,
+  playerOut,
   startClock,
   stopClock,
   type ClockState,
@@ -40,7 +43,7 @@ import { playerShortName } from '@/lib/text';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Acciones que NO son tiros de campo (esos se apuntan tocando el campo) */
-type ActionDef = { type: StatEventType; made?: boolean; label: string; tone?: 'made' | 'miss' };
+type ActionDef = { type: StatEventType; made?: boolean; label: string; tone?: 'made' | 'miss'; foul?: 'tecnica' | 'antideportiva' };
 const ACTIONS: ActionDef[] = [
   { type: 'ft', made: true, label: 'TL', tone: 'made' },
   { type: 'ft', made: false, label: 'TL', tone: 'miss' },
@@ -51,8 +54,15 @@ const ACTIONS: ActionDef[] = [
   { type: 'stl', label: 'Robo' },
   { type: 'blk', label: 'Tapón' },
   { type: 'foul', label: 'Falta' },
+  { type: 'foul', label: 'Técnica', foul: 'tecnica' },
+  { type: 'foul', label: 'Antidep.', foul: 'antideportiva' },
   { type: 'foul_drawn', label: 'F. recib.' },
 ];
+
+/** Datos extra que se guardan con la acción (tipo de falta) */
+const actionExtra = (a: ActionDef) => (a.foul ? { foul: a.foul } : undefined);
+/** Etiqueta completa de una acción ("Falta técnica", "Tiro libre anotado"…) */
+const actionLabel = (a: ActionDef) => eventLabel({ type: a.type, made: a.made == null ? null : a.made ? 1 : 0, extra: a.foul ? JSON.stringify({ foul: a.foul }) : null });
 
 type Actor = { side: 'us'; playerId: string } | { side: 'them' };
 /** Quién ha tirado (tras tocar el campo) */
@@ -98,6 +108,9 @@ export default function PartidoDirecto() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [clockMenuOpen, setClockMenuOpen] = useState(false);
   const [courtBox, setCourtBox] = useState({ w: 0, h: 0 });
+  /** Tiempo muerto en curso: la pantalla queda en pausa hasta "Reanudar" */
+  const [paused, setPaused] = useState<{ side: Side; wasRunning: boolean; eventId: string | null } | null>(null);
+  const [timeoutMenuOpen, setTimeoutMenuOpen] = useState(false);
   const buzzerFired = useRef(false);
 
   const load = useCallback(async () => {
@@ -114,7 +127,11 @@ export default function PartidoDirecto() {
     setMatch(m);
     setEvents(evs);
     setSquad(sq);
-    setClock(clockOf(m));
+    const c = clockOf(m);
+    setClock(c);
+    // Si se cerró la app durante un tiempo muerto, sigue en pausa
+    const tm = pendingTimeout(evs, c);
+    setPaused(tm ? { side: tm, wasRunning: false, eventId: null } : null);
     setStartEnd(side === 'A' ? 'A' : 'B');
   }, [db, id]);
 
@@ -181,6 +198,7 @@ export default function PartidoDirecto() {
   const oppMode = match.opponent_mode;
   const running = !!clock.startedAt;
   const ourEnd = ourEndInPeriod(startEnd, clock.period, match.periods);
+  const askJumpBall = needsJumpBall(events, clock, periodLengthMs(1, ctx));
 
   const tablet = Math.min(width, height) >= TABLET_MIN_SIDE;
   // La disposición sigue a la forma real de la pantalla (iOS puede no dejar girar)
@@ -234,12 +252,12 @@ export default function PartidoDirecto() {
     if (actor.side === 'them') {
       if (oppMode === 'jugadores') setNumberFor({ kind: 'action', action: a });
       else {
-        record({ team: 'them', type: a.type, made: a.made ?? null });
+        record({ team: 'them', type: a.type, made: a.made ?? null, extra: actionExtra(a) });
         setActor(null);
       }
       return;
     }
-    record({ team: 'us', type: a.type, made: a.made ?? null, playerId: actor.playerId });
+    record({ team: 'us', type: a.type, made: a.made ?? null, playerId: actor.playerId, extra: actionExtra(a) });
     setActor(null);
   };
 
@@ -260,7 +278,7 @@ export default function PartidoDirecto() {
   };
 
   const undo = async () => {
-    const last = [...events].reverse().find((e) => e.type !== 'period_start' && e.type !== 'period_end');
+    const last = [...events].reverse().find((e) => e.type !== 'period_start' && e.type !== 'period_end' && e.type !== 'jump_ball');
     if (!last) return;
     await deleteEvent(db, match.id, last.id);
     setEvents((prev) => prev.filter((e) => e.id !== last.id));
@@ -315,13 +333,54 @@ export default function PartidoDirecto() {
       { text: 'Finalizar', style: 'destructive', onPress: finish },
     ]);
 
-  const timeout = (side: Side) => record({ team: side, type: 'timeout' });
+  /** Salto inicial: se apunta quién lo gana y arranca el reloj */
+  const jumpBall = async (side: Side | null) => {
+    if (side) await record({ team: side, type: 'jump_ball' });
+    await updateClock(startClock(clock));
+  };
+
+  /** Tiempo muerto: se para el reloj y la pantalla queda en pausa hasta "Reanudar" */
+  const timeout = async (side: Side) => {
+    const wasRunning = running;
+    if (wasRunning) await updateClock(stopClock(clock));
+    clearShot();
+    setActor(null);
+    setPrompt(null);
+    const ev = await record({ team: side, type: 'timeout' });
+    setPaused({ side, wasRunning, eventId: ev.id });
+  };
+
+  const resume = async () => {
+    setPaused(null);
+    if (!live.periodEnded) await updateClock(startClock(clock));
+  };
+
+  /** El tiempo muerto fue un error: se borra y el reloj vuelve a como estaba */
+  const cancelTimeout = async () => {
+    const p = paused;
+    setPaused(null);
+    if (!p) return;
+    const evId = p.eventId ?? [...events].reverse().find((e) => e.type === 'timeout')?.id;
+    if (evId) {
+      await deleteEvent(db, match.id, evId);
+      setEvents((prev) => prev.filter((e) => e.id !== evId));
+    }
+    if (p.wasRunning && !live.periodEnded) await updateClock(startClock(clock));
+  };
+
+  const benchTechnical = (side: Side) => record({ team: side, type: 'foul', extra: { foul: 'tecnica', bench: true } });
+
+  const timeoutItems: MenuItem[] = [
+    { label: `Tiempo muerto de ${team.name}`, onPress: () => timeout('us') },
+    { label: `Tiempo muerto de ${match.opponent}`, onPress: () => timeout('them') },
+  ];
 
   const menuItems: MenuItem[] = [
-    ...(has('timeouts')
+    ...(has('timeouts') ? timeoutItems : []),
+    ...(has('foul')
       ? [
-          { label: `Tiempo muerto de ${team.name}`, onPress: () => timeout('us') },
-          { label: `Tiempo muerto de ${match.opponent}`, onPress: () => timeout('them') },
+          { label: `Técnica al banquillo de ${team.name}`, onPress: () => benchTechnical('us') },
+          ...(oppMode !== 'marcador' ? [{ label: `Técnica al banquillo de ${match.opponent}`, onPress: () => benchTechnical('them') }] : []),
         ]
       : []),
     { label: 'Cambiar de lado en el campo', onPress: swapSides },
@@ -340,7 +399,7 @@ export default function PartidoDirecto() {
     { label: '− 1 minuto', onPress: () => updateClock(adjustClock(clock, -60_000, ctx)) },
   ];
 
-  const lastEvent = [...events].reverse().find((e) => e.type !== 'period_start' && e.type !== 'period_end');
+  const lastEvent = [...events].reverse().find((e) => e.type !== 'period_start' && e.type !== 'period_end' && e.type !== 'jump_ball');
   const describe = (e: GameEvent) => {
     const who = e.team === 'us' ? (e.player_id ? names[e.player_id] ?? '' : team.name) : `${match.opponent}${e.opp_number ? ` #${e.opp_number}` : ''}`;
     return e.type === 'lineup' ? 'Cambio' : `${eventLabel(e)} · ${who}`;
@@ -353,6 +412,7 @@ export default function PartidoDirecto() {
   const playerButton = (pid: string) => {
     const selected = (actor?.side === 'us' && actor.playerId === pid) || (shooter?.side === 'us' && shooter.playerId === pid);
     const fouls = live.playerFouls[pid] ?? 0;
+    const out = playerOut(live, pid);
     // Con una marca del rival, nuestros jugadores no tiran
     const dimmed = spot?.side === 'them';
     const fg = selected ? readableTextColor(teamColor) : undefined;
@@ -368,7 +428,7 @@ export default function PartidoDirecto() {
           landscape ? styles.playerGrid : styles.playerColumn,
           selected && { backgroundColor: teamColor, borderColor: teamColor },
           spot?.side === 'us' && !shooter && styles.playerCall,
-          (fouls >= FOUL_OUT || dimmed) && styles.playerOut,
+          (out || dimmed) && styles.playerOut,
           pressed && { opacity: 0.7 },
         ]}
       >
@@ -377,7 +437,7 @@ export default function PartidoDirecto() {
           {names[pid] ?? ''}
         </Text>
         <Text style={[styles.playerMeta, fg && { color: fg }]}>
-          {live.playerPoints[pid] ?? 0}p{has('foul') ? ` · ${fouls >= FOUL_OUT ? 'ELIM' : `${fouls}F`}` : ''}
+          {live.playerPoints[pid] ?? 0}p{has('foul') ? ` · ${out === 'disqualified' ? 'DESC' : out === 'fouls' ? 'ELIM' : `${fouls}F`}` : ''}
         </Text>
       </Pressable>
     );
@@ -547,11 +607,11 @@ export default function PartidoDirecto() {
         <View style={styles.actions}>
           {actions.map((a) => (
             <Pressable
-              key={`${a.type}-${a.made}`}
+              key={`${a.type}-${a.made}-${a.foul ?? ''}`}
               onPress={() => onAction(a)}
               disabled={!actor}
               accessibilityRole="button"
-              accessibilityLabel={eventLabel({ type: a.type, made: a.made == null ? null : a.made ? 1 : 0 })}
+              accessibilityLabel={actionLabel(a)}
               style={({ pressed }) => [
                 styles.action,
                 landscape ? styles.actionLandscape : styles.actionPortrait,
@@ -627,6 +687,7 @@ export default function PartidoDirecto() {
   const bottomBar = (
     <View style={styles.bottomBar}>
       {subsOn && <BarButton icon="swap-horizontal" label="Cambios" onPress={() => setSubsOpen(true)} />}
+      {has('timeouts') && <BarButton icon="pause-circle-outline" label="T. muerto" onPress={() => setTimeoutMenuOpen(true)} />}
       <Pressable onPress={undo} disabled={!lastEvent} style={styles.lastEvent} accessibilityRole="button" accessibilityLabel="Deshacer la última jugada">
         <Ionicons name="arrow-undo" size={20} color={lastEvent ? COLORS.primary : COLORS.border} />
         <Text style={styles.lastEventText} numberOfLines={2}>
@@ -672,7 +733,7 @@ export default function PartidoDirecto() {
       {/* --- Ventanas --- */}
       <OpponentNumberPicker
         visible={!!numberFor}
-        title={numberFor?.kind === 'action' ? `Dorsal del rival · ${eventLabel({ type: numberFor.action.type, made: numberFor.action.made ? 1 : 0 })}` : `Dorsal del rival · ${shotName}`}
+        title={numberFor?.kind === 'action' ? `Dorsal del rival · ${actionLabel(numberFor.action)}` : `Dorsal del rival · ${shotName}`}
         usedNumbers={live.opponentNumbers}
         onClose={() => setNumberFor(null)}
         onPick={(n) => {
@@ -681,7 +742,7 @@ export default function PartidoDirecto() {
           if (!req) return;
           if (req.kind === 'shot') setShooter({ side: 'them', oppNumber: n });
           else {
-            record({ team: 'them', type: req.action.type, made: req.action.made ?? null, oppNumber: n });
+            record({ team: 'them', type: req.action.type, made: req.action.made ?? null, oppNumber: n, extra: actionExtra(req.action) });
             setActor(null);
           }
         }}
@@ -698,8 +759,60 @@ export default function PartidoDirecto() {
         }}
       />
       <ActionSheet visible={menuOpen} title="Partido" items={menuItems} onClose={() => setMenuOpen(false)} />
+      <ActionSheet visible={timeoutMenuOpen} title="Tiempo muerto" items={timeoutItems} onClose={() => setTimeoutMenuOpen(false)} />
+
+      {/* --- Salto inicial y pausa: encima de todo, con el partido visible detrás pero sin poder tocarlo --- */}
+      {askJumpBall && !live.periodEnded && (
+        <Overlay testID="jump-ball-overlay">
+          <Text style={styles.overlayTitle}>Salto inicial</Text>
+          <Text style={styles.overlayText}>¿Quién gana el salto? Al marcarlo empieza el reloj.</Text>
+          <View style={styles.overlayChoices}>
+            <OverlayButton label={team.name} color={teamColor} onPress={() => jumpBall('us')} />
+            <OverlayButton label={match.opponent} color="#5B6B7F" onPress={() => jumpBall('them')} />
+          </View>
+          <SmallLink label="Empezar sin indicarlo" onPress={() => jumpBall(null)} />
+        </Overlay>
+      )}
+      {paused && (
+        <Overlay testID="pause-overlay">
+          <View style={styles.overlayIcon}>
+            <Ionicons name="pause-circle" size={44} color={COLORS.primary} />
+          </View>
+          <Text style={styles.overlayTitle}>Partido pausado</Text>
+          <Text style={styles.overlayText}>Tiempo muerto de {paused.side === 'us' ? team.name : match.opponent}</Text>
+          <BigButton label="Reanudar" onPress={resume} />
+          <SmallLink label="Ha sido un error: quitar el tiempo muerto" onPress={cancelTimeout} />
+        </Overlay>
+      )}
       <ActionSheet visible={clockMenuOpen} title={`Reloj: ${formatClock(remaining)}`} items={clockItems} onClose={() => setClockMenuOpen(false)} />
     </SafeAreaView>
+  );
+}
+
+/**
+ * Capa por encima del partido: fondo translúcido (se ve el partido detrás) que no deja tocar nada
+ * de debajo, y una tarjeta en el centro.
+ */
+function Overlay({ children, testID }: { children: React.ReactNode; testID?: string }) {
+  return (
+    <View testID={testID} style={styles.overlay} onStartShouldSetResponder={() => true} accessibilityViewIsModal>
+      <View style={styles.overlayCard}>{children}</View>
+    </View>
+  );
+}
+
+function OverlayButton({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Gana el salto ${label}`}
+      style={({ pressed }) => [styles.overlayButton, { backgroundColor: color }, pressed && { opacity: 0.8 }]}
+    >
+      <Text style={[styles.overlayButtonText, { color: readableTextColor(color) }]} numberOfLines={2}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -1107,5 +1220,60 @@ const styles = createStyles({
     color: COLORS.textMuted,
     fontSize: 14,
     textDecorationLine: 'underline',
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.lg,
+  },
+  overlayCard: {
+    width: '100%',
+    maxWidth: 420,
+    padding: SPACING.lg,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    gap: SPACING.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
+  },
+  overlayIcon: {
+    alignItems: 'center',
+  },
+  overlayTitle: {
+    color: COLORS.text,
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  overlayText: {
+    color: COLORS.textMuted,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  overlayChoices: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  overlayButton: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.sm,
+  },
+  overlayButtonText: {
+    fontSize: 17,
+    fontWeight: '700',
+    textAlign: 'center',
   },
 });

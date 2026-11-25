@@ -167,6 +167,22 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
     - "jugador a jugador" pide el dorsal (los ya usados salen a un toque);
     - "solo equipo" registra todo del rival sin dorsal;
     - "solo marcador": en su mitad solo hay "Anotado", más un botón "+1 TL".
+  - **Salto inicial** (2026-11-25, pedido por el usuario "para no estar tan pendiente del tiempo"):
+    - al empezar el partido, una ventana encima del campo pregunta **quién gana el salto**;
+    - al marcarlo se guarda la jugada (`jump_ball`, team = quien lo gana) y **arranca el reloj**; también "Empezar sin indicarlo";
+    - solo al principio (primer periodo, reloj sin tocar y sin jugadas). Los demás periodos empiezan con el reloj como siempre (en FIBA se sacan por posesión alterna).
+    - El salto es el punto de sincronización del vídeo por defecto. No se quita con "Deshacer"; se puede borrar en "Jugada a jugada".
+  - **Tiempo muerto = pausa** (2026-11-25):
+    - con el botón **"T. muerto"** de la barra de abajo (o el menú) se elige el equipo;
+    - **el reloj se para** y aparece **"Partido pausado"** con **"Reanudar"**, sobre un fondo translúcido: el partido se ve detrás pero no se puede tocar;
+    - "Reanudar" vuelve a arrancar el reloj. "Ha sido un error: quitar el tiempo muerto" lo borra y deja el reloj como estaba;
+    - si se cierra la app durante el tiempo muerto, al volver sigue en pausa.
+  - Para tiros libres y demás, se mantiene **tocar el reloj para pararlo o reanudarlo**.
+  - **Faltas técnica y antideportiva** (2026-11-25), con las reglas FIBA:
+    - botones "Técnica" y "Antidep." junto a "Falta". Se guardan como falta con su tipo (`extra.foul`);
+    - cuentan como falta del jugador (5 = eliminado) y de equipo (bonus);
+    - **descalificado (DESC)** con 2 técnicas, 2 antideportivas o una de cada;
+    - **técnica al banquillo** (entrenador) en el menú, para cada equipo: no es de ningún jugador ni cuenta como falta de equipo.
   - Reloj:
     - arranca y para tocándolo; con pulsación larga o desde el menú se ajusta;
     - al llegar a 0 se para solo y cierra el periodo;
@@ -429,7 +445,7 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 
 ```
 basket-stats/
-├─ __tests__/              ← 319 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
+├─ __tests__/              ← 329 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
 ├─ test-utils/             ← sql.js como BD de prueba, datos de ejemplo, generador de jugadas
 ├─ jest.setup.tsx          ← simulacros de lo nativo para las pruebas
 ├─ src/

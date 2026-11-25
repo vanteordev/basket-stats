@@ -8,7 +8,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createTestDb, type TestDb } from '../test-utils/sqlite';
 import { seedMatch } from '../test-utils/fixtures';
 import { renderScreen, setTestDb, setTestParams } from '../test-utils/screen';
-import { startMatch, listEvents } from '@/db/events';
+import { addEvent, startMatch, listEvents } from '@/db/events';
 import { getMatch } from '@/db/matches';
 import { TEMPLATE_KEYS } from '@/lib/stats/catalog';
 import { aspectOf, courtToScreen, type CourtOrientation } from '@/lib/stats/fullCourt';
@@ -55,20 +55,26 @@ async function tapCourt(l: number, a: number) {
   });
 }
 
-async function openLive(statsConfig = TEMPLATE_KEYS.completo, opponentMode: 'equipo' | 'jugadores' | 'marcador' = 'equipo') {
+/**
+ * Abre el directo de un partido recién empezado. Por defecto el salto inicial ya está apuntado (con
+ * el reloj aún parado) para probar lo demás; con `jumpDone = false` sale la ventana del salto.
+ */
+async function openLive(statsConfig = TEMPLATE_KEYS.completo, opponentMode: 'equipo' | 'jugadores' | 'marcador' = 'equipo', jumpDone = true) {
   db = await createTestDb();
   ids = await seedMatch(db, { statsConfig, opponentMode, statsTemplate: 'personalizado' });
   await startMatch(db, ids.matchId);
+  if (jumpDone) await addEvent(db, ids.matchId, { period: 1, clockMs: 600_000, team: 'us', type: 'jump_ball' });
   setTestDb(db);
   setTestParams({ id: ids.matchId });
   await renderScreen(<PartidoDirecto />);
-  await screen.findByText(IDLE_HINT);
+  if (jumpDone) await screen.findByText(IDLE_HINT);
+  else await screen.findByText('Salto inicial');
   await act(async () => {
-    fireEvent(screen.getByTestId('court-area'), 'layout', { nativeEvent: { layout: LAYOUT[orientation] } });
+    fireEvent(screen.getByTestId('court-area', { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: LAYOUT[orientation] } });
   });
 }
 
-const events = async () => (await listEvents(db, ids.matchId)).filter((e) => e.type !== 'period_start' && e.type !== 'lineup');
+const events = async () => (await listEvents(db, ids.matchId)).filter((e) => e.type !== 'period_start' && e.type !== 'lineup' && e.type !== 'jump_ball');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -293,5 +299,83 @@ describe('Partido en directo (pantalla)', () => {
     await press(screen.getByLabelText('Jugador 4 Ana'));
     await press(screen.getByText('Anotado'));
     await waitFor(async () => expect((await events())[0]).toMatchObject({ type: 'fg3', made: 1 }));
+  });
+
+  it('salto inicial: al empezar se pregunta quién lo gana y al marcarlo arranca el reloj', async () => {
+    await openLive(TEMPLATE_KEYS.completo, 'equipo', false);
+    // La ventana tapa el partido: lo de debajo no se puede tocar
+    expect(screen.queryByText(IDLE_HINT)).toBeNull();
+    expect((await getMatch(db, ids.matchId))!.clock_started_at).toBeNull();
+    await press(screen.getByLabelText('Gana el salto CB Rival'));
+    await waitFor(async () => expect((await getMatch(db, ids.matchId))!.clock_started_at).not.toBeNull());
+    const jump = (await listEvents(db, ids.matchId)).find((e) => e.type === 'jump_ball');
+    expect(jump).toMatchObject({ team: 'them', period: 1, clock_ms: 600_000 });
+    expect(screen.queryByText('Salto inicial')).toBeNull();
+    expect(screen.getByText(IDLE_HINT)).toBeTruthy();
+    // El salto no se "deshace" con el botón de deshacer
+    expect(screen.queryByText(/Deshacer: Salto inicial/)).toBeNull();
+  });
+
+  it('salto inicial: "Empezar sin indicarlo" solo arranca el reloj', async () => {
+    await openLive(TEMPLATE_KEYS.completo, 'equipo', false);
+    await press(screen.getByText('Empezar sin indicarlo'));
+    await waitFor(async () => expect((await getMatch(db, ids.matchId))!.clock_started_at).not.toBeNull());
+    expect((await listEvents(db, ids.matchId)).some((e) => e.type === 'jump_ball')).toBe(false);
+    expect(screen.queryByText('Salto inicial')).toBeNull();
+  });
+
+  it('tiempo muerto: para el reloj, "Partido pausado" tapa la pantalla y "Reanudar" lo arranca', async () => {
+    await openLive();
+    await press(screen.getByLabelText('Arrancar reloj'));
+    await waitFor(async () => expect((await getMatch(db, ids.matchId))!.clock_started_at).not.toBeNull());
+    await press(screen.getByText('T. muerto'));
+    await press(screen.getByText('Tiempo muerto de CB Pruebas'));
+    await screen.findByText('Partido pausado');
+    expect(screen.getByText('Tiempo muerto de CB Pruebas')).toBeTruthy();
+    await waitFor(async () => expect((await getMatch(db, ids.matchId))!.clock_started_at).toBeNull());
+    expect((await events()).at(-1)).toMatchObject({ type: 'timeout', team: 'us' });
+    // El partido se ve detrás pero no se puede tocar
+    expect(screen.queryByLabelText('Jugador 4 Ana')).toBeNull();
+    await press(screen.getByText('Reanudar'));
+    expect(screen.queryByText('Partido pausado')).toBeNull();
+    await waitFor(async () => expect((await getMatch(db, ids.matchId))!.clock_started_at).not.toBeNull());
+    expect(screen.getByLabelText('Jugador 4 Ana')).toBeTruthy();
+  });
+
+  it('tiempo muerto por error: se quita y la pausa sigue al volver a abrir la app si no se reanudó', async () => {
+    await openLive();
+    await press(screen.getByText('T. muerto'));
+    await press(screen.getByText('Tiempo muerto de CB Rival'));
+    await screen.findByText('Partido pausado');
+    // Se cierra y se vuelve a abrir: sigue en pausa
+    await renderScreen(<PartidoDirecto />);
+    await screen.findByText('Partido pausado');
+    expect(screen.getByText('Tiempo muerto de CB Rival')).toBeTruthy();
+    await press(screen.getByText('Ha sido un error: quitar el tiempo muerto'));
+    await waitFor(async () => expect((await events()).some((e) => e.type === 'timeout')).toBe(false));
+    expect(screen.queryByText('Partido pausado')).toBeNull();
+  });
+
+  it('faltas técnica y antideportiva: cuentan como faltas y una de cada descalifica (reglas FIBA)', async () => {
+    await openLive();
+    await press(screen.getByLabelText('Jugador 4 Ana'));
+    await press(screen.getByLabelText('Falta técnica'));
+    await waitFor(async () => expect((await events())[0]).toMatchObject({ type: 'foul', player_id: ids.players[0], extra: JSON.stringify({ foul: 'tecnica' }) }));
+    expect(screen.getByText('0p · 1F')).toBeTruthy();
+    expect(screen.getByText('Deshacer: Falta técnica · Ana')).toBeTruthy();
+    await press(screen.getByLabelText('Jugador 4 Ana'));
+    await press(screen.getByLabelText('Falta antideportiva'));
+    await screen.findByText('0p · DESC');
+    // Faltas de equipo: 2
+    expect(screen.getByText(/^F 2/)).toBeTruthy();
+  });
+
+  it('técnica al banquillo (menú): no es de ningún jugador ni cuenta como falta de equipo', async () => {
+    await openLive();
+    await press(screen.getByLabelText('Menú del partido'));
+    await press(screen.getByText('Técnica al banquillo de CB Rival'));
+    await waitFor(async () => expect((await events())[0]).toMatchObject({ type: 'foul', team: 'them', player_id: null }));
+    expect(screen.getByText('Deshacer: Falta técnica al banquillo · CB Rival')).toBeTruthy();
+    expect(screen.getAllByText(/^F 0/)).toHaveLength(2);
   });
 });

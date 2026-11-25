@@ -4,13 +4,17 @@ import {
   currentRemaining,
   deriveLiveState,
   inBonus,
+  needsJumpBall,
   nextSeq,
+  pendingTimeout,
+  playerOut,
   seqForInsert,
   startClock,
   stopClock,
   substitute,
   validLineup,
 } from '@/lib/stats/live';
+import { eventLabel, foulKind } from '@/lib/stats/events';
 import { CTX, ev, FIVE, lineup, oppShot, periodEnd, periodStart, resetSeq, shot, stat } from '../test-utils/events';
 
 beforeEach(resetSeq);
@@ -137,5 +141,50 @@ describe('orden de las jugadas', () => {
     expect(seqForInsert(events, 1, 100_000)).toBe(2.5);
     expect(seqForInsert(events, 3, 300_000)).toBe(4);
     expect(seqForInsert(events, 1, 700_000)).toBe(0.5);
+  });
+});
+
+describe('salto inicial, tiempo muerto y faltas técnicas/antideportivas', () => {
+  const FULL = 600_000;
+  const stopped = { period: 1, remainingMs: FULL, startedAt: null };
+  it('el salto se pregunta solo al principio del partido, con el reloj sin tocar y sin jugadas', () => {
+    expect(needsJumpBall([periodStart(1), lineup(FIVE, 1, FULL)], stopped, FULL)).toBe(true);
+    expect(needsJumpBall([periodStart(1), ev('jump_ball', { team: 'them' })], stopped, FULL)).toBe(false);
+    expect(needsJumpBall([periodStart(1), shot('a', 'fg2', true)], stopped, FULL)).toBe(false);
+    expect(needsJumpBall([periodStart(1)], { ...stopped, remainingMs: FULL - 1000 }, FULL)).toBe(false);
+    expect(needsJumpBall([periodStart(1)], { ...stopped, startedAt: new Date().toISOString() }, FULL)).toBe(false);
+    expect(needsJumpBall([periodStart(2)], { ...stopped, period: 2 }, FULL)).toBe(false);
+    const state = deriveLiveState([periodStart(1), ev('jump_ball', { team: 'them' })], 1, 4);
+    expect(state.jumpBall).toBe('them');
+    expect(eventLabel({ type: 'jump_ball', made: null })).toBe('Salto inicial ganado');
+  });
+  it('tiempo muerto pendiente: la última jugada es un tiempo muerto y el reloj está parado', () => {
+    const evs = [periodStart(1), shot('a', 'fg2', true), stat('timeout', 'them')];
+    expect(pendingTimeout(evs, stopped)).toBe('them');
+    expect(pendingTimeout(evs, { ...stopped, startedAt: new Date().toISOString() })).toBeNull();
+    expect(pendingTimeout([...evs, shot('a', 'fg2', true)], stopped)).toBeNull();
+  });
+  it('técnicas y antideportivas cuentan como faltas del jugador y de equipo; la del banquillo no', () => {
+    const tec = (pid: string) => stat('foul', 'us', pid, { extra: JSON.stringify({ foul: 'tecnica' }) });
+    const anti = (pid: string) => stat('foul', 'us', pid, { extra: JSON.stringify({ foul: 'antideportiva' }) });
+    const bench = stat('foul', 'them', null, { extra: JSON.stringify({ foul: 'tecnica', bench: true }) });
+    const s = deriveLiveState([tec('a'), stat('foul', 'us', 'a'), bench], 1, 4);
+    expect(s.playerFouls.a).toBe(2);
+    expect(s.teamFouls).toEqual({ us: 2, them: 0 });
+    expect(foulKind(tec('a'))).toBe('tecnica');
+    expect(foulKind(stat('foul', 'us', 'a'))).toBe('personal');
+    expect(eventLabel(anti('a'))).toBe('Falta antideportiva');
+    expect(eventLabel(bench)).toBe('Falta técnica al banquillo');
+  });
+  it('descalificado con 2 técnicas, 2 antideportivas o una de cada; eliminado con 5 faltas', () => {
+    const tec = stat('foul', 'us', 'a', { extra: JSON.stringify({ foul: 'tecnica' }) });
+    const anti = stat('foul', 'us', 'a', { extra: JSON.stringify({ foul: 'antideportiva' }) });
+    const out = (evs: ReturnType<typeof stat>[]) => playerOut(deriveLiveState(evs, 1, 4), 'a');
+    expect(out([tec])).toBeNull();
+    expect(out([tec, tec])).toBe('disqualified');
+    expect(out([anti, anti])).toBe('disqualified');
+    expect(out([tec, anti])).toBe('disqualified');
+    expect(out(Array.from({ length: 5 }, () => stat('foul', 'us', 'a')))).toBe('fouls');
+    expect(out(Array.from({ length: 4 }, () => stat('foul', 'us', 'a')))).toBeNull();
   });
 });

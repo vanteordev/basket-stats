@@ -21,8 +21,11 @@ export type StatEventType =
   | 'foul_drawn'
   | 'timeout';
 
-/** Eventos de control: cambios (quinteto en pista) e inicio/fin de periodo */
-export type ControlEventType = 'lineup' | 'period_start' | 'period_end';
+/**
+ * Eventos de control: cambios (quinteto en pista), inicio/fin de periodo y salto inicial (team = quien
+ * lo gana; desde el 2026-11-25 al marcarlo arranca el reloj).
+ */
+export type ControlEventType = 'lineup' | 'period_start' | 'period_end' | 'jump_ball';
 
 export type EventType = StatEventType | ControlEventType;
 
@@ -44,7 +47,7 @@ export type GameEvent = {
   /** Mapa de tiro: posición normalizada 0–1 en media cancha (x: banda a banda, y: desde la línea de fondo) */
   x: number | null;
   y: number | null;
-  /** JSON adicional. lineup → {"onCourt": [ids]} */
+  /** JSON adicional. lineup → {"onCourt": [ids]}; foul → {"foul": "tecnica" | "antideportiva", "bench"?: true} */
   extra: string | null;
   /** Hora real del dispositivo (ISO) → sincronizar con el vídeo */
   wall_time: string;
@@ -76,8 +79,33 @@ export const EVENT_STAT: Record<StatEventType, StatKey> = {
   timeout: 'timeouts',
 };
 
+/**
+ * Tipo de falta (reglas FIBA): personal (la normal), técnica o antideportiva. Todas cuentan como
+ * falta del jugador (5 = eliminado) y de equipo, salvo la técnica al banquillo (entrenador), que
+ * no es de ningún jugador ni cuenta como falta de equipo.
+ */
+export type FoulKind = 'personal' | 'tecnica' | 'antideportiva';
+
+function parseExtra(e: { extra?: string | null }): Record<string, unknown> {
+  if (!e.extra) return {};
+  try {
+    const v = JSON.parse(e.extra) as unknown;
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function foulKind(e: { extra?: string | null }): FoulKind {
+  const k = parseExtra(e).foul;
+  return k === 'tecnica' || k === 'antideportiva' ? k : 'personal';
+}
+
+/** Técnica al banquillo (entrenador o acompañantes) */
+export const isBenchFoul = (e: { extra?: string | null }) => parseExtra(e).bench === true;
+
 /** Descripción corta de un evento: "Triple anotado", "Rebote defensivo"… */
-export function eventLabel(e: Pick<GameEvent, 'type' | 'made'>): string {
+export function eventLabel(e: Pick<GameEvent, 'type' | 'made'> & { extra?: string | null }): string {
   switch (e.type) {
     case 'fg2':
       return e.made ? 'Canasta de 2' : 'Tiro de 2 fallado';
@@ -97,8 +125,11 @@ export function eventLabel(e: Pick<GameEvent, 'type' | 'made'>): string {
       return 'Recuperación';
     case 'blk':
       return 'Tapón';
-    case 'foul':
-      return 'Falta';
+    case 'foul': {
+      const kind = foulKind(e);
+      if (isBenchFoul(e)) return 'Falta técnica al banquillo';
+      return kind === 'tecnica' ? 'Falta técnica' : kind === 'antideportiva' ? 'Falta antideportiva' : 'Falta';
+    }
     case 'foul_drawn':
       return 'Falta recibida';
     case 'timeout':
@@ -109,6 +140,8 @@ export function eventLabel(e: Pick<GameEvent, 'type' | 'made'>): string {
       return 'Empieza el periodo';
     case 'period_end':
       return 'Fin del periodo';
+    case 'jump_ball':
+      return 'Salto inicial ganado';
   }
 }
 

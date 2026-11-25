@@ -852,3 +852,32 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
   - el usuario rellena los datos del titular en `src/lib/legal/owner.ts`;
   - prueba en el móvil (PRUEBAS.md §3, 15 a 17);
   - después: pago real (12) y publicación (13).
+
+### Sesión 5 (cont.) — Directo: salto inicial, tiempo muerto con pausa y faltas técnica y antideportiva
+- **Petición del usuario:**
+  - "para no estar tan pendiente del tiempo", al empezar el partido indicar quién gana el salto inicial y que al marcarlo empiece el reloj;
+  - al marcar un tiempo muerto, aviso "Partido pausado" con "Reanudar" sobre un fondo translúcido: el partido se ve, pero no se toca hasta reanudar;
+  - mantener el botón de parar/reanudar el reloj (tiros libres…);
+  - añadir falta técnica y antideportiva.
+- **Lógica** (`lib/stats/events.ts` y `live.ts`, puras):
+  - nuevo evento de control `jump_ball`; `FoulKind`, `foulKind` e `isBenchFoul` (el tipo de falta va en `extra`); `eventLabel` acepta `extra`;
+  - `LiveState` con `jumpBall` y `playerSpecialFouls`; la técnica al banquillo no suma faltas de equipo;
+  - `playerOut`: 5 faltas = `fouls`; 2 técnicas, 2 antideportivas o una de cada = `disqualified` (reglas FIBA);
+  - `needsJumpBall` (primer periodo, reloj sin tocar y sin jugadas) y `pendingTimeout` (la última jugada es un tiempo muerto y el reloj está parado);
+  - `engine.ts` ignora `jump_ball`.
+- **Pantalla del directo:**
+  - capa `Overlay`: fondo `rgba(0,0,0,0.4)`, tarjeta centrada, bloquea los toques y lleva `accessibilityViewIsModal`. La usan el salto inicial (`jumpBall`) y la pausa (`timeout`, `resume` y `cancelTimeout`);
+  - botón **"T. muerto"** en la barra de abajo (además del menú);
+  - acciones "Técnica" y "Antidep."; "Técnica al banquillo de …" en el menú;
+  - el jugador muestra ELIM o DESC;
+  - deshacer no quita el salto.
+- **Otras pantallas:**
+  - Jugada a jugada: el salto se puede borrar (como un cambio o un fin de periodo);
+  - Vídeo: el punto de sincronización por defecto es el salto inicial;
+  - Ayuda: dos preguntas nuevas (cómo empieza el reloj y el tiempo muerto) y la de faltas ampliada.
+- **Pruebas:**
+  - `live-test` +4;
+  - `screen-live-test` +6. Las antiguas abren el partido con el salto ya apuntado: la ventana del salto oculta lo de debajo también para las pruebas, igual que para el usuario.
+  - **329, todas en verde.**
+- **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1494 / Android 1485 OK.
+- **Siguiente paso:** el usuario lo prueba en un partido (PRUEBAS.md §3, 18).

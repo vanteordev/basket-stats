@@ -124,8 +124,9 @@ export default function Jugadas() {
   };
 
   const openEdit = (e: GameEvent) => {
-    if (e.type === 'period_end' || e.type === 'lineup') {
-      Alert.alert(eventLabel(e), e.type === 'lineup' ? `En pista: ${who(e)}` : '¿Borrar este fin de periodo?', [
+    if (e.type === 'period_end' || e.type === 'lineup' || e.type === 'jump_ball') {
+      const text = e.type === 'lineup' ? `En pista: ${who(e)}` : e.type === 'jump_ball' ? `Lo ganó ${who(e)}. ¿Borrarlo?` : '¿Borrar este fin de periodo?';
+      Alert.alert(eventLabel(e), text, [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Borrar', style: 'destructive', onPress: () => remove(e.id) },
       ]);

@@ -274,6 +274,8 @@ export function computeMatch(events: readonly GameEvent[], ctx: MatchContext): M
       case 'period_start':
         segStart = e.clock_ms;
         continue;
+      case 'jump_ball':
+        continue;
       case 'period_end':
         closeSegment(e.clock_ms);
         segStart = null;

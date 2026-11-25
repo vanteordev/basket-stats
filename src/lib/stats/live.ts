@@ -8,7 +8,7 @@
  * Así, si la app se cierra con el reloj en marcha, al volver se recalcula el tiempo correcto.
  */
 import { periodLengthMs, type MatchContext } from './engine';
-import { eventPoints, lineupOf, type GameEvent, type Side } from './events';
+import { eventPoints, foulKind, isBenchFoul, lineupOf, type GameEvent, type Side } from './events';
 
 /** Faltas personales con las que un jugador queda eliminado */
 export const FOUL_OUT = 5;
@@ -56,8 +56,12 @@ export function adjustClock(
 export type LiveState = {
   score: { us: number; them: number };
   onCourt: string[];
-  /** Faltas personales de cada jugador propio */
+  /** Faltas de cada jugador propio (personales, técnicas y antideportivas) */
   playerFouls: Record<string, number>;
+  /** Técnicas y antideportivas de cada jugador propio (para la descalificación) */
+  playerSpecialFouls: Record<string, { tecnica: number; antideportiva: number }>;
+  /** Quién ganó el salto inicial (null si no se ha indicado) */
+  jumpBall: Side | null;
   /** Faltas de cada dorsal rival */
   opponentFouls: Record<string, number>;
   /** Faltas de equipo en el periodo actual (prórrogas = último periodo) */
@@ -79,6 +83,8 @@ export function deriveLiveState(events: readonly GameEvent[], period: number, re
     score: { us: 0, them: 0 },
     onCourt: [],
     playerFouls: {},
+    playerSpecialFouls: {},
+    jumpBall: null,
     opponentFouls: {},
     teamFouls: { us: 0, them: 0 },
     timeouts: { us: 0, them: 0 },
@@ -99,10 +105,23 @@ export function deriveLiveState(events: readonly GameEvent[], period: number, re
       case 'lineup':
         s.onCourt = lineupOf(e);
         break;
-      case 'foul':
-        if (e.team === 'us' && e.player_id) s.playerFouls[e.player_id] = (s.playerFouls[e.player_id] ?? 0) + 1;
+      case 'foul': {
+        // La técnica al banquillo no es de ningún jugador ni cuenta como falta de equipo (FIBA)
+        if (isBenchFoul(e)) break;
+        if (e.team === 'us' && e.player_id) {
+          s.playerFouls[e.player_id] = (s.playerFouls[e.player_id] ?? 0) + 1;
+          const kind = foulKind(e);
+          if (kind !== 'personal') {
+            const sp = (s.playerSpecialFouls[e.player_id] ??= { tecnica: 0, antideportiva: 0 });
+            sp[kind]++;
+          }
+        }
         if (e.team === 'them' && e.opp_number) s.opponentFouls[e.opp_number] = (s.opponentFouls[e.opp_number] ?? 0) + 1;
         if (Math.min(e.period, regularPeriods) === foulPeriod) s.teamFouls[e.team]++;
+        break;
+      }
+      case 'jump_ball':
+        s.jumpBall = e.team;
         break;
       case 'timeout':
         s.timeouts[e.team]++;
@@ -120,6 +139,36 @@ export function deriveLiveState(events: readonly GameEvent[], period: number, re
   s.opponentNumbers = [...numbers].sort((a, b) => Number(a) - Number(b) || a.length - b.length);
   s.lastEvents = sorted.filter((e) => e.type !== 'period_start').slice(-5).reverse();
   return s;
+}
+
+/**
+ * ¿Ya no puede jugar? "fouls" = 5 faltas; "disqualified" = descalificado por 2 técnicas, 2
+ * antideportivas o una de cada (reglas FIBA). null = puede seguir.
+ */
+export function playerOut(state: Pick<LiveState, 'playerFouls' | 'playerSpecialFouls'>, playerId: string): 'fouls' | 'disqualified' | null {
+  const sp = state.playerSpecialFouls[playerId];
+  if (sp && (sp.tecnica >= 2 || sp.antideportiva >= 2 || (sp.tecnica >= 1 && sp.antideportiva >= 1))) return 'disqualified';
+  if ((state.playerFouls[playerId] ?? 0) >= FOUL_OUT) return 'fouls';
+  return null;
+}
+
+/**
+ * ¿Hay que preguntar por el salto inicial? Al principio del partido: primer periodo, reloj parado
+ * y sin tocar, y sin ninguna jugada todavía (los cambios del quinteto no cuentan).
+ */
+export function needsJumpBall(events: readonly Pick<GameEvent, 'type'>[], clock: ClockState, fullPeriodMs: number): boolean {
+  if (clock.period !== 1 || clock.startedAt || clock.remainingMs !== fullPeriodMs) return false;
+  return !events.some((e) => e.type !== 'period_start' && e.type !== 'lineup');
+}
+
+/**
+ * Tiempo muerto en curso: la última jugada es un tiempo muerto y el reloj está parado (para volver
+ * a enseñar "Partido pausado" si se cierra la app durante el tiempo muerto).
+ */
+export function pendingTimeout(events: readonly Pick<GameEvent, 'type' | 'team' | 'seq'>[], clock: ClockState): Side | null {
+  if (clock.startedAt) return null;
+  const last = [...events].sort((a, b) => a.seq - b.seq).filter((e) => e.type !== 'period_start' && e.type !== 'period_end').at(-1);
+  return last?.type === 'timeout' ? last.team : null;
 }
 
 /** El rival está en bonus (nosotros llevamos 4+ faltas de equipo) y viceversa */
