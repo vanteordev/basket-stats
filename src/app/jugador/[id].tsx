@@ -188,7 +188,7 @@ export default function FichaJugador() {
                 onPress={() => router.push({ pathname: '/partido/[id]', params: { id: g.matchId } })}
                 style={({ pressed }) => [styles.logRow, pressed && { opacity: 0.7 }]}
               >
-                <Text style={[styles.logOutcome, { color: g.outcome === 'victoria' ? '#4CAF50' : g.outcome === 'derrota' ? COLORS.danger : COLORS.textMuted }]}>
+                <Text style={[styles.logOutcome, { color: g.outcome === 'victoria' ? COLORS.success : g.outcome === 'derrota' ? COLORS.danger : COLORS.textMuted }]}>
                   {g.outcome === 'victoria' ? 'V' : g.outcome === 'derrota' ? 'D' : 'E'}
                 </Text>
                 <View style={styles.flex}>

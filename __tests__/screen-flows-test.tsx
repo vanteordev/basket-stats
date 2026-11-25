@@ -26,6 +26,7 @@ import NuevaTemporada from '@/app/equipo/temporada-nueva';
 import NuevoEntrenamiento from '@/app/entrenamientos/nuevo';
 import ImagenResultado from '@/app/partido/imagen/[id]';
 import FichaJugador from '@/app/jugador/[id]';
+import Equipos from '@/app/equipos';
 
 const router = jest.requireMock<{ router: Record<string, jest.Mock> }>('expo-router').router;
 let db: TestDb;
@@ -270,5 +271,21 @@ describe('Ficha del jugador (pantalla)', () => {
     await press(screen.getByText('📄 Ficha PDF / compartir'));
     await waitFor(() => expect(Print.printToFileAsync).toHaveBeenCalled());
     expect((Print.printToFileAsync as jest.Mock).mock.calls[0][0].html).toContain('#4 Ana');
+  });
+});
+
+describe('Elige equipo (pantalla)', () => {
+  it('llegando desde la carga (transición lateral) se ven los equipos y se puede entrar', async () => {
+    await seedTeam(db, 'CB Pruebas');
+    setTestParams({ entrada: 'carga', t: '1800', logo: '', color: '#1565C0', initials: 'CP' });
+    await renderScreen(<Equipos />);
+    await press(await screen.findByText('CB Pruebas'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/inicio'));
+  });
+
+  it('llegando desde otro sitio (sin transición) también', async () => {
+    await seedTeam(db, 'CB Pruebas');
+    await renderScreen(<Equipos />);
+    expect(await screen.findByText('CB Pruebas')).toBeTruthy();
   });
 });

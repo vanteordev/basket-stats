@@ -85,7 +85,7 @@ export function SwitchRow({ icon, label, description, value, onValueChange, disa
         onValueChange={onValueChange}
         disabled={disabled}
         trackColor={{ false: COLORS.border, true: COLORS.primary }}
-        thumbColor={COLORS.text}
+        thumbColor="#FFFFFF"
         accessibilityLabel={label}
       />
     </View>

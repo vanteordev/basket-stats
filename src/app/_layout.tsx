@@ -25,7 +25,8 @@ export default function RootLayout() {
               animation: 'fade',
             }}
           >
-            <Stack.Screen name="equipos" options={{ animation: 'fade' }} />
+            {/* Sin animación nativa: la pantalla hace su propia entrada (lateral desde la carga) */}
+            <Stack.Screen name="equipos" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" options={{ animation: 'default' }} />
             <Stack.Screen name="equipo/nuevo" options={{ ...HEADER_OPTIONS, title: 'Nuevo equipo' }} />
             <Stack.Screen name="equipo/editar/[id]" options={{ ...HEADER_OPTIONS, title: 'Editar equipo' }} />
@@ -54,7 +55,7 @@ export default function RootLayout() {
             <Stack.Screen name="suscripcion" options={{ ...HEADER_OPTIONS, title: 'Suscripción' }} />
             <Stack.Screen name="proximamente" options={{ ...HEADER_OPTIONS, title: '' }} />
           </Stack>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
         </LockProvider>
       </CurrentTeamProvider>
     </SQLiteProvider>

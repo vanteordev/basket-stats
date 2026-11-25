@@ -2,6 +2,7 @@ import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { clamp01, CORNER_TOP, COURT } from '@/lib/stats/court';
 import type { ShotPoint } from '@/lib/stats/engine';
+import { COLORS } from '@/theme';
 
 /** Escala del dibujo: 10 unidades por metro (viewBox 150 × 140) */
 const S = 10;
@@ -64,7 +65,7 @@ export default function Court({ width, onPick, shots, marker }: Props) {
       </G>
       {shots?.map((s, i) =>
         s.made ? (
-          <Circle key={i} cx={s.x * W} cy={s.y * H} r={dot} fill="#4CAF50" stroke="#0F1B2D" strokeWidth={0.6} />
+          <Circle key={i} cx={s.x * W} cy={s.y * H} r={dot} fill={COLORS.success} stroke="#0F1B2D" strokeWidth={0.6} />
         ) : (
           <SvgText key={i} x={s.x * W} y={s.y * H + 3} fontSize={9} fontWeight="bold" fill="#FF6B6B" textAnchor="middle">
             ✕

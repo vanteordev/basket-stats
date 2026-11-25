@@ -173,6 +173,25 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 
 Después (orden propuesto, a confirmar a medida que avancemos): preparación del partido (convocatoria, quinteto inicial, modo de registro del rival, vídeo) → **partido en directo** → repaso y análisis post partido → ficha de jugador y PDF → equipo y temporada → entrenamientos y ejercicios → ajustes, copia de seguridad y suscripción.
 
+### 4.3 Ajuste visual (empieza 2026-11-25, sesión 5)
+
+Se van **probando combinaciones** con el usuario, pantalla a pantalla, hasta dar con la que convence. Cada decisión se apunta aquí.
+
+- **Fondo blanco** en toda la app, en vez del azul oscuro (petición del usuario). Paleta clara en `src/theme.ts`:
+  - fondo `#FFFFFF`; tarjetas `#F2F4F8`; bordes `#DCE2EA`;
+  - texto `#16233A` y texto secundario `#5E6B7E`;
+  - naranja principal `#E8772E` con texto blanco encima (el `#F2A65A` anterior apenas se leía sobre blanco);
+  - rojo `#D64545` y verde `COLORS.success` `#2E9E4F`, que sustituye los verdes fijos que había repartidos.
+  - La paleta oscura anterior queda anotada en un comentario de `theme.ts` por si se quiere volver.
+  - Barra de estado con texto oscuro; barra de pestañas blanca; interruptores con el círculo blanco.
+  - La cancha (mapa de tiro) se mantiene oscura, como un parqué.
+- **Transición de la carga a "Elige equipo"**: movimiento lateral hacia la izquierda, "como pasar una foto" (petición del usuario).
+  - La carga sale entera por la izquierda mientras "Elige equipo" entra por la derecha, a la vez.
+  - Dura **420 ms**, con una curva rápida al principio y suave al final (`Easing.bezier(0.22, 1, 0.36, 1)`).
+  - Se hace en JS (`equipos.tsx`) para que sea igual en iPhone y Android. La animación nativa de iOS solo desplaza la pantalla de atrás un 30 % y no deja elegir la duración.
+  - La carga espera a que el balón toque el suelo (múltiplo de un bote, mínimo 2 botes = 1,8 s). Mientras sale, el balón sigue girando desde donde estaba (`LoadingScreen startAtMs`).
+  - Al llegar a "Elige equipo" desde otro sitio, la pantalla aparece con un fundido de 200 ms.
+
 ---
 
 ## 5. Copia de seguridad (3 capas)

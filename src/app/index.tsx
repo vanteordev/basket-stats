@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import LoadingScreen from '@/components/LoadingScreen';
+import LoadingScreen, { BOUNCE_PERIOD_MS } from '@/components/LoadingScreen';
 import { teamInitials } from '@/components/TeamBadge';
 import { getStartupTeam, type Team } from '@/db/teams';
 
-/** Tiempo mínimo que se ve la pantalla de carga (para que la animación no sea un parpadeo) */
-const MIN_LOADING_MS = 2000;
+/** Tiempo mínimo que se ve la pantalla de carga: dos botes completos del balón */
+const MIN_LOADING_MS = BOUNCE_PERIOD_MS * 2;
 
 /**
  * Pantalla 1 — Carga.
  * Decide a dónde ir:
  *  - Si ya hay algún equipo en el dispositivo → elegir equipo (con el escudo del último usado en la carga).
+ *    Se pasa justo cuando el balón toca el suelo, y "Elige equipo" hace la transición lateral
+ *    (la carga sale por la izquierda como una foto) con estos mismos datos: ver equipos.tsx.
  *  - Si no hay ninguno (primer uso) → bienvenida.
  */
 export default function Index() {
@@ -27,11 +29,26 @@ export default function Index() {
       if (cancelled) return;
       setTeam(startupTeam);
 
-      const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
+      // Salir en un bote completo (balón en el suelo), nunca antes del mínimo
+      const elapsed = Date.now() - startedAt;
+      const leaveAt = Math.max(MIN_LOADING_MS, Math.ceil(elapsed / BOUNCE_PERIOD_MS) * BOUNCE_PERIOD_MS);
       setTimeout(() => {
         if (cancelled) return;
-        router.replace(startupTeam ? '/equipos' : '/bienvenida');
-      }, remaining);
+        if (!startupTeam) {
+          router.replace('/bienvenida');
+          return;
+        }
+        router.replace({
+          pathname: '/equipos',
+          params: {
+            entrada: 'carga',
+            t: String(leaveAt),
+            logo: startupTeam.logo_path ?? '',
+            color: startupTeam.color ?? '',
+            initials: teamInitials(startupTeam.name),
+          },
+        });
+      }, leaveAt - elapsed);
     })();
 
     return () => {

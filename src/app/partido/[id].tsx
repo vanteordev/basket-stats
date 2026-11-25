@@ -169,7 +169,7 @@ export default function ResumenPartido() {
           </View>
         </View>
         {outcome && (
-          <Text style={[styles.outcome, { color: outcome === 'victoria' ? '#4CAF50' : outcome === 'derrota' ? COLORS.danger : COLORS.textMuted }]}>
+          <Text style={[styles.outcome, { color: outcome === 'victoria' ? COLORS.success : outcome === 'derrota' ? COLORS.danger : COLORS.textMuted }]}>
             {OUTCOME_TEXT[outcome]}
           </Text>
         )}

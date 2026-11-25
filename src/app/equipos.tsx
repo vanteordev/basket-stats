@@ -1,6 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,9 +11,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import LoadingScreen from '@/components/LoadingScreen';
 import PrimaryButton from '@/components/PrimaryButton';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { useCurrentTeam } from '@/context/CurrentTeam';
@@ -20,6 +23,15 @@ import { COLORS, RADIUS, SPACING } from '@/theme';
 
 /** A partir de este ancho (tablets) las tarjetas se muestran en 2 columnas */
 const TWO_COLUMNS_MIN_WIDTH = 700;
+
+/**
+ * Transición desde la carga: "pasar una foto". La carga sale por la izquierda mientras esta
+ * pantalla entra por la derecha, a la vez. Rápida al principio y suave al final.
+ */
+const SLIDE_MS = 420;
+const SLIDE_EASING = Easing.bezier(0.22, 1, 0.36, 1);
+/** Al llegar desde otro sitio (crear equipo, cambiar de equipo…), aparece con un fundido corto */
+const FADE_MS = 200;
 
 /**
  * Elegir equipo. Es lo primero que se ve al abrir la app (si ya hay equipos).
@@ -33,6 +45,23 @@ export default function Equipos() {
   const { width } = useWindowDimensions();
   const [teams, setTeams] = useState<TeamListItem[] | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+
+  // --- Entrada animada (la navegación nativa de esta pantalla va sin animación: ver _layout) ---
+  const params = useLocalSearchParams<{ entrada?: string; t?: string; logo?: string; color?: string; initials?: string }>();
+  const fromLoading = params.entrada === 'carga';
+  const [slide] = useState(() => new Animated.Value(fromLoading ? 0 : 1));
+  const [fade] = useState(() => new Animated.Value(fromLoading ? 1 : 0));
+  const [showLoading, setShowLoading] = useState(fromLoading);
+
+  useEffect(() => {
+    const anim = fromLoading
+      ? Animated.timing(slide, { toValue: 1, duration: SLIDE_MS, easing: SLIDE_EASING, useNativeDriver: true })
+      : Animated.timing(fade, { toValue: 1, duration: FADE_MS, useNativeDriver: true });
+    anim.start(({ finished }) => {
+      if (finished) setShowLoading(false);
+    });
+    return () => anim.stop();
+  }, [fromLoading, slide, fade]);
 
   // Recargar cada vez que se vuelve a esta pantalla (tras crear, editar o borrar)
   useFocusEffect(
@@ -64,40 +93,63 @@ export default function Equipos() {
   const twoColumns = width >= TWO_COLUMNS_MIN_WIDTH;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Elige equipo</Text>
-        <Text style={styles.subtitle}>¿Con qué equipo vas a trabajar ahora?</Text>
-      </View>
-
-      {!teams ? (
-        <View style={styles.loading}>
-          <ActivityIndicator color={COLORS.primary} size="large" />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.list}>
-          <View style={[styles.grid, twoColumns && styles.gridTwo]}>
-            {teams.map((t) => (
-              <View key={t.id} style={twoColumns ? styles.cellTwo : styles.cellOne}>
-                <TeamCard
-                  team={t}
-                  isLastUsed={t.id === currentTeam?.id}
-                  loading={opening === t.id}
-                  onOpen={() => open(t.id)}
-                  onEdit={() =>
-                    router.push({ pathname: '/equipo/editar/[id]', params: { id: t.id } })
-                  }
-                />
-              </View>
-            ))}
+    <View style={styles.stage}>
+      <Animated.View
+        style={[
+          styles.stage,
+          { opacity: fade, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] },
+        ]}
+      >
+        <SafeAreaView style={styles.safe}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Elige equipo</Text>
+            <Text style={styles.subtitle}>¿Con qué equipo vas a trabajar ahora?</Text>
           </View>
-        </ScrollView>
-      )}
 
-      <View style={styles.footer}>
-        <PrimaryButton label="＋ Añadir equipo" onPress={() => router.push('/equipo/nuevo')} />
-      </View>
-    </SafeAreaView>
+          {!teams ? (
+            <View style={styles.loading}>
+              <ActivityIndicator color={COLORS.primary} size="large" />
+            </View>
+          ) : (
+            <ScrollView contentContainerStyle={styles.list}>
+              <View style={[styles.grid, twoColumns && styles.gridTwo]}>
+                {teams.map((t) => (
+                  <View key={t.id} style={twoColumns ? styles.cellTwo : styles.cellOne}>
+                    <TeamCard
+                      team={t}
+                      isLastUsed={t.id === currentTeam?.id}
+                      loading={opening === t.id}
+                      onOpen={() => open(t.id)}
+                      onEdit={() =>
+                        router.push({ pathname: '/equipo/editar/[id]', params: { id: t.id } })
+                      }
+                    />
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          )}
+
+          <View style={styles.footer}>
+            <PrimaryButton label="＋ Añadir equipo" onPress={() => router.push('/equipo/nuevo')} />
+          </View>
+        </SafeAreaView>
+      </Animated.View>
+
+      {showLoading && (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, -width] }) }] }]}
+        >
+          <LoadingScreen
+            startAtMs={Number(params.t) || 0}
+            teamLogoUri={params.logo || null}
+            teamColor={params.color || null}
+            teamInitials={params.initials || null}
+          />
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
@@ -151,6 +203,11 @@ function TeamCard({ team, isLastUsed, loading, onOpen, onEdit }: TeamCardProps) 
 }
 
 const styles = StyleSheet.create({
+  stage: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    overflow: 'hidden',
+  },
   safe: {
     flex: 1,
     backgroundColor: COLORS.background,

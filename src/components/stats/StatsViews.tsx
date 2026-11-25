@@ -116,7 +116,7 @@ export function PeriodTable({
 
 const TONE = {
   bad: { icon: 'alert-circle', color: COLORS.danger },
-  good: { icon: 'checkmark-circle', color: '#4CAF50' },
+  good: { icon: 'checkmark-circle', color: COLORS.success },
   info: { icon: 'information-circle', color: COLORS.textMuted },
 } as const;
 
@@ -148,7 +148,7 @@ export function LineupList({ lineups, name, limit = 8 }: { lineups: readonly Lin
             <Text style={styles.lineupNames}>{l.ids.map(name).join(' · ')}</Text>
             <Text style={styles.lineupMeta}>
               {formatMinutes(l.secs)} min · {l.ptsFor}-{l.ptsAgainst} ·{' '}
-              <Text style={{ color: diff > 0 ? '#4CAF50' : diff < 0 ? COLORS.danger : COLORS.textMuted, fontWeight: '800' }}>
+              <Text style={{ color: diff > 0 ? COLORS.success : diff < 0 ? COLORS.danger : COLORS.textMuted, fontWeight: '800' }}>
                 {diff > 0 ? `+${diff}` : diff}
               </Text>
             </Text>

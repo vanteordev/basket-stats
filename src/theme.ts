@@ -4,18 +4,24 @@
  * Centralizarlo aquí permite cambiar el aspecto de toda la app desde un único archivo.
  */
 export const COLORS = {
-  background: '#0F1B2D',
-  surface: '#182A42',
-  surfacePressed: '#22395A',
-  border: '#2B4366',
-  primary: '#F2A65A',
-  primaryText: '#1A1206',
-  text: '#F4F6FA',
-  textMuted: '#9AA8BC',
+  // Paleta CLARA (2026-11-25, sesión 5: fondo blanco pedido por el usuario).
+  // La oscura anterior: background #0F1B2D, surface #182A42, surfacePressed #22395A, border #2B4366,
+  // primary #F2A65A (texto encima #1A1206), text #F4F6FA, textMuted #9AA8BC, danger #FF6B6B.
+  background: '#FFFFFF',
+  surface: '#F2F4F8',
+  surfacePressed: '#E3E8EF',
+  border: '#DCE2EA',
+  /** Naranja algo más intenso que el de la paleta oscura, para que se lea sobre blanco */
+  primary: '#E8772E',
+  primaryText: '#FFFFFF',
+  text: '#16233A',
+  textMuted: '#5E6B7E',
   ball: '#E8772E',
   ballSeam: '#2A1608',
   badgeFill: '#1E3A5F',
-  danger: '#FF6B6B',
+  danger: '#D64545',
+  /** Victorias, aciertos, cosas que van bien */
+  success: '#2E9E4F',
 };
 
 /** Opciones de cabecera comunes para las pantallas que muestran barra superior con "atrás" */

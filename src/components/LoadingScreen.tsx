@@ -19,14 +19,22 @@ type Props = {
   teamColor?: string | null;
   /** Iniciales para el escudo genérico (si el equipo no tiene escudo propio) */
   teamInitials?: string | null;
+  /**
+   * Continuar la animación como si llevara este tiempo en marcha (ms). Se usa en la transición a
+   * "Elige equipo", para que el balón siga girando donde estaba. Debe ser múltiplo de un bote
+   * completo (BOUNCE_PERIOD_MS): el bote siempre empieza en el suelo.
+   */
+  startAtMs?: number;
 };
 
 /** Una vuelta completa del balón (más alto = gira más lento) */
 const SPIN_DURATION_MS = 2400;
 /** Media del bote: subida o bajada (el bote completo dura el doble) */
 const BOUNCE_HALF_MS = 450;
+/** Bote completo (subida + bajada): el balón está en el suelo en cada múltiplo de este tiempo */
+export const BOUNCE_PERIOD_MS = BOUNCE_HALF_MS * 2;
 
-export default function LoadingScreen({ teamLogoUri, teamColor, teamInitials }: Props) {
+export default function LoadingScreen({ teamLogoUri, teamColor, teamInitials, startAtMs = 0 }: Props) {
   const { width, height } = useWindowDimensions();
   const shortSide = Math.min(width, height);
   const ballSize = Math.min(shortSide * 0.32, 180);
@@ -37,7 +45,8 @@ export default function LoadingScreen({ teamLogoUri, teamColor, teamInitials }: 
   const shadowHeight = ballSize * 0.2;
 
   // useState con inicializador: el valor animado se crea una sola vez y se puede usar al pintar
-  const [spin] = useState(() => new Animated.Value(0));
+  const [spinOffset] = useState(() => (startAtMs % SPIN_DURATION_MS) / SPIN_DURATION_MS);
+  const [spin] = useState(() => new Animated.Value(spinOffset));
   // 0 = balón en el suelo, 1 = punto más alto del bote
   const [bounce] = useState(() => new Animated.Value(0));
 
@@ -71,13 +80,25 @@ export default function LoadingScreen({ teamLogoUri, teamColor, teamInitials }: 
       ]),
     );
 
-    spinLoop.start();
+    // Si se continúa una animación, primero se termina la vuelta empezada y luego se repite
+    const firstTurn = Animated.timing(spin, {
+      toValue: 1,
+      duration: (1 - spinOffset) * SPIN_DURATION_MS,
+      easing: Easing.linear,
+      useNativeDriver,
+    });
+    firstTurn.start(({ finished }) => {
+      if (!finished) return;
+      spin.setValue(0);
+      spinLoop.start();
+    });
     bounceLoop.start();
     return () => {
+      firstTurn.stop();
       spinLoop.stop();
       bounceLoop.stop();
     };
-  }, [spin, bounce]);
+  }, [spin, bounce, spinOffset]);
 
   const rotate = spin.interpolate({
     inputRange: [0, 1],

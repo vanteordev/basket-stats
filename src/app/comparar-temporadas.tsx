@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   better: {
-    color: '#4CAF50',
+    color: COLORS.success,
     fontWeight: '800',
   },
   hint: {

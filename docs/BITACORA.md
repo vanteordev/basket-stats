@@ -606,3 +606,38 @@ Puntos clave:
    - textos legales;
    - borrar `proximamente.tsx`.
 3. Después: 12 suscripción real y 13 publicación.
+
+---
+
+## 2026-11-25 — Sesión 5: empieza el ajuste visual (fondo blanco y transición lateral)
+
+### Conversación previa
+- El usuario pidió **quitar el PIN o dejarlo como opcional en Ajustes**. Ya era así: está desactivado por defecto y solo se activa en Ajustes → Bloqueo (más un enlace en Privacidad → Datos de menores). No se cambió nada.
+- Se acordó empezar el ajuste visual **probando combinaciones**.
+
+### Petición
+1. Fondo de la app **blanco** en vez de azul oscuro.
+2. Paso de la pantalla de carga a "Elige equipo" con un **movimiento lateral hacia la izquierda, como pasar una foto**: rápido, fluido y ameno.
+
+### Cambios
+- `src/theme.ts`: nueva paleta clara y nuevo color `success`. Detalle en PROYECTO.md §4.3.
+- Verdes fijos `#4CAF50` → `COLORS.success` en `comparar-temporadas`, `jugador/[id]`, `partido/directo/[id]`, `partido/[id]`, `MatchCard`, `StatsViews` y `Court`.
+- Otros ajustes:
+  - `_layout.tsx`: `StatusBar` en `dark`;
+  - `(tabs)/_layout.tsx`: barra de pestañas con el fondo blanco;
+  - `SettingsList`: círculo de los interruptores en blanco;
+  - `TeamForm`: borde de las muestras de color oscuro.
+- **Transición:**
+  - `index.tsx`: sale cuando el balón toca el suelo (`BOUNCE_PERIOD_MS`, mínimo 2 botes) y pasa a `equipos` los parámetros `entrada=carga`, `t`, `logo`, `color` e `initials`.
+  - `equipos.tsx`: con `entrada=carga`, una capa con la pantalla de carga sale hacia la izquierda mientras el contenido entra desde la derecha, en 420 ms (`useNativeDriver`). Si se llega desde otro sitio, fundido de 200 ms.
+  - `_layout.tsx`: `equipos` pasa a `animation: 'none'`, porque la animación la hace la propia pantalla.
+  - `LoadingScreen.tsx`: nueva propiedad `startAtMs` para que el balón continúe su giro sin saltos.
+- Por qué se hace en JS: se leyó `react-native-screens/ios/RNSScreenStackAnimator.mm`. En iOS el empuje nativo desplaza la pantalla de atrás solo un 30 % y la oscurece, y `animationDuration` no se aplica a `default` ni a `slide_from_right`.
+
+### Pruebas
+- +2 en `screen-flows-test` ("Elige equipo" llegando desde la carga y desde otro sitio). **Total: 269, todas en verde.**
+- `tsc` → OK. `eslint .` → 0 problemas.
+- La animación y los colores hay que **verlos en el móvil**.
+
+### Siguiente paso
+El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start --clear`) y decide si convencen. Después se sigue ajustando pantalla a pantalla.

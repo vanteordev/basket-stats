@@ -6,7 +6,7 @@ import { matchOutcome } from '@/lib/matchRules';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
 const OUTCOME = {
-  victoria: { label: 'V', color: '#4CAF50' },
+  victoria: { label: 'V', color: COLORS.success },
   derrota: { label: 'D', color: COLORS.danger },
   empate: { label: 'E', color: COLORS.textMuted },
 } as const;

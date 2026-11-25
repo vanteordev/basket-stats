@@ -1,6 +1,6 @@
 # Pruebas de Basket Stats
 
-> Última actualización: 2026-11-25 (sesión 4) · **267 pruebas automáticas, todas en verde.**
+> Última actualización: 2026-11-25 (sesión 5) · **269 pruebas automáticas, todas en verde.**
 >
 > Criterio: todo lo que se puede comprobar en el portátil se prueba automáticamente. A mano solo quedan
 > las cosas que dependen del móvil de verdad: la cámara, el reloj real, el vídeo, el menú Compartir y cómo se ve.
@@ -28,7 +28,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 
 ---
 
-## 2. Pruebas automáticas (267)
+## 2. Pruebas automáticas (269)
 
 ### Lógica pura (cálculos y reglas)
 
@@ -58,7 +58,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 | Archivo | Nº | Qué comprueba |
 |---|---|---|
 | `screen-live-test.tsx` | 13 | **Partido en directo**: 5 titulares, reloj y marcador. Jugador → canasta → mapa de tiro → se guarda y sube el marcador. **Asistencia a un toque.** Acciones bloqueadas sin jugador. **Rebote a un toque** (también para el rival). Deshacer. Rival como equipo, **jugador a jugador (pide dorsal)** y **solo marcador (+1/+2/+3)**. **Cambios.** Reloj (arrancar/parar se guarda). Terminar cuarto → empezar el siguiente. **Finalizar → resumen.** Solo salen los botones de lo que se registra. |
-| `screen-flows-test.tsx` | 14 | **Preparar partido**: sin rival no avanza; flujo completo hasta **empezar** (abre el directo); sin quinteto vuelve al paso con el problema; guardar para más tarde; a la carta avisa de lo que se pierde. **Nuevo jugador**: obligatorios, dorsal repetido, guardar varios seguidos. **Resumen**: resultado, análisis, tablas, rival, mapa de tiro y **PDF compartido**. **Jugada a jugada**: corregir una canasta recalcula el marcador; añadir una jugada olvidada. **Estadísticas** con datos reales. **Plantilla**: recuperar a un jugador. **Nueva temporada.** **Planificar entrenamiento.** **Imagen del resultado** compartida. **Ficha del jugador** con partido a partido y PDF. |
+| `screen-flows-test.tsx` | 16 | **Preparar partido**: sin rival no avanza; flujo completo hasta **empezar** (abre el directo); sin quinteto vuelve al paso con el problema; guardar para más tarde; a la carta avisa de lo que se pierde. **Nuevo jugador**: obligatorios, dorsal repetido, guardar varios seguidos. **Resumen**: resultado, análisis, tablas, rival, mapa de tiro y **PDF compartido**. **Jugada a jugada**: corregir una canasta recalcula el marcador; añadir una jugada olvidada. **Estadísticas** con datos reales. **Plantilla**: recuperar a un jugador. **Nueva temporada.** **Planificar entrenamiento.** **Imagen del resultado** compartida. **Ficha del jugador** con partido a partido y PDF. |
 | `screen-security-test.tsx` | 23 | **Copia de seguridad:**<br>• crear y compartir (se ve la fecha) y guía de la copia automática;<br>• **restaurar** (enseña el contenido, pide escribir RESTAURAR si hay datos, sustituye y vuelve al inicio; en un móvil vacío restaura directamente; un archivo que no es una copia se explica y no toca nada);<br>• **aviso en Inicio** a los 15 días ("Hacer copia" / "Ahora no").<br>**Bloqueo:**<br>• activar → crear PIN (repetido, y si no coincide vuelve a empezar);<br>• cambiar y quitar piden el actual;<br>• **pantalla de bloqueo al abrir**, PIN incorrecto con intentos restantes, **5 fallos → esperar**;<br>• **Face ID/huella** (y si falla, el PIN);<br>• **PIN olvidado** con el código del móvil → PIN nuevo; sin código → borrar todo;<br>• **al volver a la app** (Al salir / 5 min), sin bloquear al hacer una foto o compartir;<br>• "Bloquear ahora". |
 
 > La prueba de **dar de baja** encontró un fallo real (se perdía el dorsal del jugador) y quedó corregido antes de llegar al móvil.

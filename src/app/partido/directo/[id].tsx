@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionMade: {
-    borderColor: '#4CAF50',
+    borderColor: COLORS.success,
   },
   actionMiss: {
     borderColor: COLORS.danger,
