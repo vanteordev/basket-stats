@@ -674,3 +674,46 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
   - `jest` 276/276 con el diseño por defecto **y también 276/276 con Apple oscuro** (comprobado que se aplicaba: fondo `#000000`, `APPLE_UI` true);
   - `expo export` iOS 1473 / Android 1466 OK; `expo-doctor` 20/20.
 - **Siguiente paso:** el usuario prueba "3 · Apple" desde 🎨 (también en modo oscuro y con el acento azul). Después, repaso pantalla a pantalla en orden y detalles finos (alertas informativas, títulos grandes, barra de pestañas de cristal).
+
+### Sesión 5 (cont.) — Rediseño del partido en directo: campo completo siempre abierto
+- **Petición del usuario** (estando en el directo):
+  - otra disposición, sobre todo en tablet;
+  - el mapa del campo siempre abierto, y que la app detecte si el tiro es de 2 o de 3 (los tiros libres, a mano);
+  - orden de apuntar: punto → jugador → anotado/fallado → asistencia, o rebote/fuera (y que se cierre solo);
+  - tocar otro punto para corregir; quizá un "deshacer punto";
+  - campo algo más ancho para el triple de esquina;
+  - parqué realista, líneas blancas con contraste, y que se vea claro de quién es cada canasta.
+- **Preguntas y respuestas:**
+  - campo completo o medio → **completo**;
+  - horizontal → **solo tablet**, aunque "si encuentras forma de que en el móvil también sea cómodo, adelante";
+  - quitar punto → **✕ si es fácil de tocar; si no, un botón**.
+- **Decisiones (Claude):**
+  - móvil en vertical con el campo también en vertical (cómodo sin girar);
+  - "Quitar punto" como botón de 44 pt en el panel, no en el campo;
+  - cambio de canasta automático en el descanso y botón ⇄;
+  - **el mapa de tiro pasa a ser siempre activo** (`shot_map` con `core: true`, `CORE_STATS`, incluido en Básico);
+  - en "solo marcador", la mitad del rival solo tiene "Anotado" y hay "+1 TL".
+- **Documentación consultada:** `expo-screen-orientation` SDK 58. Se usa la vía recomendada para una sola pantalla, `orientation` en `Stack.Screen` (react-native-screens), **sin instalar nada**. Desde iOS 27 el sistema puede no respetar el bloqueo → la pantalla se adapta a la forma real (`width > height`).
+- **Código:**
+  - `src/lib/stats/fullCourt.ts` (puro): pantalla ↔ campo ↔ media cancha, `WIDEN = 1.1`, `spotFromCourt` (lado y 2/3) y `ourEndInPeriod`.
+  - `src/components/live/FullCourt.tsx`:
+    - parqué en 4 caminos SVG (rápido);
+    - líneas FIBA con sombra; zona pintada por equipo; tableros y aros;
+    - en vertical, el mismo dibujo girado 90°;
+    - punto y etiqueta "2"/"3" (el 3 en azul) como vistas encima;
+    - fila con el nombre de cada equipo, flecha y ⇄.
+  - `src/app/partido/directo/[id].tsx`, reescrito:
+    - estados `spot`/`shooter`/`prompt`/`actor`/`numberFor`;
+    - disposición horizontal (panel lateral de 320–460 px) o vertical (columna de jugadores de 104 px y panel abajo);
+    - se mantienen reloj, bocina, periodos, cambios, faltas, bonus, deshacer, menú y finalizar.
+  - `LiveModals.tsx`: fuera `ShotMapModal`.
+  - `StatsPicker`: usa `CORE_STATS`.
+- **Pruebas:**
+  - `full-court-test.ts` (7, nuevo);
+  - `screen-live-test.tsx` rehecho (17), con el toque en el campo simulado por coordenadas y una prueba en horizontal (`useWindowDimensions` simulado sobre `require('react-native')`; con `import * as` no llegaba a la pantalla);
+  - `catalog-test` actualizado (mapa de tiro siempre).
+- **Verificación:**
+  - **287/287** con el diseño por defecto y **287/287 con Apple oscuro**;
+  - `tsc` OK; `eslint` 0 problemas;
+  - `expo export` iOS 1475 / Android 1469 OK.
+- **A probar en el móvil:** PRUEBAS.md §3 punto 2 (actualizado): precisión del toque, etiqueta 2/3, horizontal en tablet, contraste de las líneas.

@@ -16,8 +16,8 @@ describe('catálogo de estadísticas', () => {
     expect(basico.every((k) => ALL_STAT_KEYS.includes(k))).toBe(true);
     expect(basico.length).toBeLessThan(ALL_STAT_KEYS.length);
   });
-  it('a la carta: los tiros se añaden siempre y se respeta el orden del catálogo', () => {
-    expect(resolveStats('personalizado', ['ast', 'reb_of'])).toEqual(['tiros', 'reb_of', 'ast']);
+  it('a la carta: los tiros y el mapa de tiro se añaden siempre y se respeta el orden del catálogo', () => {
+    expect(resolveStats('personalizado', ['ast', 'reb_of'])).toEqual(['tiros', 'reb_of', 'ast', 'shot_map']);
   });
   it('a la carta sin selección → como Completo', () => {
     expect(resolveStats('personalizado', null)).toEqual(ALL_STAT_KEYS);

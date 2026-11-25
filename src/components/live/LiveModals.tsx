@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Court from '@/components/Court';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import PrimaryButton from '@/components/PrimaryButton';
-import { isThree } from '@/lib/stats/court';
 import { validLineup } from '@/lib/stats/live';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
@@ -68,59 +66,6 @@ export function OpponentNumberPicker({ visible, title, usedNumbers, onPick, onCl
         </View>
         <View style={styles.flex}>
           <PrimaryButton label="Aceptar" onPress={() => typed && pick(typed)} disabled={!typed} />
-        </View>
-      </View>
-    </Sheet>
-  );
-}
-
-// --- Mapa de tiro: ¿desde dónde? ----------------------------------------------------
-
-type ShotMapProps = {
-  visible: boolean;
-  title: string;
-  /** Tipo elegido (para avisar si la posición no cuadra con 2 o 3) */
-  type: 'fg2' | 'fg3' | null;
-  onPick: (pos: { x: number; y: number } | null) => void;
-  onClose: () => void;
-};
-
-/** Tocar en la cancha desde dónde fue el tiro (o seguir sin posición) */
-export function ShotMapModal({ visible, title, type, onPick, onClose }: ShotMapProps) {
-  const { width } = useWindowDimensions();
-  const [marker, setMarker] = useState<{ x: number; y: number } | null>(null);
-  const courtWidth = Math.min(width - SPACING.lg * 2, 520);
-  const mismatch = marker && type ? isThree(marker.x, marker.y) !== (type === 'fg3') : false;
-
-  const confirm = (pos: { x: number; y: number } | null) => {
-    setMarker(null);
-    onPick(pos);
-  };
-
-  return (
-    <Sheet
-      visible={visible}
-      onClose={() => {
-        setMarker(null);
-        onClose();
-      }}
-    >
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.hint}>Toca desde dónde se lanzó.</Text>
-      <View style={styles.center}>
-        <Court width={courtWidth} onPick={(x, y) => setMarker({ x, y })} marker={marker} />
-      </View>
-      {mismatch && (
-        <Text style={styles.warning}>
-          Ojo: esa posición parece de {type === 'fg3' ? '2' : '3'} puntos. Puedes confirmarla igualmente.
-        </Text>
-      )}
-      <View style={styles.row}>
-        <View style={styles.flex}>
-          <PrimaryButton label="Sin posición" variant="secondary" onPress={() => confirm(null)} />
-        </View>
-        <View style={styles.flex}>
-          <PrimaryButton label="Guardar" onPress={() => marker && confirm(marker)} disabled={!marker} />
         </View>
       </View>
     </Sheet>

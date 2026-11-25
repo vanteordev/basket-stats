@@ -26,7 +26,7 @@ export type StatItem = {
   key: StatKey;
   label: string;
   description: string;
-  /** Siempre activo: sin tiros no hay marcador */
+  /** Siempre activo: sin tiros no hay marcador, y los tiros se apuntan tocando el campo */
   core?: boolean;
 };
 
@@ -41,7 +41,12 @@ export const STAT_ITEMS: readonly StatItem[] = [
   { key: 'blk', label: 'Tapones', description: 'Tiros taponados.' },
   { key: 'foul', label: 'Faltas cometidas', description: 'Faltas personales. Controla las 5 faltas y el bonus.' },
   { key: 'foul_drawn', label: 'Faltas recibidas', description: 'Faltas que le hacen al jugador.' },
-  { key: 'shot_map', label: 'Mapa de tiro', description: 'Al registrar un tiro de campo se toca en la cancha desde dónde fue.' },
+  {
+    key: 'shot_map',
+    label: 'Mapa de tiro',
+    description: 'Los tiros se apuntan tocando el campo desde donde fueron. Siempre activo.',
+    core: true,
+  },
   { key: 'timeouts', label: 'Tiempos muertos', description: 'Tiempos muertos pedidos por cada equipo.' },
 ];
 
@@ -49,17 +54,20 @@ export const ALL_STAT_KEYS: StatKey[] = STAT_ITEMS.map((s) => s.key);
 
 /** Plantillas predefinidas */
 export const TEMPLATE_KEYS: Record<'basico' | 'completo', StatKey[]> = {
-  basico: ['tiros', 'subs', 'reb_of', 'reb_def', 'ast', 'foul', 'timeouts'],
+  basico: ['tiros', 'subs', 'reb_of', 'reb_def', 'ast', 'foul', 'shot_map', 'timeouts'],
   completo: ALL_STAT_KEYS,
 };
 
 export type TemplateName = 'basico' | 'completo' | 'personalizado';
 
-/** Estadísticas activas de una plantilla (los tiros siempre van incluidos) */
+/** Siempre activas: los tiros (son el marcador) y el mapa de tiro (los tiros se apuntan en el campo) */
+export const CORE_STATS: StatKey[] = STAT_ITEMS.filter((s) => s.core).map((s) => s.key);
+
+/** Estadísticas activas de una plantilla (las básicas siempre van incluidas) */
 export function resolveStats(template: TemplateName, custom?: readonly StatKey[] | null): StatKey[] {
   const base = template === 'personalizado' ? (custom ?? TEMPLATE_KEYS.completo) : TEMPLATE_KEYS[template];
   const set = new Set<StatKey>(base);
-  set.add('tiros');
+  for (const k of CORE_STATS) set.add(k);
   // Mantener el orden del catálogo
   return ALL_STAT_KEYS.filter((k) => set.has(k));
 }

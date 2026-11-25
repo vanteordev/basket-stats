@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Notice from '@/components/Notice';
 import PrimaryButton from '@/components/PrimaryButton';
 import { Section, SwitchRow } from '@/components/SettingsList';
-import { lostMetrics, STAT_ITEMS, type OpponentMode, type StatKey } from '@/lib/stats/catalog';
+import { lostMetrics, STAT_ITEMS, type OpponentMode, type StatKey, CORE_STATS } from '@/lib/stats/catalog';
 import { COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
@@ -57,7 +57,7 @@ export default function StatsPicker({ visible, value, opponentMode, onChange, on
 
 /** Aviso de lo que no se podrá calcular con esta configuración */
 export function LostMetricsNotice({ enabled, opponentMode }: { enabled: StatKey[]; opponentMode: OpponentMode }) {
-  const lost = lostMetrics([...enabled, 'tiros'], opponentMode);
+  const lost = lostMetrics([...enabled, ...CORE_STATS], opponentMode);
   if (lost.length === 0) return <Notice variant="info">Con esta configuración tendrás todas las estadísticas.</Notice>;
   return (
     <Notice variant="warning">

@@ -1,6 +1,6 @@
 # Pruebas de Basket Stats
 
-> Última actualización: 2026-11-25 (sesión 5) · **276 pruebas automáticas, todas en verde.**
+> Última actualización: 2026-11-25 (sesión 5) · **287 pruebas automáticas, todas en verde.**
 >
 > Criterio: todo lo que se puede comprobar en el portátil se prueba automáticamente. A mano solo quedan
 > las cosas que dependen del móvil de verdad: la cámara, el reloj real, el vídeo, el menú Compartir y cómo se ve.
@@ -28,7 +28,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 
 ---
 
-## 2. Pruebas automáticas (276)
+## 2. Pruebas automáticas (287)
 
 ### Lógica pura (cálculos y reglas)
 
@@ -39,8 +39,9 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 | `live-test.ts` | 20 | **Lógica del directo.** El reloj descuenta el tiempo real aunque se cierre la app, nunca baja de cero, se para y se ajusta a mano. Estado: marcador, quinteto en pista, faltas personales, del rival y de equipo del periodo, periodo cerrado, dorsales rivales usados, últimas jugadas. Bonus desde la 4ª falta. Qué toca al acabar un periodo (siguiente / prórroga / fin). Cambios válidos. Orden para insertar jugadas olvidadas. |
 | `season-analysis-test.ts` | 20 | **Temporada**: balance, racha, jugadores (partidos jugados con y sin cambios), quintetos sumados, estadísticas comunes. **Análisis automático**: rebote ofensivo (con "en las derrotas os pasa en el X%"), tiros libres, triples, pérdidas, parcial en contra, ventaja desperdiciada, eliminado por faltas, máximo anotador, banquillo, juego de pase, mejor quinteto, orden de las frases, temas a trabajar. **Análisis de temporada**: victorias frente a derrotas y máximo anotador. |
 | `features-test.ts` | 33 | **Cancha**: triple o no, zonas (pintura, media, triple esquina/frontal), tiros por zona. **Columnas** de la tabla según lo registrado (y totales/promedios). **PDF** de partido, jugador, temporada y plantilla (HTML correcto y protegido contra caracteres raros). **Imagen** del resultado. **Comparar temporadas.** Marcador acumulado. **Ejercicios**: completos, hay para cada objetivo, filtros. **Planificador**: calentamiento al principio, parte final al final, no se pasa del tiempo, prioriza objetivos, respeta la asistencia, sin repetir. **Vídeo**: reconoce enlaces de YouTube/Drive/archivo/mp4, sincronización y saltos. |
+| `full-court-test.ts` | 7 | **Campo completo del directo**: pantalla ↔ campo en horizontal y vertical (ida y vuelta); en vertical nuestra canasta arriba; toques fuera se quedan en la línea; el ancho se dibuja un 10 % mayor pero el 2/3 se calcula con medidas reales (triple de esquina); cada mitad es de quien ataca y se guarda como media cancha de siempre; **2 o 3 y de qué equipo** según dónde se toque (y coincide con la regla de siempre); **cambio de canasta en el descanso** (y prórrogas). |
 | `lock-test.ts` | 11 | **Bloqueo.** Cuándo se vuelve a pedir el PIN (Al salir / 1 / 5 / 15 min). Esperas tras 5 fallos (30 s → 15 min). La cámara, Compartir… no cuentan como salir. **PIN en el llavero**: crear, comprobar, cambiar, quitar, opciones. El PIN nunca se guarda tal cual. Un PIN de una instalación anterior no bloquea. Los fallos se recuerdan y se reinician. |
-| `design-test.ts` | 7 | **Diseños del botón 🎨** (solo desarrollo): sin nada guardado se usa el diseño elegido; aspectos combinables; una opción que ya no existe vuelve a la elegida; las estéticas completas usan opciones que existen; todas las combinaciones de colores están completas; Apple automática sigue al modo del móvil; **la letra se ajusta a la escala de Apple** sin tocar las cifras grandes. Además, `TEST_DESIGN='<json>' npx jest` pasa TODAS las pruebas con otro diseño (hecho con Apple oscuro: 276/276). |
+| `design-test.ts` | 7 | **Diseños del botón 🎨** (solo desarrollo): sin nada guardado se usa el diseño elegido; aspectos combinables; una opción que ya no existe vuelve a la elegida; las estéticas completas usan opciones que existen; todas las combinaciones de colores están completas; Apple automática sigue al modo del móvil; **la letra se ajusta a la escala de Apple** sin tocar las cifras grandes. Además, `TEST_DESIGN='<json>' npx jest` pasa TODAS las pruebas con otro diseño (hecho con Apple oscuro: 287/287). |
 | `dates-test.ts` | 19 | Fechas dd/mm/aaaa (bisiestos, días imposibles), edad, horas, máscaras de escritura. |
 | `seasons-test.ts` | 10 | Temporada actual (desde julio cuenta la siguiente), formato `2026/27`, años seguidos, siguiente temporada. |
 | `text-test.ts` | 10 | Comparar sin tildes ni mayúsculas, iniciales del escudo, nombre corto del jugador. |
@@ -58,7 +59,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 
 | Archivo | Nº | Qué comprueba |
 |---|---|---|
-| `screen-live-test.tsx` | 13 | **Partido en directo**: 5 titulares, reloj y marcador. Jugador → canasta → mapa de tiro → se guarda y sube el marcador. **Asistencia a un toque.** Acciones bloqueadas sin jugador. **Rebote a un toque** (también para el rival). Deshacer. Rival como equipo, **jugador a jugador (pide dorsal)** y **solo marcador (+1/+2/+3)**. **Cambios.** Reloj (arrancar/parar se guarda). Terminar cuarto → empezar el siguiente. **Finalizar → resumen.** Solo salen los botones de lo que se registra. |
+| `screen-live-test.tsx` | 17 | **Partido en directo** (campo completo, se simula el toque en el campo):<br>• 5 titulares, reloj, marcador y quién ataca cada canasta;<br>• **campo → jugador → Anotado** guarda la canasta de 2 con su posición y propone la **asistencia**;<br>• **triple detectado por la app**, mover el punto tocando otro sitio, **Quitar punto**;<br>• **Fallado → rebote** (rival, fuera, propio) y **el panel se cierra solo**;<br>• tiros libres y acciones (bloqueadas sin jugador); deshacer;<br>• rival como equipo, **jugador a jugador (dorsal, a un toque los usados)** y **solo marcador** (solo Anotado y +1 TL);<br>• **⇄ cambiar de lado**; cambios; reloj; fin de cuarto (no deja apuntar) y siguiente; finalizar → resumen;<br>• solo los botones de lo que se registra;<br>• **en horizontal (tablet)** igual. |
 | `screen-flows-test.tsx` | 16 | **Preparar partido**: sin rival no avanza; flujo completo hasta **empezar** (abre el directo); sin quinteto vuelve al paso con el problema; guardar para más tarde; a la carta avisa de lo que se pierde. **Nuevo jugador**: obligatorios, dorsal repetido, guardar varios seguidos. **Resumen**: resultado, análisis, tablas, rival, mapa de tiro y **PDF compartido**. **Jugada a jugada**: corregir una canasta recalcula el marcador; añadir una jugada olvidada. **Estadísticas** con datos reales. **Plantilla**: recuperar a un jugador. **Nueva temporada.** **Planificar entrenamiento.** **Imagen del resultado** compartida. **Ficha del jugador** con partido a partido y PDF. |
 | `screen-security-test.tsx` | 23 | **Copia de seguridad:**<br>• crear y compartir (se ve la fecha) y guía de la copia automática;<br>• **restaurar** (enseña el contenido, pide escribir RESTAURAR si hay datos, sustituye y vuelve al inicio; en un móvil vacío restaura directamente; un archivo que no es una copia se explica y no toca nada);<br>• **aviso en Inicio** a los 15 días ("Hacer copia" / "Ahora no").<br>**Bloqueo:**<br>• activar → crear PIN (repetido, y si no coincide vuelve a empezar);<br>• cambiar y quitar piden el actual;<br>• **pantalla de bloqueo al abrir**, PIN incorrecto con intentos restantes, **5 fallos → esperar**;<br>• **Face ID/huella** (y si falla, el PIN);<br>• **PIN olvidado** con el código del móvil → PIN nuevo; sin código → borrar todo;<br>• **al volver a la app** (Al salir / 5 min), sin bloquear al hacer una foto o compartir;<br>• "Bloquear ahora". |
 
@@ -71,7 +72,10 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 Tras actualizar: `npx expo start --clear` y abrir en Expo Go. Hazlo una vez en **iPhone** y otra en **Android**.
 
 1. [ ] **Se ve bien**: recorre las pestañas, un partido en directo y un resumen. Nada cortado ni solapado (en tablet, nada estirado).
-2. [ ] **Mapa de tiro**: en un tiro de campo, toca la cancha. El punto naranja sale **justo donde tocas**.
+2. [ ] **Campo del partido en directo**:
+   - toca el campo y comprueba que el punto naranja sale **justo donde tocas** y que la etiqueta 2/3 es correcta, también cerca de la línea de 3 y en la esquina;
+   - en **tablet** la pantalla se pone **en horizontal**; en el **móvil**, en vertical con el campo en vertical;
+   - las líneas blancas se ven bien sobre el parqué y está claro qué canasta es de cada equipo.
 3. [ ] **Reloj real**: arráncalo y comprueba que corre. Desde el menú → "Ajustar reloj", déjalo en pocos segundos y comprueba que al llegar a 0 se para solo y aparece "Fin del cuarto".
 4. [ ] **Cerrar la app con el reloj en marcha**: ciérrala del todo, espera un minuto y ábrela desde Partidos. El reloj ha seguido descontando.
 5. [ ] **Pantalla encendida**: durante el partido en directo la pantalla no se apaga sola.

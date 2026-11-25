@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useKeepAwake } from 'expo-keep-awake';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  ActionSheet,
-  OpponentNumberPicker,
-  ShotMapModal,
-  SubstitutionModal,
-  type MenuItem,
-} from '@/components/live/LiveModals';
+import FullCourt from '@/components/live/FullCourt';
+import { ActionSheet, OpponentNumberPicker, SubstitutionModal, type MenuItem } from '@/components/live/LiveModals';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import {
   addEvent,
@@ -26,7 +21,10 @@ import {
 } from '@/db/events';
 import { getMatch, getMatchSquad, matchStats, type Match, type SquadPlayer } from '@/db/matches';
 import { contextOf } from '@/db/stats';
-import { EVENT_STAT, eventLabel, formatClock, isFieldGoal, periodLabel, periodName, type GameEvent, type Side, type StatEventType } from '@/lib/stats/events';
+import { getSetting, setSetting } from '@/db/teams';
+import { readableTextColor } from '@/lib/colors';
+import { EVENT_STAT, eventLabel, formatClock, periodLabel, periodName, type GameEvent, type Side, type StatEventType } from '@/lib/stats/events';
+import { otherEnd, ourEndInPeriod, spotFromCourt, type End, type ShotSpot } from '@/lib/stats/fullCourt';
 import {
   adjustClock,
   afterPeriod,
@@ -39,18 +37,12 @@ import {
   type ClockState,
 } from '@/lib/stats/live';
 import { playerShortName } from '@/lib/text';
-import { readableTextColor } from '@/lib/colors';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
+/** Acciones que NO son tiros de campo (esos se apuntan tocando el campo) */
 type ActionDef = { type: StatEventType; made?: boolean; label: string; tone?: 'made' | 'miss' };
-
-/** Botonera completa; se muestran solo las estadísticas activas en el partido */
 const ACTIONS: ActionDef[] = [
-  { type: 'fg2', made: true, label: '2 ✓', tone: 'made' },
-  { type: 'fg3', made: true, label: '3 ✓', tone: 'made' },
   { type: 'ft', made: true, label: 'TL ✓', tone: 'made' },
-  { type: 'fg2', made: false, label: '2 ✗', tone: 'miss' },
-  { type: 'fg3', made: false, label: '3 ✗', tone: 'miss' },
   { type: 'ft', made: false, label: 'TL ✗', tone: 'miss' },
   { type: 'reb_of', label: 'Reb. of.' },
   { type: 'reb_def', label: 'Reb. def.' },
@@ -63,39 +55,54 @@ const ACTIONS: ActionDef[] = [
 ];
 
 type Actor = { side: 'us'; playerId: string } | { side: 'them' };
-type Pending = { action: ActionDef; side: Side; playerId: string | null; oppNumber: string | null };
+/** Quién ha tirado (tras tocar el campo) */
+type Shooter = { side: 'us'; playerId: string } | { side: 'them'; oppNumber: string | null };
+/** Después del tiro: asistencia (si entra) o rebote (si falla) */
 type Prompt = { kind: 'ast'; scorer: string | null } | { kind: 'reb'; shooterSide: Side } | null;
+/** Dorsal del rival pendiente: para un tiro del campo o para otra acción */
+type NumberRequest = { kind: 'shot' } | { kind: 'action'; action: ActionDef } | null;
+
+/** A partir de este lado corto, es una tablet: se pide horizontal */
+const TABLET_MIN_SIDE = 600;
+const sideKey = (matchId: string) => `live_side:${matchId}`;
 
 /**
- * Funcionalidad 2 — Partido en directo. Pensada para ir rapidísimo desde el banquillo:
- * 1) toca un jugador (o RIVAL)  2) toca la acción. Tras una canasta propone la asistencia y tras
- * un fallo, el rebote, a un toque. Todo se guarda al momento (jugada a jugada, con hora real),
- * así que si se cierra la app el partido sigue donde estaba.
+ * Funcionalidad 2 — Partido en directo (rediseño 2026-11-25, PROYECTO.md §4.1.3):
+ * - El CAMPO COMPLETO está siempre a la vista. Un tiro de campo: tocar el campo donde fue (la app
+ *   sabe si es de 2 o de 3 y de qué equipo, por la mitad) → elegir quién tiró → Anotado / Fallado →
+ *   asistencia (si entra) o rebote (si falla). Tocar otro punto mueve la marca.
+ * - Tiros libres y demás acciones: jugador (o RIVAL) → acción.
+ * - Tablet: en horizontal (campo a la izquierda, jugadores y acciones a la derecha). Móvil: en
+ *   vertical, con el campo también en vertical. Si el sistema no deja girar, se adapta a la forma.
+ * Todo se guarda al momento (jugada a jugada, con hora real).
  */
 export default function PartidoDirecto() {
   useKeepAwake(); // pantalla siempre encendida durante el partido
   const db = useSQLiteContext();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { team } = useCurrentTeam();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const [match, setMatch] = useState<Match | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [squad, setSquad] = useState<SquadPlayer[]>([]);
   const [clock, setClock] = useState<ClockState | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [startEnd, setStartEnd] = useState<End>('B');
+  const [spot, setSpot] = useState<ShotSpot | null>(null);
+  const [shooter, setShooter] = useState<Shooter | null>(null);
   const [actor, setActor] = useState<Actor | null>(null);
   const [prompt, setPrompt] = useState<Prompt>(null);
-  const [numberFor, setNumberFor] = useState<Pending | null>(null);
-  const [shotFor, setShotFor] = useState<Pending | null>(null);
+  const [numberFor, setNumberFor] = useState<NumberRequest>(null);
   const [subsOpen, setSubsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [clockMenuOpen, setClockMenuOpen] = useState(false);
+  const [courtBox, setCourtBox] = useState({ w: 0, h: 0 });
   const buzzerFired = useRef(false);
 
   const load = useCallback(async () => {
     if (!id) return;
-    const [m, evs, sq] = await Promise.all([getMatch(db, id), listEvents(db, id), getMatchSquad(db, id)]);
+    const [m, evs, sq, side] = await Promise.all([getMatch(db, id), listEvents(db, id), getMatchSquad(db, id), getSetting(db, sideKey(id))]);
     if (!m) {
       router.back();
       return;
@@ -108,6 +115,7 @@ export default function PartidoDirecto() {
     setEvents(evs);
     setSquad(sq);
     setClock(clockOf(m));
+    setStartEnd(side === 'A' ? 'A' : 'B');
   }, [db, id]);
 
   // Recargar al volver (p. ej. tras corregir jugadas en el repaso)
@@ -161,6 +169,7 @@ export default function PartidoDirecto() {
     );
   }
 
+  // --- Datos derivados ------------------------------------------------------------
   const has = (k: (typeof enabled)[number]) => enabled.includes(k);
   const subsOn = has('subs');
   const ctx = contextOf(match);
@@ -171,48 +180,83 @@ export default function PartidoDirecto() {
   const actions = ACTIONS.filter((a) => has(EVENT_STAT[a.type]));
   const oppMode = match.opponent_mode;
   const running = !!clock.startedAt;
+  const ourEnd = ourEndInPeriod(startEnd, clock.period, match.periods);
 
-  // --- Registrar ---------------------------------------------------------------
+  const tablet = Math.min(width, height) >= TABLET_MIN_SIDE;
+  // La disposición sigue a la forma real de la pantalla (iOS puede no dejar girar)
+  const landscape = width > height;
+
+  // --- Registrar ----------------------------------------------------------------
   const record = async (e: Omit<NewEvent, 'period' | 'clockMs'>) => {
     const ev = await addEvent(db, match.id, { ...e, period: clock.period, clockMs: currentRemaining(clock) });
     setEvents((prev) => [...prev, ev]);
     return ev;
   };
 
-  const commit = async (p: Pending, pos: { x: number; y: number } | null) => {
-    const { action, side, playerId, oppNumber } = p;
-    await record({ team: side, type: action.type, made: action.made ?? null, playerId, oppNumber, x: pos?.x, y: pos?.y });
+  const clearShot = () => {
+    setSpot(null);
+    setShooter(null);
+  };
+
+  // 1) Tocar el campo: nueva marca (si ya había una y aún no se ha apuntado, se mueve)
+  const onCourtTap = (l: number, a: number) => {
+    if (live.periodEnded) return;
+    const s = spotFromCourt(l, a, ourEnd);
+    setPrompt(null);
     setActor(null);
-    // Propuestas rápidas a un toque
-    if (isFieldGoal(action.type) && action.made && side === 'us' && has('ast')) setPrompt({ kind: 'ast', scorer: playerId });
-    else if (isFieldGoal(action.type) && action.made === false && (has('reb_of') || has('reb_def'))) setPrompt({ kind: 'reb', shooterSide: side });
-    else setPrompt(null);
+    setSpot(s);
+    // Rival: en "equipo" y "solo marcador" no hay que elegir quién; con dorsales, se elige en el panel
+    setShooter(s.side === 'them' && oppMode !== 'jugadores' ? { side: 'them', oppNumber: null } : null);
   };
 
-  const proceed = (p: Pending) => {
-    if (has('shot_map') && isFieldGoal(p.action.type)) setShotFor(p);
-    else commit(p, null);
+  // 3) Anotado / fallado
+  const shotResult = async (made: boolean) => {
+    if (!spot || !shooter) return;
+    const s = spot;
+    const sh = shooter;
+    clearShot();
+    await record({
+      team: sh.side,
+      type: s.points === 3 ? 'fg3' : 'fg2',
+      made,
+      playerId: sh.side === 'us' ? sh.playerId : null,
+      oppNumber: sh.side === 'them' ? sh.oppNumber : null,
+      x: s.x,
+      y: s.y,
+    });
+    if (made && sh.side === 'us' && has('ast')) setPrompt({ kind: 'ast', scorer: sh.playerId });
+    else if (!made && (has('reb_of') || has('reb_def'))) setPrompt({ kind: 'reb', shooterSide: sh.side });
   };
 
+  // Otras acciones: jugador (o RIVAL) → acción
   const onAction = (a: ActionDef) => {
     if (!actor) return;
     if (actor.side === 'them') {
-      const pending: Pending = { action: a, side: 'them', playerId: null, oppNumber: null };
-      if (oppMode === 'jugadores') setNumberFor(pending);
-      else proceed(pending);
-    } else {
-      proceed({ action: a, side: 'us', playerId: actor.playerId, oppNumber: null });
+      if (oppMode === 'jugadores') setNumberFor({ kind: 'action', action: a });
+      else {
+        record({ team: 'them', type: a.type, made: a.made ?? null });
+        setActor(null);
+      }
+      return;
     }
+    record({ team: 'us', type: a.type, made: a.made ?? null, playerId: actor.playerId });
+    setActor(null);
   };
 
-  const selectActor = (a: Actor) => {
+  // Tocar un jugador: si hay una marca de tiro nuestra, es el tirador; si no, elige para otra acción
+  const onPlayer = (pid: string) => {
+    if (spot) {
+      if (spot.side === 'us') setShooter({ side: 'us', playerId: pid });
+      return;
+    }
     setPrompt(null);
-    setActor((cur) => (cur && cur.side === a.side && (a.side === 'them' || (cur.side === 'us' && cur.playerId === a.playerId)) ? null : a));
+    setActor((cur) => (cur?.side === 'us' && cur.playerId === pid ? null : { side: 'us', playerId: pid }));
   };
 
-  const quickOppPoints = (type: 'fg2' | 'fg3' | 'ft') => {
+  const onRival = () => {
+    if (spot) return;
     setPrompt(null);
-    record({ team: 'them', type, made: true });
+    setActor((cur) => (cur?.side === 'them' ? null : { side: 'them' }));
   };
 
   const undo = async () => {
@@ -221,6 +265,13 @@ export default function PartidoDirecto() {
     await deleteEvent(db, match.id, last.id);
     setEvents((prev) => prev.filter((e) => e.id !== last.id));
     setPrompt(null);
+  };
+
+  const swapSides = async () => {
+    const next = otherEnd(startEnd);
+    setStartEnd(next);
+    clearShot();
+    await setSetting(db, sideKey(match.id), next);
   };
 
   // --- Reloj y periodos --------------------------------------------------------
@@ -245,6 +296,8 @@ export default function PartidoDirecto() {
   };
 
   const nextPeriod = async () => {
+    clearShot();
+    setPrompt(null);
     await startNextPeriod(db, { ...match, current_period: clock.period });
     await load();
   };
@@ -271,6 +324,7 @@ export default function PartidoDirecto() {
           { label: `⏱  Tiempo muerto ${match.opponent}`, onPress: () => timeout('them') },
         ]
       : []),
+    { label: '⇄  Cambiar de lado en el campo', onPress: swapSides },
     { label: '🕒  Ajustar reloj', onPress: () => setClockMenuOpen(true) },
     ...(live.periodEnded ? [] : [{ label: `⏹  Terminar ${periodName(clock.period, match.periods).toLowerCase()} ahora`, onPress: endPeriodNow }]),
     { label: '📋  Jugada a jugada', onPress: () => router.push({ pathname: '/partido/jugadas/[id]', params: { id: match.id } }) },
@@ -286,8 +340,6 @@ export default function PartidoDirecto() {
     { label: '− 1 minuto', onPress: () => updateClock(adjustClock(clock, -60_000, ctx)) },
   ];
 
-  // --- Pieza: botón de jugador ---------------------------------------------------
-  const playerButtonWidth = width >= 700 ? '18.5%' : courtIds.length > 5 ? '31.5%' : '18.5%';
   const lastEvent = [...events].reverse().find((e) => e.type !== 'period_start' && e.type !== 'period_end');
   const describe = (e: GameEvent) => {
     const who = e.team === 'us' ? (e.player_id ? names[e.player_id] ?? '' : team.name) : `${match.opponent}${e.opp_number ? ` #${e.opp_number}` : ''}`;
@@ -295,164 +347,202 @@ export default function PartidoDirecto() {
   };
   const after = afterPeriod(clock.period, match.periods, live.score);
   const teamColor = team.color;
+  const shotName = spot ? `Tiro de ${spot.points}` : '';
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <Stack.Screen options={{ headerShown: false }} />
+  // --- Piezas -------------------------------------------------------------------
+  const playerButton = (pid: string) => {
+    const selected = (actor?.side === 'us' && actor.playerId === pid) || (shooter?.side === 'us' && shooter.playerId === pid);
+    const fouls = live.playerFouls[pid] ?? 0;
+    // Con una marca del rival, nuestros jugadores no tiran
+    const dimmed = spot?.side === 'them';
+    const fg = selected ? readableTextColor(teamColor) : undefined;
+    return (
+      <Pressable
+        key={pid}
+        onPress={() => onPlayer(pid)}
+        disabled={dimmed}
+        accessibilityRole="button"
+        accessibilityLabel={`Jugador ${numberOf(pid)} ${names[pid] ?? ''}`}
+        style={({ pressed }) => [
+          styles.player,
+          landscape ? styles.playerGrid : styles.playerColumn,
+          selected && { backgroundColor: teamColor, borderColor: teamColor },
+          spot?.side === 'us' && !shooter && styles.playerCall,
+          (fouls >= FOUL_OUT || dimmed) && styles.playerOut,
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <Text style={[styles.playerNumber, fg && { color: fg }]}>{numberOf(pid)}</Text>
+        <Text style={[styles.playerName, fg && { color: fg }]} numberOfLines={1}>
+          {names[pid] ?? ''}
+        </Text>
+        <Text style={[styles.playerMeta, fg && { color: fg }]}>
+          {live.playerPoints[pid] ?? 0}p{has('foul') ? ` · ${fouls >= FOUL_OUT ? 'ELIM' : `${fouls}F`}` : ''}
+        </Text>
+      </Pressable>
+    );
+  };
 
-      {/* --- Marcador --- */}
-      <View style={styles.scoreboard}>
-        <Pressable onPress={() => setMenuOpen(true)} hitSlop={10} accessibilityLabel="Menú del partido" style={styles.menuButton}>
-          <Ionicons name="menu" size={26} color={COLORS.text} />
-        </Pressable>
-        <View style={styles.side}>
-          <Text style={styles.teamName} numberOfLines={1}>
-            {team.name}
-          </Text>
-          <Text style={styles.score}>{live.score.us}</Text>
-          <Text style={[styles.fouls, inBonus(live.teamFouls.us) && styles.bonus]}>
-            F {live.teamFouls.us}
-            {has('timeouts') ? ` · TM ${live.timeouts.us}` : ''}
-          </Text>
+  const rivalButton =
+    oppMode === 'marcador' ? (
+      <Pressable
+        onPress={() => record({ team: 'them', type: 'ft', made: true })}
+        disabled={!!spot}
+        accessibilityRole="button"
+        accessibilityLabel="Tiro libre del rival"
+        style={[styles.rival, !!spot && styles.playerOut]}
+      >
+        <Text style={styles.rivalText}>{match.opponent} +1 TL</Text>
+      </Pressable>
+    ) : (
+      <Pressable
+        onPress={onRival}
+        disabled={!!spot}
+        accessibilityRole="button"
+        accessibilityLabel="Rival"
+        style={[styles.rival, actor?.side === 'them' && styles.rivalActive, !!spot && styles.playerOut]}
+      >
+        <Text style={[styles.rivalText, actor?.side === 'them' && { color: '#FFFFFF' }]} numberOfLines={1}>
+          RIVAL
+        </Text>
+      </Pressable>
+    );
+
+  // Panel de abajo / de la derecha: lo que toca hacer ahora
+  const panel = (() => {
+    if (live.periodEnded) {
+      return (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Fin del {periodName(clock.period, match.periods).toLowerCase()}</Text>
+          {after === 'next_period' && <BigButton label={`Empezar ${periodName(clock.period + 1, match.periods).toLowerCase()}`} onPress={nextPeriod} />}
+          {after === 'overtime' && (
+            <>
+              <BigButton label="Jugar prórroga" onPress={nextPeriod} />
+              <SmallLink label="Terminar con empate" onPress={confirmFinish} />
+            </>
+          )}
+          {after === 'finish' && <BigButton label="🏁 Finalizar partido" onPress={confirmFinish} />}
+          <SmallLink label="Seguir en este periodo (deshacer el final)" onPress={reopenPeriod} />
         </View>
-        <Pressable onPress={toggleClock} onLongPress={() => setClockMenuOpen(true)} style={styles.clockBox} accessibilityLabel={running ? 'Parar reloj' : 'Arrancar reloj'}>
-          <Text style={styles.period}>{periodLabel(clock.period, match.periods)}</Text>
-          <Text style={[styles.clock, running && { color: COLORS.primary }]}>{formatClock(remaining)}</Text>
-          <Ionicons name={running ? 'pause' : 'play'} size={22} color={live.periodEnded ? COLORS.border : COLORS.text} />
-        </Pressable>
-        <View style={styles.side}>
-          <Text style={styles.teamName} numberOfLines={1}>
-            {match.opponent}
-          </Text>
-          <Text style={styles.score}>{live.score.them}</Text>
-          <Text style={[styles.fouls, inBonus(live.teamFouls.them) && styles.bonus]}>
-            F {live.teamFouls.them}
-            {has('timeouts') ? ` · TM ${live.timeouts.them}` : ''}
-          </Text>
-        </View>
-      </View>
+      );
+    }
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        {/* --- Fin de periodo --- */}
-        {live.periodEnded && (
-          <View style={styles.periodPanel}>
-            <Text style={styles.periodTitle}>Fin del {periodName(clock.period, match.periods).toLowerCase()}</Text>
-            {after === 'next_period' && <BigButton label={`Empezar ${periodName(clock.period + 1, match.periods).toLowerCase()}`} onPress={nextPeriod} />}
-            {after === 'overtime' && (
-              <>
-                <BigButton label="Jugar prórroga" onPress={nextPeriod} />
-                <SmallLink label="Terminar con empate" onPress={confirmFinish} />
-              </>
-            )}
-            {after === 'finish' && <BigButton label="🏁 Finalizar partido" onPress={confirmFinish} />}
-            <SmallLink label="Seguir en este periodo (deshacer el final)" onPress={reopenPeriod} />
-          </View>
-        )}
-
-        {/* --- Propuesta rápida (asistencia / rebote) --- */}
-        {prompt && (
-          <View style={styles.prompt}>
-            <Text style={styles.promptTitle}>{prompt.kind === 'ast' ? '¿Asistencia de…?' : '¿Rebote?'}</Text>
-            <View style={styles.promptRow}>
-              {prompt.kind === 'ast' &&
-                courtIds
-                  .filter((pid) => pid !== prompt.scorer)
-                  .map((pid) => (
-                    <Chip
-                      key={pid}
-                      label={numberOf(pid)}
-                      a11y={`Asistencia de ${numberOf(pid)}`}
-                      onPress={() => {
-                        setPrompt(null);
-                        record({ team: 'us', type: 'ast', playerId: pid });
-                      }}
-                    />
-                  ))}
-              {prompt.kind === 'reb' && (
-                <>
-                  {has(prompt.shooterSide === 'us' ? 'reb_of' : 'reb_def') &&
-                    courtIds.map((pid) => (
-                      <Chip
-                        key={pid}
-                        label={numberOf(pid)}
-                        a11y={`Rebote de ${numberOf(pid)}`}
-                        onPress={() => {
-                          setPrompt(null);
-                          record({ team: 'us', type: prompt.shooterSide === 'us' ? 'reb_of' : 'reb_def', playerId: pid });
-                        }}
-                      />
-                    ))}
-                  {oppMode !== 'marcador' && has(prompt.shooterSide === 'us' ? 'reb_def' : 'reb_of') && (
-                    <Chip
-                      label="Rival"
-                      a11y="Rebote del rival"
-                      wide
-                      onPress={() => {
-                        setPrompt(null);
-                        record({ team: 'them', type: prompt.shooterSide === 'us' ? 'reb_def' : 'reb_of' });
-                      }}
-                    />
-                  )}
-                </>
-              )}
-              <Chip label="✕" a11y="Cerrar sugerencia" onPress={() => setPrompt(null)} />
+    if (spot) {
+      const quitar = <SecondaryButton icon="close" label="Quitar punto" onPress={clearShot} />;
+      // 2) ¿Quién tiró?
+      if (!shooter) {
+        if (spot.side === 'them') {
+          return (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{shotName} del rival: ¿qué dorsal?</Text>
+              <View style={styles.chipRow}>
+                {live.opponentNumbers.map((n) => (
+                  <Chip key={n} label={n} a11y={`Dorsal ${n}`} onPress={() => setShooter({ side: 'them', oppNumber: n })} />
+                ))}
+                <Chip label="Otro…" wide onPress={() => setNumberFor({ kind: 'shot' })} />
+                <Chip label="Sin dorsal" wide onPress={() => setShooter({ side: 'them', oppNumber: null })} />
+              </View>
+              {quitar}
             </View>
+          );
+        }
+        return (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{shotName}: ¿quién lo tiró?</Text>
+            <Text style={styles.cardHint}>Toca el jugador. Si el punto no está bien, toca otro sitio del campo.</Text>
+            {quitar}
           </View>
-        )}
-
-        {/* --- Jugadores --- */}
-        <View style={styles.players}>
-          {courtIds.map((pid) => {
-            const selected = actor?.side === 'us' && actor.playerId === pid;
-            const fouls = live.playerFouls[pid] ?? 0;
-            return (
-              <Pressable
-                key={pid}
-                onPress={() => selectActor({ side: 'us', playerId: pid })}
-                accessibilityRole="button"
-                accessibilityLabel={`Jugador ${numberOf(pid)} ${names[pid] ?? ''}`}
-                style={[
-                  styles.player,
-                  { width: playerButtonWidth },
-                  selected && { backgroundColor: teamColor, borderColor: teamColor },
-                  fouls >= FOUL_OUT && styles.playerOut,
-                ]}
-              >
-                <Text style={[styles.playerNumber, selected && { color: readableTextColor(teamColor) }]}>{numberOf(pid)}</Text>
-                <Text style={[styles.playerName, selected && { color: readableTextColor(teamColor) }]} numberOfLines={1}>
-                  {names[pid] ?? ''}
-                </Text>
-                <Text style={[styles.playerMeta, selected && { color: readableTextColor(teamColor) }]}>
-                  {live.playerPoints[pid] ?? 0}p{has('foul') ? ` · ${fouls >= FOUL_OUT ? 'ELIM' : `${fouls}F`}` : ''}
-                </Text>
-              </Pressable>
-            );
-          })}
+        );
+      }
+      // 3) ¿Anotado o fallado?
+      const who =
+        shooter.side === 'us'
+          ? `${numberOf(shooter.playerId)} · ${names[shooter.playerId] ?? ''}`
+          : `${match.opponent}${shooter.oppNumber ? ` #${shooter.oppNumber}` : ''}`;
+      return (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>
+            {shotName} · {who}
+          </Text>
+          <View style={styles.resultRow}>
+            <ResultButton label="Anotado" tone="made" onPress={() => shotResult(true)} />
+            {/* Con "solo marcador" el rival solo suma puntos */}
+            {!(shooter.side === 'them' && oppMode === 'marcador') && <ResultButton label="Fallado" tone="miss" onPress={() => shotResult(false)} />}
+          </View>
+          {quitar}
         </View>
+      );
+    }
 
-        {/* --- Rival --- */}
-        {oppMode === 'marcador' ? (
-          <View style={styles.oppRow}>
-            <Text style={styles.oppLabel}>{match.opponent}</Text>
-            <Chip label="+1" wide onPress={() => quickOppPoints('ft')} />
-            <Chip label="+2" wide onPress={() => quickOppPoints('fg2')} />
-            <Chip label="+3" wide onPress={() => quickOppPoints('fg3')} />
+    // 4) Después del tiro: asistencia o rebote (se cierra solo al elegir)
+    if (prompt?.kind === 'ast') {
+      return (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>¿Asistencia?</Text>
+          <View style={styles.chipRow}>
+            {courtIds
+              .filter((pid) => pid !== prompt.scorer)
+              .map((pid) => (
+                <Chip
+                  key={pid}
+                  label={numberOf(pid)}
+                  a11y={`Asistencia de ${numberOf(pid)}`}
+                  onPress={() => {
+                    setPrompt(null);
+                    record({ team: 'us', type: 'ast', playerId: pid });
+                  }}
+                />
+              ))}
+            <Chip label="Sin asistencia" wide onPress={() => setPrompt(null)} />
           </View>
-        ) : (
-          <Pressable
-            onPress={() => selectActor({ side: 'them' })}
-            accessibilityRole="button"
-            style={[styles.oppButton, actor?.side === 'them' && styles.oppButtonActive]}
-          >
-            <Text style={[styles.oppButtonText, actor?.side === 'them' && { color: COLORS.primaryText }]}>
-              RIVAL{oppMode === 'jugadores' ? ' (con dorsal)' : ''}
-            </Text>
-          </Pressable>
-        )}
+        </View>
+      );
+    }
+    if (prompt?.kind === 'reb') {
+      const ours = prompt.shooterSide === 'us' ? 'reb_of' : 'reb_def';
+      const theirs = prompt.shooterSide === 'us' ? 'reb_def' : 'reb_of';
+      return (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>¿Rebote?</Text>
+          <View style={styles.chipRow}>
+            {has(ours) &&
+              courtIds.map((pid) => (
+                <Chip
+                  key={pid}
+                  label={numberOf(pid)}
+                  a11y={`Rebote de ${numberOf(pid)}`}
+                  onPress={() => {
+                    setPrompt(null);
+                    record({ team: 'us', type: ours, playerId: pid });
+                  }}
+                />
+              ))}
+            {oppMode !== 'marcador' && has(theirs) && (
+              <Chip
+                label="Rival"
+                a11y="Rebote del rival"
+                wide
+                onPress={() => {
+                  setPrompt(null);
+                  record({ team: 'them', type: theirs });
+                }}
+              />
+            )}
+            <Chip label="Fuera" a11y="Balón fuera, sin rebote" wide onPress={() => setPrompt(null)} />
+          </View>
+        </View>
+      );
+    }
 
-        {/* --- Acciones --- */}
-        <Text style={styles.hint}>
-          {actor ? (actor.side === 'us' ? `${numberOf(actor.playerId)} · ${names[actor.playerId] ?? ''}: elige la acción` : `${match.opponent}: elige la acción`) : 'Toca un jugador (o RIVAL) y después la acción'}
+    // Normal: acciones del jugador elegido (o indicación)
+    return (
+      <View style={styles.card}>
+        <Text style={styles.cardHint}>
+          {actor
+            ? actor.side === 'us'
+              ? `${numberOf(actor.playerId)} · ${names[actor.playerId] ?? ''}: elige la acción`
+              : `${match.opponent}: elige la acción`
+            : 'Tiro: toca el campo donde fue. Otras acciones: toca un jugador.'}
         </Text>
         <View style={styles.actions}>
           {actions.map((a) => (
@@ -464,6 +554,7 @@ export default function PartidoDirecto() {
               accessibilityLabel={eventLabel({ type: a.type, made: a.made == null ? null : a.made ? 1 : 0 })}
               style={({ pressed }) => [
                 styles.action,
+                landscape ? styles.actionLandscape : styles.actionPortrait,
                 a.tone === 'made' && styles.actionMade,
                 a.tone === 'miss' && styles.actionMiss,
                 !actor && styles.actionDisabled,
@@ -474,41 +565,122 @@ export default function PartidoDirecto() {
             </Pressable>
           ))}
         </View>
-      </ScrollView>
-
-      {/* --- Barra inferior --- */}
-      <View style={styles.bottomBar}>
-        {subsOn && <BarButton icon="swap-horizontal" label="Cambios" onPress={() => setSubsOpen(true)} />}
-        <Pressable onPress={undo} disabled={!lastEvent} style={styles.lastEvent} accessibilityRole="button" accessibilityLabel="Deshacer la última jugada">
-          <Ionicons name="arrow-undo" size={20} color={lastEvent ? COLORS.primary : COLORS.border} />
-          <Text style={styles.lastEventText} numberOfLines={2}>
-            {lastEvent ? `Deshacer: ${describe(lastEvent)}` : 'Sin jugadas todavía'}
-          </Text>
-        </Pressable>
-        <BarButton icon="list" label="Jugadas" onPress={() => router.push({ pathname: '/partido/jugadas/[id]', params: { id: match.id } })} />
       </View>
+    );
+  })();
+
+  const court = (
+    <View testID="court-area" style={styles.courtArea} onLayout={(e: LayoutChangeEvent) => setCourtBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {courtBox.w > 0 && (
+        <FullCourt
+          maxWidth={courtBox.w}
+          maxHeight={courtBox.h}
+          orientation={landscape ? 'horizontal' : 'vertical'}
+          ourEnd={ourEnd}
+          ourName={team.name}
+          ourColor={teamColor}
+          rivalName={match.opponent}
+          spot={spot}
+          onTap={onCourtTap}
+          onSwap={swapSides}
+        />
+      )}
+    </View>
+  );
+
+  const scoreboard = (
+    <View style={[styles.scoreboard, landscape && styles.scoreboardCompact]}>
+      <Pressable onPress={() => setMenuOpen(true)} hitSlop={10} accessibilityLabel="Menú del partido" style={styles.menuButton}>
+        <Ionicons name="menu" size={26} color={COLORS.text} />
+      </Pressable>
+      <View style={styles.side}>
+        <Text style={styles.teamName} numberOfLines={1}>
+          {team.name}
+        </Text>
+        <Text style={[styles.score, landscape && styles.scoreCompact]}>{live.score.us}</Text>
+        <Text style={[styles.fouls, inBonus(live.teamFouls.us) && styles.bonus]}>
+          F {live.teamFouls.us}
+          {has('timeouts') ? ` · TM ${live.timeouts.us}` : ''}
+        </Text>
+      </View>
+      <Pressable onPress={toggleClock} onLongPress={() => setClockMenuOpen(true)} style={styles.clockBox} accessibilityLabel={running ? 'Parar reloj' : 'Arrancar reloj'}>
+        <Text style={styles.period}>{periodLabel(clock.period, match.periods)}</Text>
+        <Text style={[styles.clock, running && { color: COLORS.primary }]}>{formatClock(remaining)}</Text>
+        <Ionicons name={running ? 'pause' : 'play'} size={20} color={live.periodEnded ? COLORS.border : COLORS.text} />
+      </Pressable>
+      <View style={styles.side}>
+        <Text style={styles.teamName} numberOfLines={1}>
+          {match.opponent}
+        </Text>
+        <Text style={[styles.score, landscape && styles.scoreCompact]}>{live.score.them}</Text>
+        <Text style={[styles.fouls, inBonus(live.teamFouls.them) && styles.bonus]}>
+          F {live.teamFouls.them}
+          {has('timeouts') ? ` · TM ${live.timeouts.them}` : ''}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const bottomBar = (
+    <View style={styles.bottomBar}>
+      {subsOn && <BarButton icon="swap-horizontal" label="Cambios" onPress={() => setSubsOpen(true)} />}
+      <Pressable onPress={undo} disabled={!lastEvent} style={styles.lastEvent} accessibilityRole="button" accessibilityLabel="Deshacer la última jugada">
+        <Ionicons name="arrow-undo" size={20} color={lastEvent ? COLORS.primary : COLORS.border} />
+        <Text style={styles.lastEventText} numberOfLines={2}>
+          {lastEvent ? `Deshacer: ${describe(lastEvent)}` : 'Sin jugadas todavía'}
+        </Text>
+      </Pressable>
+      <BarButton icon="list" label="Jugadas" onPress={() => router.push({ pathname: '/partido/jugadas/[id]', params: { id: match.id } })} />
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+      {/* Tablet: se pide horizontal. Móvil: vertical (el campo también va en vertical) */}
+      <Stack.Screen options={{ headerShown: false, orientation: tablet ? 'landscape' : 'portrait' }} />
+      {scoreboard}
+
+      {landscape ? (
+        <View style={styles.landscapeBody}>
+          {court}
+          <View style={[styles.sidePanel, { width: Math.min(460, Math.max(320, width * 0.36)) }]}>
+            <ScrollView contentContainerStyle={styles.sidePanelContent} keyboardShouldPersistTaps="handled">
+              <View style={styles.playersGrid}>{courtIds.map(playerButton)}</View>
+              {rivalButton}
+              {panel}
+            </ScrollView>
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.portraitBody}>
+            {court}
+            <ScrollView style={styles.playersColumn} contentContainerStyle={styles.playersColumnContent}>
+              {courtIds.map(playerButton)}
+              {rivalButton}
+            </ScrollView>
+          </View>
+          <View style={styles.portraitPanel}>{panel}</View>
+        </>
+      )}
+
+      {bottomBar}
 
       {/* --- Ventanas --- */}
       <OpponentNumberPicker
         visible={!!numberFor}
-        title={`Dorsal del rival · ${numberFor ? eventLabel({ type: numberFor.action.type, made: numberFor.action.made ? 1 : 0 }) : ''}`}
+        title={numberFor?.kind === 'action' ? `Dorsal del rival · ${eventLabel({ type: numberFor.action.type, made: numberFor.action.made ? 1 : 0 })}` : `Dorsal del rival · ${shotName}`}
         usedNumbers={live.opponentNumbers}
         onClose={() => setNumberFor(null)}
         onPick={(n) => {
-          const p = numberFor;
+          const req = numberFor;
           setNumberFor(null);
-          if (p) proceed({ ...p, oppNumber: n });
-        }}
-      />
-      <ShotMapModal
-        visible={!!shotFor}
-        title={shotFor ? eventLabel({ type: shotFor.action.type, made: shotFor.action.made ? 1 : 0 }) : ''}
-        type={shotFor && isFieldGoal(shotFor.action.type) ? shotFor.action.type : null}
-        onClose={() => setShotFor(null)}
-        onPick={(pos) => {
-          const p = shotFor;
-          setShotFor(null);
-          if (p) commit(p, pos);
+          if (!req) return;
+          if (req.kind === 'shot') setShooter({ side: 'them', oppNumber: n });
+          else {
+            record({ team: 'them', type: req.action.type, made: req.action.made ?? null, oppNumber: n });
+            setActor(null);
+          }
         }}
       />
       <SubstitutionModal
@@ -532,6 +704,28 @@ function BigButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.bigButton, pressed && { opacity: 0.8 }]} accessibilityRole="button">
       <Text style={styles.bigButtonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ResultButton({ label, tone, onPress }: { label: string; tone: 'made' | 'miss'; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.result, { backgroundColor: tone === 'made' ? COLORS.success : COLORS.danger }, pressed && { opacity: 0.8 }]}
+    >
+      <Ionicons name={tone === 'made' ? 'checkmark' : 'close'} size={24} color="#FFFFFF" />
+      <Text style={styles.resultText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function SecondaryButton({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.7 }]}>
+      <Ionicons name={icon} size={18} color={COLORS.text} />
+      <Text style={styles.secondaryText}>{label}</Text>
     </Pressable>
   );
 }
@@ -581,10 +775,13 @@ const styles = createStyles({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     gap: SPACING.xs,
+  },
+  scoreboardCompact: {
+    paddingVertical: 2,
   },
   menuButton: {
     width: 36,
@@ -601,8 +798,12 @@ const styles = createStyles({
   },
   score: {
     color: COLORS.text,
-    fontSize: 38,
+    fontSize: 36,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
+  scoreCompact: {
+    fontSize: 32,
   },
   fouls: {
     color: COLORS.textMuted,
@@ -615,7 +816,7 @@ const styles = createStyles({
   clockBox: {
     alignItems: 'center',
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
+    paddingVertical: 2,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,
     minWidth: 104,
@@ -631,50 +832,50 @@ const styles = createStyles({
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  body: {
-    padding: SPACING.md,
-    gap: SPACING.md,
-  },
-  periodPanel: {
-    padding: SPACING.md,
-    borderRadius: RADIUS.lg,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
+  // --- Disposición ---
+  landscapeBody: {
+    flex: 1,
+    flexDirection: 'row',
     gap: SPACING.sm,
-    alignItems: 'stretch',
-  },
-  periodTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  prompt: {
     padding: SPACING.sm,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
+  },
+  portraitBody: {
+    flex: 1,
+    flexDirection: 'row',
     gap: SPACING.xs,
+    paddingHorizontal: SPACING.xs,
+    paddingTop: SPACING.xs,
   },
-  promptTitle: {
-    color: COLORS.primary,
-    fontSize: 14,
-    fontWeight: '800',
+  courtArea: {
+    flex: 1,
+    justifyContent: 'center',
   },
-  promptRow: {
+  sidePanel: {
+    alignSelf: 'stretch',
+  },
+  sidePanelContent: {
+    gap: SPACING.sm,
+    paddingBottom: SPACING.sm,
+  },
+  playersGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.xs,
   },
-  players: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.xs,
-    justifyContent: 'flex-start',
+  playersColumn: {
+    width: 104,
+    flexGrow: 0,
   },
+  playersColumnContent: {
+    gap: SPACING.xs,
+    paddingBottom: SPACING.xs,
+  },
+  portraitPanel: {
+    paddingHorizontal: SPACING.sm,
+    paddingTop: SPACING.xs,
+  },
+  // --- Jugadores ---
   player: {
-    minHeight: 76,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,
     borderWidth: 2,
@@ -683,12 +884,22 @@ const styles = createStyles({
     justifyContent: 'center',
     padding: 2,
   },
+  playerGrid: {
+    width: '31.8%',
+    minHeight: 66,
+  },
+  playerColumn: {
+    minHeight: 58,
+  },
+  playerCall: {
+    borderColor: COLORS.primary,
+  },
   playerOut: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   playerNumber: {
     color: COLORS.text,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
   },
   playerName: {
@@ -700,38 +911,101 @@ const styles = createStyles({
     color: COLORS.textMuted,
     fontSize: 11,
   },
-  oppRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  oppLabel: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  oppButton: {
-    minHeight: 48,
+  rival: {
+    minHeight: 46,
     borderRadius: RADIUS.md,
     borderWidth: 2,
     borderColor: COLORS.danger,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: SPACING.xs,
   },
-  oppButtonActive: {
+  rivalActive: {
     backgroundColor: COLORS.danger,
   },
-  oppButtonText: {
+  rivalText: {
     color: COLORS.danger,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
-    letterSpacing: 1,
   },
-  hint: {
+  // --- Panel ---
+  card: {
+    padding: SPACING.sm,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: SPACING.sm,
+  },
+  cardTitle: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  cardHint: {
     color: COLORS.textMuted,
     fontSize: 13,
     textAlign: 'center',
+  },
+  resultRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  result: {
+    flex: 1,
+    minHeight: 58,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    gap: SPACING.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resultText: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  secondary: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.fill,
+    paddingHorizontal: SPACING.md,
+    alignSelf: 'center',
+  },
+  secondaryText: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+    justifyContent: 'center',
+  },
+  chip: {
+    minWidth: 52,
+    minHeight: 48,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.background,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipWide: {
+    minWidth: 72,
+  },
+  chipText: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
   },
   actions: {
     flexDirection: 'row',
@@ -739,14 +1013,19 @@ const styles = createStyles({
     gap: SPACING.xs,
   },
   action: {
-    width: '32.3%',
-    minHeight: 60,
+    minHeight: 48,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
     borderWidth: 1.5,
     borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  actionLandscape: {
+    width: '31.8%',
+  },
+  actionPortrait: {
+    width: '18.9%',
   },
   actionMade: {
     borderColor: COLORS.success,
@@ -759,21 +1038,24 @@ const styles = createStyles({
   },
   actionText: {
     color: COLORS.text,
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '800',
   },
+  // --- Barra inferior ---
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
   barButton: {
     alignItems: 'center',
     minWidth: 64,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   barLabel: {
     color: COLORS.text,
@@ -810,29 +1092,12 @@ const styles = createStyles({
   smallLink: {
     alignItems: 'center',
     paddingVertical: SPACING.xs,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   smallLinkText: {
     color: COLORS.textMuted,
     fontSize: 14,
     textDecorationLine: 'underline',
-  },
-  chip: {
-    minWidth: 48,
-    minHeight: 44,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.background,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipWide: {
-    minWidth: 64,
-  },
-  chipText: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: '800',
   },
 });

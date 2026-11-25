@@ -137,17 +137,36 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 
 ### 4.1.3 Estadísticas, directo y análisis (decidido por Claude el 2026-11-25, por delegación del usuario; a validar probándolo)
 
-- **Estadísticas registrables** (`src/lib/stats/catalog.ts`): tiros (siempre activos: son el marcador), cambios, rebote ofensivo, rebote defensivo, asistencias, pérdidas, recuperaciones, tapones, faltas cometidas, faltas recibidas, mapa de tiro y tiempos muertos.
-  - **Básico** = tiros, cambios, rebotes, asistencias, faltas y tiempos muertos.
+- **Estadísticas registrables** (`src/lib/stats/catalog.ts`): tiros y mapa de tiro (**siempre activos**: los tiros son el marcador y se apuntan tocando el campo; desde 2026-11-25), cambios, rebote ofensivo, rebote defensivo, asistencias, pérdidas, recuperaciones, tapones, faltas cometidas, faltas recibidas y tiempos muertos.
+  - **Básico** = tiros, mapa de tiro, cambios, rebotes, asistencias, faltas y tiempos muertos.
   - **Completo** = todo.
   - **A la carta** = elegir; recuerda la última selección.
   - Se avisa de lo que se pierde (p. ej. "Posesiones (falta: Pérdidas)").
-- **Directo** (`partido/directo/[id]`): primero se toca el jugador (o RIVAL) y después la acción.
-  - Tras una canasta propia, la app propone la **asistencia** a un toque; tras un fallo, el **rebote** (propio o del rival).
+- **Directo** (`partido/directo/[id]`), **rediseñado el 2026-11-25 a petición del usuario**:
+  - **Campo completo siempre a la vista** (`components/live/FullCourt.tsx` + `lib/stats/fullCourt.ts`):
+    - suelo de parqué y líneas FIBA blancas con una sombra suave para el contraste;
+    - la zona de cada canasta va pintada: la nuestra con el color del equipo y la del rival en gris;
+    - encima del campo, el nombre de cada equipo con una flecha hacia la canasta que ataca;
+    - el ancho se dibuja un **10 % más ancho** para acertar en el triple de esquina (el 2/3 se calcula con las medidas reales).
+  - **Tiro de campo:**
+    1. **tocar el campo** donde fue. La app sabe de **qué equipo** es (por la mitad) y si vale **2 o 3**, y pone la etiqueta junto al punto. Tocar otro sitio **mueve** el punto. "✕ Quitar punto" (botón de 44 pt en el panel, no en el campo) lo quita;
+    2. **quién lo tiró**: un jugador nuestro o, con el rival jugador a jugador, su dorsal (los usados, a un toque; "Otro…"; "Sin dorsal");
+    3. **Anotado / Fallado**;
+    4. si entra, **asistencia** (o "Sin asistencia"); si falla, **rebote**: nuestro jugador, "Rival" o "Fuera". **Al elegir, el panel se cierra solo** (por si hay contraataque).
+  - **Tiros libres y demás acciones:** jugador (o RIVAL) → acción (TL ✓/✗, rebotes, asistencia, pérdida, robo, tapón, faltas).
+  - **Lados:**
+    - atacamos la canasta B (derecha / arriba) al empezar, salvo que se toque **⇄** (encima del campo, o en el menú "Cambiar de lado");
+    - **en el descanso se cambia de canasta solo**, como en la pista (las prórrogas siguen como la 2ª parte);
+    - el lado elegido se guarda por partido (ajuste `live_side:<id>`).
+  - Los tiros se **guardan como siempre** (media cancha respecto a la canasta atacada): sirven los mapas de tiro, las zonas y los tiros ya guardados.
+  - **Disposición:**
+    - **tablet en horizontal**: marcador arriba, campo a la izquierda y, a la derecha, jugadores, RIVAL y panel;
+    - **móvil en vertical**, con el **campo también en vertical** (nuestra canasta arriba) y la columna de jugadores a su derecha. Es casi la misma escala que tumbando el móvil y no hay que girarlo.
+    - La pantalla se adapta a la forma real: en iOS 27 el sistema puede no respetar el giro, y entonces la pantalla se ajusta sola. Se pide con `orientation` en `Stack.Screen`, sin librerías nuevas.
   - Rival:
     - "jugador a jugador" pide el dorsal (los ya usados salen a un toque);
     - "solo equipo" registra todo del rival sin dorsal;
-    - "solo marcador" muestra botones +1/+2/+3.
+    - "solo marcador": en su mitad solo hay "Anotado", más un botón "+1 TL".
   - Reloj:
     - arranca y para tocándolo; con pulsación larga o desde el menú se ajusta;
     - al llegar a 0 se para solo y cierra el periodo;
@@ -439,14 +458,14 @@ basket-stats/
 │  │  ├─ teams.ts          ← equipos, temporadas (listar/crear copiando plantilla/borrar), ajustes, borrar todo
 │  │  ├─ players.ts        ← jugadores y plantillas por temporada, posiciones, mano
 │  │  └─ matches.ts        ← partidos, convocatoria, tipos, modos de rival, plantillas de stats
-│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, compare, resultCard (PURAS)
+│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, fullCourt, compare, resultCard (PURAS)
 │  ├─ lib/pdf/             ← html.ts (plantillas, puras) + share.ts (PDF y Compartir)
 │  ├─ lib/training/        ← drills (biblioteca) + planner (puro)
 │  ├─ lib/video.ts         ← enlaces y sincronización de vídeo (puro)
 │  ├─ lib/backup/          ← format.ts (archivo de copia, recordatorio; PURO) + files.ts (crear, compartir, elegir, restaurar)
 │  ├─ lib/lock/            ← logic.ts (PURO), pause.ts (cámara/Compartir no bloquean), store.ts (PIN en el llavero, biometría)
 │  ├─ lib/imagePaths.ts, imageUri.ts ← rutas de las fotos válidas aunque cambie la carpeta de la app
-│  ├─ components/live/     ← ventanas del directo (dorsal rival, mapa de tiro, cambios, menú)
+│  ├─ components/live/     ← FullCourt (campo completo del directo) y ventanas (dorsal rival, cambios, menú)
 │  ├─ components/stats/    ← tablas, análisis, quintetos, mapa de tiro, gráficas
 │  ├─ db/events.ts, stats.ts, trainings.ts ← jugadas y reloj, cargar partidos calculados, entrenamientos
 │  ├─ db/backup.ts         ← exportar / importar todas las tablas (copia de seguridad)
