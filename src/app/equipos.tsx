@@ -20,17 +20,15 @@ import PrimaryButton from '@/components/PrimaryButton';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { categoryLabel, listTeams, type TeamListItem } from '@/db/teams';
-import { COLORS, createStyles, DESIGN, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** A partir de este ancho (tablets) las tarjetas se muestran en 2 columnas */
 const TWO_COLUMNS_MIN_WIDTH = 700;
 
 /**
- * Transición desde la carga (según el diseño elegido, src/design/options.ts):
- * - "lateral": pasar una foto. La carga sale por la izquierda mientras esta pantalla entra por la
- *   derecha, a la vez. Rápida al principio y suave al final.
- * - "fundido": la carga se desvanece mientras aparece esta pantalla (la animación original).
- * Si el móvil tiene "Reducir movimiento", siempre fundido (lo pide Apple: HIG → Accessibility).
+ * Transición desde la carga: "pasar una foto". La carga sale por la izquierda mientras esta pantalla
+ * entra por la derecha, a la vez. Rápida al principio y suave al final.
+ * Si el móvil tiene "Reducir movimiento", fundido (lo pide Apple: HIG → Accessibility).
  */
 const SLIDE_MS = 420;
 const SLIDE_EASING = Easing.bezier(0.22, 1, 0.36, 1);
@@ -61,7 +59,7 @@ export default function Equipos() {
       .then(setReduceMotion)
       .catch(() => setReduceMotion(false));
   }, []);
-  const lateral = fromLoading && DESIGN.loadingExit === 'lateral' && reduceMotion === false;
+  const lateral = fromLoading && reduceMotion === false;
   // 0 → 1: de la pantalla anterior a esta
   const [progress] = useState(() => new Animated.Value(0));
   const [showLoading, setShowLoading] = useState(fromLoading);

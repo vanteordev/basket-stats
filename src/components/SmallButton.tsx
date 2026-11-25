@@ -1,6 +1,6 @@
 import { Pressable, Text } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { APPLE_UI, COLORS, createStyles, MODERN, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   label: string;
@@ -13,13 +13,13 @@ type Props = {
 /** Botón secundario pequeño (mín. 44 px de alto, tamaño táctil recomendado), en forma de cápsula. */
 export default function SmallButton({ label, onPress, variant = 'default', icon }: Props) {
   const danger = variant === 'danger';
-  const color = danger ? COLORS.danger : APPLE_UI ? COLORS.primary : COLORS.text;
+  const color = danger ? COLORS.danger : COLORS.primary;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.button, danger && !MODERN && { borderColor: COLORS.danger }, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
     >
       {icon && <Ionicons name={icon} size={17} color={color} />}
       <Text style={[styles.text, { color }]}>{label}</Text>
@@ -36,8 +36,8 @@ const styles = createStyles({
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    // Apple / Pista: botón gris sin borde
-    ...(MODERN ? { backgroundColor: COLORS.fill } : { borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.surface }),
+    // Botón gris sin borde con el texto del color de acento
+    backgroundColor: COLORS.fill,
   },
   text: {
     fontSize: 15,

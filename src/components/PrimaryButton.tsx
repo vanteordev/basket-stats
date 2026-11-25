@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { APPLE_UI, COLORS, createStyles, MODERN, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   label: string;
@@ -14,14 +14,13 @@ type Props = {
 };
 
 /**
- * Botón grande y fácil de pulsar (mínimo 50–52 px de alto), en forma de cápsula.
- * - Apple: el secundario es gris con el texto del color de acento (estilo "gray").
- * - Pista: el secundario es gris cálido con el texto en tinta.
+ * Botón grande y fácil de pulsar (50 pt de alto), en forma de cápsula (HIG → Buttons). El secundario
+ * es gris con el texto del color de acento (estilo "gray" de Apple).
  */
 export default function PrimaryButton({ label, onPress, variant = 'primary', icon, disabled, loading }: Props) {
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
-  const textColor = isPrimary ? COLORS.primaryText : isDanger ? '#FFFFFF' : APPLE_UI ? COLORS.primary : COLORS.text;
+  const textColor = isPrimary ? COLORS.primaryText : isDanger ? '#FFFFFF' : COLORS.primary;
   return (
     <Pressable
       onPress={onPress}
@@ -50,7 +49,7 @@ export default function PrimaryButton({ label, onPress, variant = 'primary', ico
 
 const styles = createStyles({
   base: {
-    minHeight: APPLE_UI ? 50 : 52,
+    minHeight: 50,
     borderRadius: RADIUS.pill,
     paddingHorizontal: SPACING.lg,
     alignItems: 'center',
@@ -64,19 +63,15 @@ const styles = createStyles({
   primary: {
     backgroundColor: COLORS.primary,
   },
-  secondary: MODERN
-    ? { backgroundColor: COLORS.fill }
-    : {
-        backgroundColor: 'transparent',
-        borderWidth: 1.5,
-        borderColor: COLORS.border,
-      },
+  secondary: {
+    backgroundColor: COLORS.fill,
+  },
   danger: {
     backgroundColor: COLORS.danger,
   },
   label: {
     fontSize: 17,
-    fontWeight: MODERN ? '600' : '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
 });

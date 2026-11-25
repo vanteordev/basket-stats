@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { APPLE_UI, COLORS, createStyles, MODERN, PISTA_UI, RADIUS, SPACING, tint } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -15,16 +15,11 @@ const VARIANTS = {
   soon: { icon: 'construct', color: COLORS.primary },
 } as const;
 
-/**
- * Aviso destacado dentro de una pantalla.
- * - Original: marco del color del aviso. Apple: bloque sin borde.
- * - Pista: fondo teñido muy suave del color del aviso (el neutro, gris cálido).
- */
+/** Aviso destacado dentro de una pantalla: bloque blanco sin borde con el icono del color del aviso */
 export default function Notice({ children, variant = 'info' }: Props) {
   const v = VARIANTS[variant];
-  const background = PISTA_UI ? (variant === 'info' ? COLORS.fill : tint(v.color, 0.1)) : COLORS.surface;
   return (
-    <View style={[styles.box, { backgroundColor: background }, !MODERN && { borderColor: v.color }]}>
+    <View style={styles.box}>
       <Ionicons name={v.icon} size={20} color={v.color} />
       <Text style={styles.text}>{children}</Text>
     </View>
@@ -37,13 +32,13 @@ const styles = createStyles({
     gap: SPACING.sm,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
-    borderWidth: MODERN ? 0 : 1,
+    backgroundColor: COLORS.surface,
     alignItems: 'flex-start',
   },
   text: {
     flex: 1,
     color: COLORS.text,
-    fontSize: APPLE_UI ? 15 : 14,
+    fontSize: 15,
     lineHeight: 20,
   },
 });

@@ -739,3 +739,16 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
   - **Total 290: todas en verde con Pista clara, Pista oscura y la original.**
 - **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1474 / Android 1468 OK.
 - **Siguiente paso:** el usuario lo ve en el móvil (`npx expo start --clear`; si antes eligió otra estética con 🎨, pulsar "4 · Pista" o "Volver al diseño elegido"). Ajustes finos pantalla a pantalla.
+
+### Sesión 5 (cont.) — Diseño DEFINITIVO elegido y limpieza de las demás estéticas
+- **Decisión del usuario:** colores Apple, apariencia clara, acento naranja baloncesto, letra y formas Apple, carga de 0,9 s y paso lateral. "Deja la app así y elimina el resto, no nos hace falta".
+- **Hecho:**
+  - `src/theme.ts` reescrito con el diseño fijo: `COLORS` Apple claro + naranja `#D9661F`, `SPACING`/`RADIUS` de Apple, `TYPE`, `appleStyle()`/`createStyles()` y `HEADER_OPTIONS` con flecha sin texto. Fuera `DESIGN`, `APPLE_UI`, `MODERN`, `PISTA_UI`, `IS_DARK`, `tint` y `CARD_SHADOW`.
+  - **Borrados** `src/design/options.ts`, `src/components/dev/DesignSwitcher.tsx` (botón 🎨) y `__tests__/design-test.ts`; quitado el simulacro de `expo-sqlite/kv-store` y `TEST_DESIGN`.
+  - Componentes solo con la versión Apple: `SettingsList` (reescrito), `PrimaryButton`, `SmallButton`, `Notice`, `form`, `Screen`, `TabScreen`, `TeamHeader` y `(tabs)/_layout`.
+  - `index.tsx`: carga de un bote (0,9 s), sin opciones. `equipos.tsx`: lateral siempre (fundido con "Reducir movimiento").
+  - `app.json`: `userInterfaceStyle` vuelve a `"light"`. Se mantiene `expo-system-ui`, que hace falta en Android para el modo claro.
+  - Se conserva todo lo de "Estilo de los textos" (sin emojis, flechas, exclamaciones…).
+- **Pruebas:** `theme-test.ts` (3) sustituye a `design-test`. **283, todas en verde.**
+- **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1441 / Android 1464 OK; `expo-doctor` 20/20.
+- **Siguiente paso:** el que proponga el usuario.

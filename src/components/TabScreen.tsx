@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import TeamHeader from '@/components/TeamHeader';
-import { MODERN, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -38,9 +38,6 @@ const styles = createStyles({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
-    // Apple: sin raya; la cabecera y el contenido se separan por el espacio
-    borderBottomWidth: MODERN ? 0 : 1,
-    borderBottomColor: COLORS.border,
   },
   inner: {
     width: '100%',

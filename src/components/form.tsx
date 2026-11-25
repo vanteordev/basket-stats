@@ -1,5 +1,5 @@
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { MODERN, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Piezas de formulario reutilizables. PROVISIONAL (estilo MVP). */
 
@@ -106,10 +106,10 @@ const styles = createStyles({
     fontWeight: '600',
   },
   input: {
-    minHeight: MODERN ? 44 : 50,
+    minHeight: 44,
     borderRadius: RADIUS.md,
     // Apple: campo blanco sin borde sobre el fondo gris
-    borderWidth: MODERN ? 0 : 1.5,
+    borderWidth: 0,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
     color: COLORS.text,
@@ -129,9 +129,9 @@ const styles = createStyles({
     minHeight: 44,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.pill,
-    borderWidth: MODERN ? 0 : 1.5,
+    borderWidth: 0,
     borderColor: COLORS.border,
-    backgroundColor: MODERN ? COLORS.fill : COLORS.surface,
+    backgroundColor: COLORS.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -150,8 +150,8 @@ const styles = createStyles({
   sectionTitle: {
     color: COLORS.textMuted,
     fontSize: 13,
-    fontWeight: MODERN ? '400' : '800',
-    letterSpacing: MODERN ? 0 : 1,
+    fontWeight: '400',
+    letterSpacing: 0,
     textTransform: 'uppercase',
     marginTop: SPACING.md,
   },

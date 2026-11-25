@@ -192,47 +192,25 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 
 Después (orden propuesto, a confirmar a medida que avancemos): preparación del partido (convocatoria, quinteto inicial, modo de registro del rival, vídeo) → **partido en directo** → repaso y análisis post partido → ficha de jugador y PDF → equipo y temporada → entrenamientos y ejercicios → ajustes, copia de seguridad y suscripción.
 
-### 4.3 Ajuste visual (empieza 2026-11-25, sesión 5)
+### 4.3 Diseño visual (DEFINITIVO, elegido por el usuario el 2026-11-25)
 
-Se van **probando combinaciones** con el usuario, pantalla a pantalla, hasta dar con la que convence. Cada decisión se apunta aquí.
-
-**Botón 🎨 (solo durante el desarrollo, decidido 2026-11-25):** para cambiar al instante entre las opciones ya probadas, sin pedírselo a Claude (no gasta tokens).
-- Las opciones están en **`src/design/options.ts`**, organizadas por **aspectos combinables**:
-  - "Colores": `oscuro` (original) / `claro`;
-  - "Paso de la carga a Elige equipo": `fundido` (original) / `lateral`.
-- **`DEFAULT_DESIGN`** es el diseño elegido: el que lleva la app publicada y el que hay si no se toca el botón. Hoy es `claro` + `lateral`.
-- El botón flota abajo a la izquierda (`components/dev/DesignSwitcher.tsx`, montado en `_layout.tsx`). Al aplicar, guarda la elección en `expo-sqlite/kv-store` (clave `dev_design`) y **reinicia la app**, porque los estilos se calculan al arrancar. `theme.ts` lee esa elección al arrancar, solo con `__DEV__`.
-- **Cada cosa nueva que se pruebe se añade como opción** (no se sustituye la anterior), para poder comparar.
-- Antes de publicar se fija `DEFAULT_DESIGN` y se pueden borrar las opciones descartadas.
-- Hay **estéticas completas** de un toque: **1 · Oscuro original**, **2 · Blanco**, **3 · Apple** y **4 · Pista** (la elegida). Los aspectos combinables son:
-  - Colores (`oscuro`/`claro`/`apple`/`pista`);
-  - Apariencia (clara/oscura/automática, con Apple y Pista);
-  - Color de acento (naranja/azul, solo con Apple);
-  - Letra y formas (`original`/`apple`/`pista`);
-  - Pantalla de carga (balón 1,8 s / corta 0,9 s / ninguna);
-  - Paso de la carga a «Elige equipo» (fundido/lateral).
-- `TEST_DESIGN='<json>' npx jest` pasa todas las pruebas con otro diseño.
-
-#### Estética 4 · Pista: la elegida (2026-11-25, sesión 5)
-
-El usuario dejó el estilo en manos de Claude: "moderno y visualmente ameno, sin que nada se vea apretado ni puesto porque sí; que no parezca hecho por IA". Es **`DEFAULT_DESIGN`** (lo que lleva la app). Las estéticas 1–3 siguen en el botón 🎨 para comparar.
-- **Colores** (`PISTA` en `src/design/options.ts`), con modo claro y oscuro según el móvil:
-  - claro:
-    - fondo blanco roto cálido `#F6F5F2`, tarjetas blancas;
-    - tinta `#1C1E21`, texto secundario `#686C73`;
-    - un único acento **color cuero de balón `#C84B1A`**, oscurecido para leerse (4,8:1 con texto blanco);
-    - rojo `#C2362F`, verde `#2E7D4F`, relleno gris cálido `#EEECE6`;
-  - oscuro: grafito cálido `#121315` / `#1D1F22` y acento `#F07A45`.
-- **Letra y formas (`ui: 'pista'`):**
-  - escala corta y bien separada (11 / 12 / 13 / 15 / 17 / 20 / 24 / 28), máximo Bold;
-  - **sin MAYÚSCULAS espaciadas**: los títulos de sección van en minúscula normal;
-  - más aire (`SPACING.lg` 24, `xl` 36) y radios de 14 y 20;
-  - **tarjetas sin borde y con sombra suave** (`CARD_SHADOW`). `createStyles` lo aplica solo a cualquier "tarjeta" (fondo de tarjeta con borde fino); en oscuro no lleva sombra.
-- **Componentes:**
-  - filas con el icono de color dentro de un **círculo teñido** y filas de 52 pt;
-  - avisos con **fondo teñido** en vez de marco;
-  - botones cápsula, el secundario gris cálido con texto en tinta;
-  - pestañas blancas y "atrás" solo con la flecha.
+Tras probar cuatro estéticas con un botón de desarrollo, el usuario eligió esta combinación y pidió **quitar el resto** (se borraron las demás paletas, el botón 🎨 y `src/design/`). Todo está en **`src/theme.ts`**:
+- **Colores Apple, apariencia clara** (HIG → Color):
+  - fondo agrupado `#F2F2F7` y bloques blancos sin borde;
+  - separadores `#C6C6C8`, relleno `rgba(118,118,128,0.12)`;
+  - texto `#000` y secundario `#6E6E73` (4,5:1);
+  - rojo `#E5302F` y verde `#248A3D`.
+  - `app.json` con `userInterfaceStyle: "light"`: no hay modo oscuro. Se mantiene `expo-system-ui`, para que en Android se respete el modo claro.
+- **Acento naranja baloncesto `#D9661F`**, con texto blanco encima (≥3:1 en negrita).
+- **Letra y formas Apple** (HIG → Typography, Layout, Buttons, Lists, Toggles, Tab bars):
+  - escala oficial 34 / 28 / 22 / 20 / 17 / 16 / 15 / 13 / 12 / 11, nunca por debajo de 11, máximo Bold. La aplica sola `createStyles()` en todas las pantallas (cada tamaño hasta 30 se ajusta al más cercano; las cifras grandes del marcador no se tocan). Las tarjetas pierden el borde;
+  - márgenes de 20 y radios de 10 y 16; todo lo pulsable mide al menos 44 pt;
+  - listas como la app Ajustes: icono blanco en un cuadrado de color, separador que empieza tras el icono, cabecera Footnote;
+  - botones cápsula (el secundario, gris con texto naranja);
+  - interruptores verdes de serie;
+  - pestañas monocromas con el icono relleno en la elegida;
+  - cabecera con la flecha de atrás sin texto.
+- **Pantalla de carga corta (0,9 s, un bote del balón)** y **paso lateral a «Elige equipo»**, "como pasar una foto": 420 ms; fundido si el móvil tiene "Reducir movimiento".
 
 #### Estilo de los textos (para que no parezca hecho por IA, 2026-11-25)
 - **Sin emojis** en la interfaz. Donde un símbolo ayuda, un **icono de línea** (Ionicons) en el botón (`icon` en `PrimaryButton` / `SmallButton`): añadir, cámara, galería, borrar, compartir, PDF, carpeta, nube. Las diapositivas de bienvenida, "¿Cómo quieres empezar?" y la suscripción usan iconos, no emojis.
@@ -242,61 +220,6 @@ El usuario dejó el estilo en manos de Claude: "moderno y visualmente ameno, sin
 - Directo: "TL" con un icono de acierto o fallo (antes "TL ✓ / ✗"), "Rival" en vez de "RIVAL", y el menú sin emojis.
 - Leyenda del mapa de tiro dibujada (punto verde "Anotado", aspa roja "Fallado").
 - Las notas de desarrollo ("versión (en desarrollo)") fuera de la interfaz.
-
-#### Estética 3 · Apple (2026-11-25, sesión 5)
-
-Basada en las **Human Interface Guidelines oficiales** (developer.apple.com, leídas el 2026-11-25 en su versión JSON; páginas actualizadas entre 2024 y 2026, ya con Liquid Glass):
-- Fundamentos: color, typography, layout, materials, motion, accessibility, dark-mode, launching, loading, onboarding y feedback.
-- Componentes: buttons, lists-and-tables, tab-bars, toolbars, segmented-controls, toggles, text-fields, pickers, sheets, alerts, menus, sf-symbols, charts y progress-indicators.
-- La página de navigation-bars ya no existe: su contenido está en toolbars.
-
-Qué se aplica:
-- **Colores (HIG → Color):**
-  - fondo agrupado `#F2F2F7` con bloques blancos (en oscuro: `#000000` y `#1C1C1E`), separadores `#C6C6C8`, grises del sistema, relleno `rgba(118,118,128,0.12)`;
-  - texto `#000` y secundario `#6E6E73`, más oscuro que el de Apple para llegar a **4,5:1**;
-  - acento **naranja `#D9661F`** (≥3:1 en negrita con texto blanco) o **azul `#007AFF`**; rojo `#E5302F`; verde `#248A3D` (en oscuro, los del sistema).
-- **Apariencia:** clara, oscura o **automática**: Apple pide respetar el modo oscuro del móvil y no poner un interruptor propio en la app. `app.json` pasa a `userInterfaceStyle: "automatic"` y se instala `expo-system-ui`.
-  - Limitación actual: la apariencia se lee al arrancar. Si se cambia el modo del móvil con la app abierta, hay que reiniciarla.
-  - Con los colores fijos (1 y 2), las alertas del sistema seguirán el modo del móvil. Al elegir el diseño final se ajusta.
-- **Letra (HIG → Typography):**
-  - escala oficial: 34 / 28 / 22 / 20 / 17 / 17 / 16 / 15 / 13 / 12 / 11;
-  - nada por debajo de 11 y sin pesos Heavy/Black (máximo Bold).
-  - Se aplica a toda la app con `createStyles()` (`src/theme.ts`), que sustituye a `StyleSheet.create` en todas las pantallas. Con Apple, cada tamaño hasta 30 se ajusta al más cercano de la escala (proporcional el interlineado); 800/900 → 700; las tarjetas pierden el borde. Las cifras grandes (marcador) no se tocan.
-  - Tokens `TYPE` disponibles para usarlos a mano.
-- **Medidas:** márgenes de 20 (`SPACING.lg`), radios 10/16. Todo lo pulsable mide al menos 44 pt.
-- **Listas (HIG → Lists and tables):**
-  - como la app Ajustes: bloque blanco sin borde, filas de 44 pt con texto Body 17;
-  - icono blanco en un cuadrado redondeado del color de acento (29 pt);
-  - separador que empieza después del icono, cabecera de sección Footnote en mayúsculas y flecha gris.
-- **Interruptores (HIG → Toggles):** verde de serie. En iPhone, el nativo; en Android, `#34C759`.
-- **Botones (HIG → Buttons):** cápsula de 50 pt con letra Headline (17 semibold). El secundario es gris con el texto del color de acento (estilo "gray"). Los pequeños, igual y sin borde.
-- **Campos de texto:** blancos sin borde (44 pt); borde rojo solo si hay error. Las fichas de elegir (chips) son grises sin borde.
-- **Avisos:** bloque sin borde con el icono de color.
-- **Cabeceras:** botón "atrás" estándar (solo la flecha, del color de acento), título en semibold y sin raya. Cabecera del equipo en las pestañas sin raya, con el nombre en Title 2.
-- **Pestañas (HIG → Tab bars):** monocromas (gris `#8E8E93` y acento), icono relleno en la elegida, etiquetas de una palabra.
-- **Movimiento (HIG → Motion / Accessibility):** si el móvil tiene **Reducir movimiento**, el paso lateral se cambia por un fundido.
-- **Arranque (HIG → Launching):** Apple desaconseja pantallas de presentación con logo y pide arrancar al instante. Por eso la estética 3 usa la carga **corta (0,9 s)**, y hay opción **sin carga**.
-- **Pendiente** (pantalla a pantalla y detalles finos):
-  - avisos solo informativos ("Copia restaurada", "PIN cambiado"): Apple pide no usar alertas para eso;
-  - títulos grandes que se encogen al desplazar;
-  - barra de pestañas flotante de cristal de iOS 26 (pestañas nativas; quizá no funciona en Expo Go);
-  - revisar cada pantalla en orden.
-
-- **Fondo blanco** en toda la app, en vez del azul oscuro (petición del usuario). Paleta clara en `src/theme.ts`:
-  - fondo `#FFFFFF`; tarjetas `#F2F4F8`; bordes `#DCE2EA`;
-  - texto `#16233A` y texto secundario `#5E6B7E`;
-  - naranja principal `#E8772E` con texto blanco encima (el `#F2A65A` anterior apenas se leía sobre blanco);
-  - rojo `#D64545` y verde `COLORS.success` `#2E9E4F`, que sustituye los verdes fijos que había repartidos.
-  - La paleta oscura anterior sigue disponible como opción `oscuro` (botón 🎨).
-  - Barra de estado con texto oscuro; barra de pestañas blanca; interruptores con el círculo blanco.
-  - La cancha (mapa de tiro) se mantiene oscura, como un parqué.
-- **Transición de la carga a "Elige equipo"**: movimiento lateral hacia la izquierda, "como pasar una foto" (petición del usuario).
-  - La carga sale entera por la izquierda mientras "Elige equipo" entra por la derecha, a la vez.
-  - Dura **420 ms**, con una curva rápida al principio y suave al final (`Easing.bezier(0.22, 1, 0.36, 1)`).
-  - Se hace en JS (`equipos.tsx`) para que sea igual en iPhone y Android. La animación nativa de iOS solo desplaza la pantalla de atrás un 30 % y no deja elegir la duración.
-  - La carga espera a que el balón toque el suelo (múltiplo de un bote, mínimo 2 botes = 1,8 s). Mientras sale, el balón sigue girando desde donde estaba (`LoadingScreen startAtMs`).
-  - Al llegar a "Elige equipo" desde otro sitio, la pantalla aparece con un fundido de 200 ms.
-  - Con la opción `fundido` (la original), la carga se desvanece mientras aparece "Elige equipo" (350 ms).
 
 ---
 
@@ -504,9 +427,7 @@ basket-stats/
 │  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar/borrar imágenes
 │  │  ├─ soon.ts           ← comingSoon(): aviso "Próximamente" de botones aún sin función
 │  │  └─ subscription.ts   ← suscripción SIMULADA + goToNewMatch() (paywall)
-│  ├─ design/options.ts    ← opciones de diseño probadas (colores, apariencia, acento, letra y formas, carga, transición), estéticas completas (PRESETS) y DEFAULT_DESIGN
-│  ├─ components/dev/DesignSwitcher.tsx ← botón 🎨 (solo desarrollo)
-│  └─ theme.ts             ← COLORS, SPACING, RADIUS, TYPE y createStyles() según el diseño elegido
+│  └─ theme.ts             ← diseño definitivo: COLORS, SPACING, RADIUS, TYPE y createStyles() (letra y formas de Apple)
 ├─ docs/                   ← PROYECTO.md, BITACORA.md, PRUEBAS.md
 ├─ eslint.config.js, app.json, package.json, tsconfig.json
 └─ CLAUDE.md, AGENTS.md

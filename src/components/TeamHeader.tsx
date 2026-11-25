@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { categoryLabel } from '@/db/teams';
-import { APPLE_UI, COLORS, createStyles, MODERN, PISTA_UI, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Vuelve a la pantalla de elección de equipo */
 export function goToTeamSelection() {
@@ -39,7 +39,7 @@ export default function TeamHeader() {
         accessibilityLabel="Cambiar de equipo"
         style={({ pressed }) => [styles.switchButton, pressed && { opacity: 0.7 }]}
       >
-        <Ionicons name="swap-horizontal" size={18} color={APPLE_UI ? COLORS.primary : COLORS.text} />
+        <Ionicons name="swap-horizontal" size={18} color={COLORS.primary} />
         <Text style={styles.switchText}>Cambiar</Text>
       </Pressable>
     </View>
@@ -58,7 +58,7 @@ const styles = createStyles({
   name: {
     color: COLORS.text,
     // Apple: título grande (Title 2 en negrita) junto al escudo
-    fontSize: PISTA_UI ? 24 : APPLE_UI ? 22 : 20,
+    fontSize: 22,
     fontWeight: '800',
   },
   meta: {
@@ -73,10 +73,10 @@ const styles = createStyles({
     minHeight: 40,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.pill,
-    ...(MODERN ? { backgroundColor: COLORS.fill } : { borderWidth: 1.5, borderColor: COLORS.border }),
+    backgroundColor: COLORS.fill,
   },
   switchText: {
-    color: APPLE_UI ? COLORS.primary : COLORS.text,
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: '600',
   },

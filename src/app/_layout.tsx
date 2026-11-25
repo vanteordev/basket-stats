@@ -4,7 +4,6 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { CurrentTeamProvider } from '@/context/CurrentTeam';
 import { LockProvider } from '@/context/Lock';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/db/database';
-import DesignSwitcher from '@/components/dev/DesignSwitcher';
 import { COLORS, HEADER_OPTIONS, STATUS_BAR_STYLE } from '@/theme';
 
 /**
@@ -56,8 +55,6 @@ export default function RootLayout() {
             <Stack.Screen name="suscripcion" options={{ ...HEADER_OPTIONS, title: 'Suscripción' }} />
           </Stack>
           <StatusBar style={STATUS_BAR_STYLE} />
-          {/* Solo en desarrollo: botón 🎨 para cambiar entre los diseños probados */}
-          <DesignSwitcher />
         </LockProvider>
       </CurrentTeamProvider>
     </SQLiteProvider>
