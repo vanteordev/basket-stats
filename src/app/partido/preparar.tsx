@@ -17,6 +17,7 @@ import {
   deleteMatch,
   getMatch,
   getMatchPlayers,
+  matchStats,
   MATCH_TYPES,
   OPPONENT_MODES,
   STATS_TEMPLATES,
@@ -42,7 +43,10 @@ import {
   STARTERS,
   validateLineup,
 } from '@/lib/matchRules';
-import { soon } from '@/lib/soon';
+import { getSetting, setSetting } from '@/db/teams';
+import { startMatch } from '@/db/events';
+import { resolveStats, TEMPLATE_KEYS, type StatKey } from '@/lib/stats/catalog';
+import StatsPicker, { LostMetricsNotice } from '@/components/StatsPicker';
 import { playerShortName } from '@/lib/text';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
@@ -64,12 +68,14 @@ type Form = {
   starters: string[];
   opponentMode: OpponentMode;
   statsTemplate: StatsTemplate;
+  /** Selección "a la carta" */
+  customStats: StatKey[];
   periods: string;
   periodMinutes: string;
   overtimeMinutes: string;
 };
 
-const initialForm = (roster: RosterPlayer[]): Form => ({
+const initialForm = (roster: RosterPlayer[], customStats: StatKey[]): Form => ({
   opponent: '',
   date: formatDisplayDate(toIsoDate()),
   time: '',
@@ -81,6 +87,7 @@ const initialForm = (roster: RosterPlayer[]): Form => ({
   starters: [],
   opponentMode: 'equipo',
   statsTemplate: 'completo',
+  customStats,
   periods: String(DEFAULT_FORMAT.periods),
   periodMinutes: String(DEFAULT_FORMAT.periodMinutes),
   overtimeMinutes: String(DEFAULT_FORMAT.overtimeMinutes),
@@ -104,6 +111,7 @@ export default function PrepararPartido() {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState<'later' | 'start' | null>(null);
+  const [pickerVisible, setPickerVisible] = useState(false);
 
   // Cargar plantilla (y el partido si se está editando)
   useEffect(() => {
@@ -112,7 +120,9 @@ export default function PrepararPartido() {
       const r = await listRoster(db, season.id);
       setRoster(r);
       if (!id) {
-        setForm(initialForm(r));
+        // "A la carta" recuerda la última selección
+        const saved = await getSetting(db, 'custom_stats');
+        setForm(initialForm(r, saved ? (JSON.parse(saved) as StatKey[]) : TEMPLATE_KEYS.completo));
         return;
       }
       const [m, players] = await Promise.all([getMatch(db, id), getMatchPlayers(db, id)]);
@@ -131,6 +141,7 @@ export default function PrepararPartido() {
         starters: players.filter((mp) => mp.is_starter).map((mp) => mp.player_id),
         opponentMode: m.opponent_mode,
         statsTemplate: m.stats_template,
+        customStats: matchStats(m),
         periods: String(m.periods),
         periodMinutes: String(m.period_minutes),
         overtimeMinutes: String(m.overtime_minutes),
@@ -217,6 +228,7 @@ export default function PrepararPartido() {
     venue: form.venue,
     opponentMode: form.opponentMode,
     statsTemplate: form.statsTemplate,
+    statsConfig: resolveStats(form.statsTemplate, form.customStats),
     periods: Number(form.periods),
     periodMinutes: Number(form.periodMinutes),
     overtimeMinutes: Number(form.overtimeMinutes),
@@ -245,14 +257,14 @@ export default function PrepararPartido() {
       const input = buildInput();
       const matchId = id ?? (await createMatch(db, team.id, season.id, input));
       if (id) await updateMatch(db, id, input);
+      if (form.statsTemplate === 'personalizado') {
+        await setSetting(db, 'custom_stats', JSON.stringify(form.customStats));
+      }
       if (mode === 'later') {
         router.back();
       } else {
-        // PENDIENTE: pantalla de partido en directo (funcionalidad compleja, fase siguiente)
-        router.replace({
-          pathname: '/proximamente',
-          params: { titulo: `Partido en directo vs ${input.opponent}`, partido: matchId },
-        });
+        await startMatch(db, matchId);
+        router.replace({ pathname: '/partido/directo/[id]', params: { id: matchId } });
       }
     } catch (err) {
       console.error('[PrepararPartido] Error al guardar', err);
@@ -505,8 +517,12 @@ export default function PrepararPartido() {
                 ))}
               </View>
               {form.statsTemplate === 'personalizado' && (
-                <SmallButton label="Elegir estadísticas…" onPress={soon('Estadísticas a la carta')} />
+                <SmallButton label={`Elegir estadísticas… (${resolveStats('personalizado', form.customStats).length})`} onPress={() => setPickerVisible(true)} />
               )}
+              <LostMetricsNotice
+                enabled={resolveStats(form.statsTemplate, form.customStats)}
+                opponentMode={form.opponentMode}
+              />
             </Field>
 
             <Field label="Formato del partido" hint="Por defecto: 4 cuartos de 10 min y prórrogas de 5 min.">
@@ -531,9 +547,8 @@ export default function PrepararPartido() {
             <Section title="Vídeo">
               <Row
                 icon="videocam-outline"
-                label="Enlazar vídeo del partido"
-                description="Google Drive o YouTube (llegará en la versión 2)"
-                onPress={soon('Vídeo enlazado', 'El vídeo enlazado y sincronizado llegará en la versión 2.')}
+                label="Vídeo del partido"
+                description="Se enlaza al terminar, desde el resumen del partido (YouTube, Drive o un vídeo del móvil)"
               />
             </Section>
 
@@ -545,6 +560,13 @@ export default function PrepararPartido() {
           </>
         )}
       </Screen>
+      <StatsPicker
+        visible={pickerVisible}
+        value={form.customStats}
+        opponentMode={form.opponentMode}
+        onChange={(keys) => set('customStats', keys)}
+        onClose={() => setPickerVisible(false)}
+      />
     </>
   );
 }

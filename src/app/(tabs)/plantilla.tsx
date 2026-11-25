@@ -18,7 +18,8 @@ import {
   type Player,
   type RosterPlayer,
 } from '@/db/players';
-import { soon } from '@/lib/soon';
+import { formatDisplayDate } from '@/lib/dates';
+import { shareRosterPdf } from '@/lib/pdf/share';
 import { playerFullName } from '@/lib/text';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
@@ -109,7 +110,25 @@ export default function Plantilla() {
         )}
 
         {roster && roster.length > 0 && (
-          <SmallButton label="📄 Exportar plantilla (PDF)" onPress={soon('Exportar plantilla en PDF')} />
+          <SmallButton
+            label="📄 Exportar plantilla (PDF)"
+            onPress={() =>
+              shareRosterPdf({
+                teamData: team,
+                seasonName: season.name,
+                players: roster.map((p) => ({
+                  number: p.number,
+                  name: playerFullName(p),
+                  position: positionLabel(p.position) ?? '',
+                  birth: formatDisplayDate(p.birth_date),
+                  height: p.height_cm ? `${p.height_cm} cm` : '',
+                })),
+              }).catch((e) => {
+                console.error('[Plantilla] PDF', e);
+                Alert.alert('No se ha podido crear el PDF', 'Inténtalo de nuevo.');
+              })
+            }
+          />
         )}
 
         {former.length > 0 && (

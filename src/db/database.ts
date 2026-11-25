@@ -9,7 +9,7 @@ export const DATABASE_NAME = 'basketstats.db';
  *  2. Añadir un bloque `if (version < N)` en `migrateDbIfNeeded` con los cambios.
  * Así los usuarios que ya tienen datos se actualizan sin perderlos.
  */
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 /** Se ejecuta al abrir la app (SQLiteProvider → onInit), antes de mostrar ninguna pantalla. */
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
@@ -126,8 +126,54 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     version = 2;
   }
 
+  if (version < 3) {
+    await db.execAsync(`
+      -- Partido en directo: estadísticas activas, reloj (sobrevive a cierres de la app) y vídeo (v2)
+      ALTER TABLE matches ADD COLUMN stats_config TEXT;          -- JSON con las StatKey activas
+      ALTER TABLE matches ADD COLUMN current_period INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE matches ADD COLUMN clock_remaining_ms INTEGER;  -- lo que quedaba al parar/arrancar
+      ALTER TABLE matches ADD COLUMN clock_started_at TEXT;       -- hora real al arrancar (NULL = parado)
+      ALTER TABLE matches ADD COLUMN finished_at TEXT;
+      ALTER TABLE matches ADD COLUMN video_url TEXT;              -- YouTube / Drive / archivo
+      ALTER TABLE matches ADD COLUMN video_offset_ms INTEGER;     -- ms de vídeo = ms reales + offset
+
+      -- Jugada a jugada
+      CREATE TABLE IF NOT EXISTS events (
+        id          TEXT PRIMARY KEY NOT NULL,
+        match_id    TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+        seq         REAL NOT NULL,          -- orden (real para poder insertar entre dos jugadas)
+        period      INTEGER NOT NULL,
+        clock_ms    INTEGER NOT NULL,       -- tiempo que queda en el periodo
+        team        TEXT NOT NULL,          -- 'us' | 'them'
+        player_id   TEXT REFERENCES players(id) ON DELETE SET NULL,
+        opp_number  TEXT,                   -- dorsal rival
+        type        TEXT NOT NULL,          -- fg2, fg3, ft, reb_of, …, lineup, period_start, period_end
+        made        INTEGER,
+        x           REAL,
+        y           REAL,
+        extra       TEXT,                   -- JSON (lineup → {"onCourt": [...]})
+        wall_time   TEXT NOT NULL           -- hora real del dispositivo (sincronizar vídeo)
+      );
+      CREATE INDEX IF NOT EXISTS idx_events_match ON events(match_id, seq);
+
+      -- Entrenamientos planificados (v2)
+      CREATE TABLE IF NOT EXISTS trainings (
+        id            TEXT PRIMARY KEY NOT NULL,
+        team_id       TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+        date          TEXT NOT NULL,        -- 'aaaa-mm-dd'
+        attendance    INTEGER NOT NULL,
+        duration_min  INTEGER NOT NULL,
+        drills        TEXT NOT NULL,        -- JSON [{id, minutes}]
+        notes         TEXT,
+        created_at    TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_trainings_team ON trainings(team_id, date);
+    `);
+    version = 3;
+  }
+
   // Futuras migraciones:
-  // if (version < 3) { await db.execAsync(`ALTER TABLE ...`); version = 3; }
+  // if (version < 4) { await db.execAsync(`ALTER TABLE ...`); version = 4; }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
 }

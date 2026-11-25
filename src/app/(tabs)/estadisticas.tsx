@@ -1,22 +1,26 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import EmptyState from '@/components/EmptyState';
 import Notice from '@/components/Notice';
-import PlayerAvatar from '@/components/PlayerAvatar';
+import { Row, Section } from '@/components/SettingsList';
 import SmallButton from '@/components/SmallButton';
 import { StatGrid, StatTile } from '@/components/StatTile';
+import { BarChart, Block, BoxScoreTable, InsightList, LineupList, ShotChart, type BoxRow } from '@/components/stats/StatsViews';
 import TabScreen from '@/components/TabScreen';
 import { ChipGroup } from '@/components/form';
 import { useCurrentTeam } from '@/context/CurrentTeam';
-import { listMatches } from '@/db/matches';
 import { listRoster, type RosterPlayer } from '@/db/players';
+import { loadPlayedMatches } from '@/db/stats';
 import { listSeasons, type SeasonListItem } from '@/db/teams';
-import { soon } from '@/lib/soon';
+import { formatDisplayDate } from '@/lib/dates';
+import { shareSeasonPdf } from '@/lib/pdf/share';
+import { analyzeSeason, TOPIC_LABELS, topicsToWork } from '@/lib/stats/analysis';
+import { computeAdvanced, emptyBox, fga, fgm, perGame, reb } from '@/lib/stats/engine';
+import { aggregateLineups, aggregatePlayers, aggregateTeam, commonStats, seasonOpponentMode, type PlayedMatch } from '@/lib/stats/season';
 import { playerShortName } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, SPACING } from '@/theme';
 
 const VIEWS = [
   { value: 'equipo', label: 'Equipo' },
@@ -24,45 +28,41 @@ const VIEWS = [
   { value: 'quintetos', label: 'Quintetos' },
   { value: 'analisis', label: 'Análisis' },
 ] as const;
-type View_ = (typeof VIEWS)[number]['value'];
+type ViewName = (typeof VIEWS)[number]['value'];
 
-const PLAYER_SORT = [
-  { value: 'pts', label: 'Puntos' },
-  { value: 'reb', label: 'Rebotes' },
-  { value: 'ast', label: 'Asist.' },
-  { value: 'val', label: 'Valoración' },
-  { value: 'min', label: 'Minutos' },
+const MODES = [
+  { value: 'avg', label: 'Promedios' },
+  { value: 'tot', label: 'Totales' },
 ] as const;
-type PlayerSort = (typeof PLAYER_SORT)[number]['value'];
 
-const PLAYER_COLUMNS = ['PJ', 'MIN', 'PTS', 'REB', 'AST', 'VAL'];
+const pctText = (m: number, a: number) => (a > 0 ? `${Math.round((100 * m) / a)}%` : null);
+const avg1 = (n: number, g: number) => (g > 0 ? (Math.round((n / g) * 10) / 10).toString().replace('.', ',') : null);
 
 /**
- * Pantalla 12 — Estadísticas de la temporada. Estructura completa con 4 vistas:
- * Equipo (básicas y avanzadas), Jugadores (tabla), Quintetos y Análisis (motor de reglas).
- * Los números aparecen como "—" hasta que exista el registro de partidos en directo.
+ * Pantalla 12 (funcionalidad 6) — Estadísticas de la temporada con datos reales:
+ * Equipo (balance, promedios, tiro, avanzadas, evolución, mapa de tiro), Jugadores (tabla
+ * ordenable), Quintetos y Análisis de temporada. Informe PDF y comparar temporadas.
  */
 export default function Estadisticas() {
   const db = useSQLiteContext();
   const { team, season, selectSeason } = useCurrentTeam();
-  const [view, setView] = useState<View_>('equipo');
-  const [sort, setSort] = useState<PlayerSort>('pts');
+  const [view, setView] = useState<ViewName>('equipo');
+  const [mode, setMode] = useState<'avg' | 'tot'>('avg');
   const [roster, setRoster] = useState<RosterPlayer[]>([]);
   const [seasons, setSeasons] = useState<SeasonListItem[]>([]);
-  const [played, setPlayed] = useState(0);
+  const [matches, setMatches] = useState<PlayedMatch[]>([]);
+  const [exporting, setExporting] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!team || !season) return;
       let active = true;
-      Promise.all([listRoster(db, season.id), listSeasons(db, team.id), listMatches(db, season.id)]).then(
-        ([r, s, m]) => {
-          if (!active) return;
-          setRoster(r);
-          setSeasons(s);
-          setPlayed(m.filter((x) => x.status === 'finalizado').length);
-        },
-      );
+      Promise.all([listRoster(db, season.id), listSeasons(db, team.id), loadPlayedMatches(db, season.id)]).then(([r, s, m]) => {
+        if (!active) return;
+        setRoster(r);
+        setSeasons(s);
+        setMatches(m);
+      });
       return () => {
         active = false;
       };
@@ -71,29 +71,76 @@ export default function Estadisticas() {
 
   if (!team || !season) return null;
 
+  const enabled = matches.length > 0 ? commonStats(matches) : [];
+  const oppMode = seasonOpponentMode(matches);
+  const t = aggregateTeam(matches);
+  const g = t.games;
+  const players = aggregatePlayers(matches, roster.map((p) => p.id));
+  const lineups = aggregateLineups(matches);
+  const adv = computeAdvanced(t.us, t.them, enabled, oppMode);
+  const names: Record<string, string> = Object.fromEntries(roster.map((p) => [p.id, playerShortName(p)]));
+  const insights = analyzeSeason({ matches, enabled, opponentMode: oppMode, periods: 4, names });
+  const topics = topicsToWork(insights);
+  const chrono = [...matches].sort((a, b) => a.date.localeCompare(b.date));
+  const has = (k: (typeof enabled)[number]) => enabled.includes(k);
+
+  const playerRows: BoxRow[] = roster
+    .map((p) => {
+      const ps = players[p.id];
+      return {
+        key: p.id,
+        label: `${p.number} ${playerShortName(p)}`,
+        sublabel: `${ps?.games ?? 0} PJ`,
+        box: ps?.total ?? emptyBox(),
+        games: mode === 'avg' ? ps?.games : undefined,
+        onPress: () => router.push({ pathname: '/jugador/[id]', params: { id: p.id } }),
+      };
+    })
+    .filter((r) => mode === 'tot' || (players[r.key]?.games ?? 0) > 0);
+
+  const exportPdf = async () => {
+    setExporting(true);
+    try {
+      await shareSeasonPdf({
+        teamData: team,
+        seasonName: season.name,
+        games: g,
+        wins: t.wins,
+        losses: t.losses,
+        us: t.us,
+        them: t.them,
+        players: roster.filter((p) => (players[p.id]?.games ?? 0) > 0).map((p) => ({ label: `${p.number} ${playerShortName(p)}`, box: players[p.id].total, games: players[p.id].games })),
+        results: matches.map((m) => ({ dateText: formatDisplayDate(m.date), opponent: m.opponent, us: m.stats.us.pts, them: m.stats.them.pts })),
+        insights,
+        enabled,
+      });
+    } catch (e) {
+      console.error('[Estadísticas] PDF', e);
+      Alert.alert('No se ha podido crear el PDF', 'Inténtalo de nuevo.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const pg = perGame(t.us, g);
+  const pgThem = perGame(t.them, g);
+
   return (
     <TabScreen>
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>Estadísticas {season.name}</Text>
-          <SmallButton label="📄 Informe" onPress={soon('Informe de temporada en PDF')} />
+          <SmallButton label={exporting ? '…' : '📄 Informe'} onPress={exportPdf} />
         </View>
 
         {seasons.length > 1 && (
-          <ChipGroup
-            options={seasons.map((s) => ({ value: s.id, label: s.name }))}
-            value={season.id}
-            onChange={(id) => id && selectSeason(id)}
-          />
+          <ChipGroup options={seasons.map((s) => ({ value: s.id, label: s.name }))} value={season.id} onChange={(id) => id && selectSeason(id)} />
         )}
 
         <ChipGroup options={VIEWS} value={view} onChange={(v) => v && setView(v)} />
 
-        {played === 0 && (
-          <Notice variant="info">
-            Aún no hay partidos jugados esta temporada. Las cifras aparecerán cuando registres el
-            primero.
-          </Notice>
+        {g === 0 && (
+          <Notice variant="info">Aún no hay partidos terminados esta temporada. Las cifras aparecerán cuando registres el primero.</Notice>
         )}
 
         {/* --- Equipo --- */}
@@ -101,136 +148,103 @@ export default function Estadisticas() {
           <>
             <Block title="Balance">
               <StatGrid>
-                <StatTile label="Partidos" value={played} />
-                <StatTile label="Victorias" />
-                <StatTile label="Derrotas" />
-                <StatTile label="Racha" />
+                <StatTile label="Partidos" value={g} />
+                <StatTile label="Victorias" value={t.wins} />
+                <StatTile label="Derrotas" value={t.losses} />
+                <StatTile label="Racha" value={t.streak} />
               </StatGrid>
             </Block>
             <Block title="Por partido">
               <StatGrid>
-                <StatTile label="Pts favor" />
-                <StatTile label="Pts contra" />
-                <StatTile label="Diferencia" />
-                <StatTile label="Rebotes" />
-                <StatTile label="Asist." />
-                <StatTile label="Pérdidas" />
-                <StatTile label="Recup." />
-                <StatTile label="Faltas" />
+                <StatTile label="Pts favor" value={g ? avg1(t.us.pts, g) : null} />
+                <StatTile label="Pts contra" value={g ? avg1(t.them.pts, g) : null} />
+                <StatTile label="Diferencia" value={g ? avg1(t.us.pts - t.them.pts, g) : null} />
+                {has('reb_of') && has('reb_def') && <StatTile label="Rebotes" value={g ? avg1(reb(t.us), g) : null} />}
+                {has('ast') && <StatTile label="Asist." value={g ? pg.ast : null} />}
+                {has('tov') && <StatTile label="Pérdidas" value={g ? pg.tov : null} />}
+                {has('stl') && <StatTile label="Recup." value={g ? pg.stl : null} />}
+                {has('foul') && <StatTile label="Faltas" value={g ? pg.pf : null} />}
+                {oppMode !== 'marcador' && has('reb_of') && has('reb_def') && <StatTile label="Reb. rival" value={g ? avg1(reb(t.them), g) : null} />}
+                {oppMode !== 'marcador' && has('tov') && <StatTile label="Pérd. rival" value={g ? pgThem.tov : null} />}
               </StatGrid>
             </Block>
             <Block title="Tiro">
               <StatGrid>
-                <StatTile label="% Tiro" />
-                <StatTile label="% 2" />
-                <StatTile label="% 3" />
-                <StatTile label="% T. libre" />
+                <StatTile label="% Tiro" value={pctText(fgm(t.us), fga(t.us))} />
+                <StatTile label="% 2" value={pctText(t.us.fg2m, t.us.fg2a)} />
+                <StatTile label="% 3" value={pctText(t.us.fg3m, t.us.fg3a)} />
+                <StatTile label="% T. libre" value={pctText(t.us.ftm, t.us.fta)} />
               </StatGrid>
             </Block>
             <Block title="Avanzadas">
               <StatGrid>
-                <StatTile label="Posesiones" />
-                <StatTile label="ORtg" />
-                <StatTile label="DRtg" />
-                <StatTile label="Net" />
-                <StatTile label="eFG%" />
-                <StatTile label="TS%" />
-                <StatTile label="% Reb. of." />
-                <StatTile label="% Pérdidas" />
+                <StatTile label="Posesiones" value={adv.possUs != null && g ? avg1(adv.possUs, g) : null} />
+                <StatTile label="ORtg" value={adv.ortg} />
+                <StatTile label="DRtg" value={adv.drtg} />
+                <StatTile label="Net" value={adv.net} />
+                <StatTile label="eFG%" value={adv.efg} />
+                <StatTile label="TS%" value={adv.ts} />
+                <StatTile label="% Reb. of." value={adv.orbPct} />
+                <StatTile label="Ast/Pér" value={adv.astTov} />
               </StatGrid>
             </Block>
-            <View style={styles.actions}>
-              <SmallButton label="📊 Evolución por partido" onPress={soon('Gráfica de evolución')} />
-              <SmallButton label="🎯 Mapa de tiro del equipo" onPress={soon('Mapa de tiro del equipo')} />
-              <SmallButton label="↔️ Comparar temporadas" onPress={soon('Comparar temporadas')} />
-            </View>
+            {chrono.length > 0 && (
+              <Block title="Diferencia de puntos por partido">
+                <BarChart values={chrono.map((m) => m.stats.us.pts - m.stats.them.pts)} labels={chrono.map((_, i) => `J${i + 1}`)} />
+              </Block>
+            )}
+            {has('shot_map') && (
+              <Block title="Mapa de tiro del equipo">
+                <ShotChart shots={t.shots} />
+              </Block>
+            )}
+            <Section>
+              <Row icon="git-compare-outline" label="Comparar temporadas" onPress={() => router.push('/comparar-temporadas')} />
+            </Section>
           </>
         )}
 
         {/* --- Jugadores --- */}
-        {view === 'jugadores' && (
-          <>
-            <ChipGroup options={PLAYER_SORT} value={sort} onChange={(v) => v && setSort(v)} />
-            {roster.length === 0 ? (
-              <EmptyState
-                icon="people-outline"
-                title="No hay jugadores en la plantilla"
-                actionLabel="Ir a la plantilla"
-                onAction={() => router.navigate('/plantilla')}
-              />
-            ) : (
-              <View style={styles.table}>
-                <View style={[styles.tableRow, styles.tableHead]}>
-                  <Text style={[styles.headCell, styles.nameCell]}>Jugador</Text>
-                  {PLAYER_COLUMNS.map((c) => (
-                    <Text key={c} style={styles.headCell}>
-                      {c}
-                    </Text>
-                  ))}
-                </View>
-                {roster.map((p) => (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => router.push({ pathname: '/jugador/[id]', params: { id: p.id } })}
-                    style={({ pressed }) => [styles.tableRow, pressed && { backgroundColor: COLORS.surfacePressed }]}
-                  >
-                    <View style={[styles.nameCell, styles.nameWrap]}>
-                      <PlayerAvatar size={28} photoUri={p.photo_path} number={p.number} color={team.color} />
-                      <Text style={styles.playerName} numberOfLines={1}>
-                        {playerShortName(p)}
-                      </Text>
-                    </View>
-                    {PLAYER_COLUMNS.map((c) => (
-                      <Text key={c} style={styles.cell}>
-                        —
-                      </Text>
-                    ))}
-                  </Pressable>
-                ))}
-              </View>
-            )}
-            <Text style={styles.hint}>Toca un jugador para ver su ficha completa.</Text>
-          </>
-        )}
+        {view === 'jugadores' &&
+          (roster.length === 0 ? (
+            <EmptyState icon="people-outline" title="No hay jugadores en la plantilla" actionLabel="Ir a la plantilla" onAction={() => router.navigate('/plantilla')} />
+          ) : (
+            <>
+              <ChipGroup options={MODES} value={mode} onChange={(v) => v && setMode(v)} />
+              <BoxScoreTable rows={playerRows} enabled={enabled.length ? enabled : ['tiros']} />
+              <Text style={styles.hint}>Toca un jugador para ver su ficha completa.</Text>
+            </>
+          ))}
 
         {/* --- Quintetos --- */}
-        {view === 'quintetos' && (
-          <EmptyState
-            icon="git-network-outline"
-            title="Quintetos"
-            text="Verás qué combinaciones de 5 jugadores funcionan mejor: minutos juntos, puntos a favor y en contra y +/-. Se calcula con los cambios que registres en el partido."
-          />
-        )}
+        {view === 'quintetos' &&
+          (has('subs') || g === 0 ? (
+            <LineupList lineups={lineups} name={(pid) => names[pid] ?? 'Jugador'} limit={12} />
+          ) : (
+            <Notice variant="info">Para ver quintetos hay que registrar los cambios en todos los partidos.</Notice>
+          ))}
 
         {/* --- Análisis --- */}
         {view === 'analisis' && (
           <>
-            <EmptyState
-              icon="bulb-outline"
-              title="Análisis automático"
-              text="Al terminar los partidos, la app detectará puntos fuertes y débiles y te los explicará con frases claras."
-            />
-            <View style={styles.example}>
-              <Ionicons name="chatbubble-ellipses-outline" size={20} color={COLORS.textMuted} />
-              <Text style={styles.exampleText}>
-                Ejemplo: «Habéis perdido el rebote ofensivo 14-5; en las derrotas os pasa en el 80 % de
-                los partidos».
-              </Text>
-            </View>
-            <SmallButton label="🏋️ Ejercicios recomendados" onPress={soon('Ejercicios recomendados', 'La biblioteca de ejercicios llegará en la versión 2.')} />
+            <InsightList insights={insights} empty="Cuando haya partidos terminados verás aquí el análisis de la temporada." />
+            {topics.length > 0 && (
+              <Block title="Para trabajar">
+                <Text style={styles.text}>{topics.map((x) => TOPIC_LABELS[x]).join(' · ')}</Text>
+              </Block>
+            )}
+            <Section>
+              <Row
+                icon="barbell-outline"
+                label="Ejercicios recomendados"
+                onPress={() => router.push({ pathname: '/entrenamientos/ejercicios', params: { temas: topics.join(',') } })}
+              />
+              <Row icon="calendar-outline" label="Planificar entrenamiento" onPress={() => router.push('/entrenamientos/nuevo')} />
+            </Section>
           </>
         )}
       </View>
     </TabScreen>
-  );
-}
-
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.block}>
-      <Text style={styles.blockTitle}>{title}</Text>
-      {children}
-    </View>
   );
 }
 
@@ -249,82 +263,12 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
   },
-  block: {
-    gap: SPACING.sm,
-  },
-  blockTitle: {
-    color: COLORS.textMuted,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  actions: {
-    gap: SPACING.sm,
-    alignItems: 'flex-start',
-  },
-  table: {
-    borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    overflow: 'hidden',
-  },
-  tableRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 48,
-    paddingHorizontal: SPACING.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
-  },
-  tableHead: {
-    minHeight: 36,
-  },
-  headCell: {
-    flex: 1,
-    color: COLORS.textMuted,
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  nameCell: {
-    flex: 3,
-    textAlign: 'left',
-  },
-  nameWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  playerName: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  cell: {
-    flex: 1,
-    color: COLORS.textMuted,
-    fontSize: 14,
-    textAlign: 'center',
-  },
   hint: {
     color: COLORS.textMuted,
     fontSize: 13,
   },
-  example: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-  },
-  exampleText: {
-    flex: 1,
-    color: COLORS.textMuted,
-    fontSize: 14,
-    fontStyle: 'italic',
-    lineHeight: 20,
+  text: {
+    color: COLORS.text,
+    fontSize: 15,
   },
 });

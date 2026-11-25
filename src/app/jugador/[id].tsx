@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import EmptyState from '@/components/EmptyState';
@@ -20,7 +20,12 @@ import {
   type Player,
 } from '@/db/players';
 import { ageOn, formatDisplayDate } from '@/lib/dates';
-import { soon } from '@/lib/soon';
+import { loadPlayerMatches } from '@/db/stats';
+import { sharePlayerPdf } from '@/lib/pdf/share';
+import { visibleColumns } from '@/lib/stats/columns';
+import { aggregatePlayers, commonStats, type PlayerSeason } from '@/lib/stats/season';
+import { ShotChart } from '@/components/stats/StatsViews';
+import type { StatKey } from '@/lib/stats/catalog';
 import { playerFullName } from '@/lib/text';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
@@ -28,6 +33,9 @@ type Data = {
   player: Player;
   number: string | null;
   seasons: { season_id: string; name: string; number: string }[];
+  /** Temporada que se está viendo, calculada a partir de los partidos */
+  season: PlayerSeason;
+  enabled: StatKey[];
 };
 
 /**
@@ -45,14 +53,21 @@ export default function FichaJugador() {
     useCallback(() => {
       if (!id || !season) return;
       let active = true;
-      Promise.all([getPlayer(db, id), getPlayerNumber(db, id, season.id), listPlayerSeasons(db, id)]).then(
-        ([player, number, seasons]) => {
+      Promise.all([getPlayer(db, id), getPlayerNumber(db, id, season.id), listPlayerSeasons(db, id), loadPlayerMatches(db, id)]).then(
+        ([player, number, seasons, matches]) => {
           if (!active) return;
           if (!player) {
             router.back();
             return;
           }
-          setData({ player, number, seasons });
+          const inSeason = matches.filter((m) => m.seasonId === season.id);
+          setData({
+            player,
+            number,
+            seasons,
+            season: aggregatePlayers(inSeason, [id])[id],
+            enabled: inSeason.length > 0 ? commonStats(inSeason) : ['tiros'],
+          });
         },
       );
       return () => {
@@ -69,11 +84,43 @@ export default function FichaJugador() {
     );
   }
 
-  const { player, number, seasons } = data;
+  const { player, number, seasons, season: ps, enabled } = data;
+  const cols = visibleColumns(enabled);
+  const col = (key: string) => cols.find((c) => c.key === key);
+  const avgOf = (key: string) => (ps.games > 0 && col(key) ? col(key)!.value(ps.total, ps.games) : null);
+  const pctOf = (m: number, a: number) => (a > 0 ? `${Math.round((100 * m) / a)}%` : null);
   const age = ageOn(player.birth_date);
   const subtitle = [positionLabel(player.position), age != null ? `${age} años` : null]
     .filter(Boolean)
     .join(' · ');
+  const exportPdf = async () => {
+    try {
+      await sharePlayerPdf({
+        teamData: team,
+        photoUri: player.photo_path,
+        fullName: playerFullName(player),
+        nickname: player.nickname,
+        number,
+        facts: [
+          { label: 'Posición', value: positionLabel(player.position) ?? '—' },
+          { label: 'Edad', value: age != null ? `${age} años` : '—' },
+          { label: 'Altura', value: player.height_cm ? `${player.height_cm} cm` : '—' },
+          { label: 'Peso', value: player.weight_kg ? `${player.weight_kg} kg` : '—' },
+          { label: 'Mano', value: handLabel(player.hand) ?? '—' },
+        ],
+        seasonName: season.name,
+        games: ps.games,
+        total: ps.total,
+        log: ps.log.map((g) => ({ label: `${formatDisplayDate(g.date)} ${g.opponent}`, box: g.box })),
+        enabled,
+        shots: ps.shots,
+        notes: player.notes,
+      });
+    } catch (e) {
+      console.error('[Ficha] PDF', e);
+      Alert.alert('No se ha podido crear el PDF', 'Inténtalo de nuevo.');
+    }
+  };
   const edit = () => router.push({ pathname: '/jugador/editar/[id]', params: { id: player.id } });
 
   return (
@@ -93,8 +140,7 @@ export default function FichaJugador() {
 
       <View style={styles.actions}>
         <SmallButton label="✏️ Editar" onPress={edit} />
-        <SmallButton label="📄 Ficha PDF" onPress={soon('Ficha PDF del jugador')} />
-        <SmallButton label="📤 Compartir" onPress={soon('Compartir ficha')} />
+        <SmallButton label="📄 Ficha PDF / compartir" onPress={exportPdf} />
       </View>
 
       {number === null && (
@@ -105,36 +151,70 @@ export default function FichaJugador() {
       )}
 
       {/* --- Estadísticas de la temporada --- */}
-      <Section title={`Estadísticas ${season.name}`} footer="Promedios por partido. Se calcularán con los partidos que registres.">
+      <Section
+        title={`Estadísticas ${season.name}`}
+        footer={ps.games > 0 ? `Promedios por partido (${ps.games} ${ps.games === 1 ? 'partido' : 'partidos'}).` : 'Se calcularán con los partidos que registres.'}
+      >
         <View style={styles.statsBox}>
           <StatGrid>
-            <StatTile label="Partidos" />
-            <StatTile label="Minutos" />
-            <StatTile label="Puntos" />
-            <StatTile label="Rebotes" />
-            <StatTile label="Asist." />
-            <StatTile label="Valoración" />
-            <StatTile label="% Tiro" />
-            <StatTile label="% Triple" />
-            <StatTile label="% T. libre" />
-            <StatTile label="+/-" />
+            <StatTile label="Partidos" value={ps.games} />
+            {col('min') && <StatTile label="Minutos" value={avgOf('min')} />}
+            <StatTile label="Puntos" value={avgOf('pts')} />
+            {col('reb') && <StatTile label="Rebotes" value={avgOf('reb')} />}
+            {col('ast') && <StatTile label="Asist." value={avgOf('ast')} />}
+            {col('val') && <StatTile label="Valoración" value={avgOf('val')} />}
+            <StatTile label="% Tiro" value={pctOf(ps.total.fg2m + ps.total.fg3m, ps.total.fg2a + ps.total.fg3a)} />
+            <StatTile label="% Triple" value={pctOf(ps.total.fg3m, ps.total.fg3a)} />
+            <StatTile label="% T. libre" value={pctOf(ps.total.ftm, ps.total.fta)} />
+            {col('pm') && <StatTile label="+/-" value={avgOf('pm')} />}
           </StatGrid>
         </View>
-      </Section>
-
-      <Section title="Mapa de tiro">
-        <Row icon="locate-outline" label="Ver mapa de tiro" description="Dónde tira y desde dónde acierta" onPress={soon('Mapa de tiro')} />
       </Section>
 
       {/* --- Partido a partido --- */}
       <View style={styles.block}>
         <Text style={styles.blockTitle}>Partido a partido</Text>
-        <EmptyState
-          icon="basketball-outline"
-          title="Sin partidos todavía"
-          text="Cuando juegue su primer partido verás aquí su estadística de cada uno."
-        />
+        {ps.log.length === 0 ? (
+          <EmptyState
+            icon="basketball-outline"
+            title="Sin partidos todavía"
+            text="Cuando juegue su primer partido verás aquí su estadística de cada uno."
+          />
+        ) : (
+          <View style={styles.log}>
+            {ps.log.map((g) => (
+              <Pressable
+                key={g.matchId}
+                onPress={() => router.push({ pathname: '/partido/[id]', params: { id: g.matchId } })}
+                style={({ pressed }) => [styles.logRow, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={[styles.logOutcome, { color: g.outcome === 'victoria' ? '#4CAF50' : g.outcome === 'derrota' ? COLORS.danger : COLORS.textMuted }]}>
+                  {g.outcome === 'victoria' ? 'V' : g.outcome === 'derrota' ? 'D' : 'E'}
+                </Text>
+                <View style={styles.flex}>
+                  <Text style={styles.logRival} numberOfLines={1}>
+                    {g.opponent}
+                  </Text>
+                  <Text style={styles.logDate}>{formatDisplayDate(g.date)}</Text>
+                </View>
+                <Text style={styles.logStats}>
+                  {[col('min') && `${col('min')!.value(g.box)} min`, `${g.box.pts} pts`, col('reb') && `${col('reb')!.value(g.box)} reb`, col('ast') && `${g.box.ast} ast`]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
+
+      {/* --- Mapa de tiro --- */}
+      {enabled.includes('shot_map') && (
+        <View style={styles.block}>
+          <Text style={styles.blockTitle}>Mapa de tiro {season.name}</Text>
+          <ShotChart shots={ps.shots} />
+        </View>
+      )}
 
       {/* --- Datos personales --- */}
       <Section title="Datos">
@@ -216,6 +296,39 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
     textTransform: 'uppercase',
+  },
+  flex: {
+    flex: 1,
+  },
+  log: {
+    gap: SPACING.xs,
+  },
+  logRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    minHeight: 52,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+  },
+  logOutcome: {
+    fontSize: 16,
+    fontWeight: '900',
+    width: 18,
+  },
+  logRival: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  logDate: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  logStats: {
+    color: COLORS.text,
+    fontSize: 13,
   },
   notes: {
     color: COLORS.text,

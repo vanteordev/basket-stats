@@ -32,6 +32,17 @@ export default function RootLayout() {
           <Stack.Screen name="jugador/[id]" options={{ ...HEADER_OPTIONS, title: 'Ficha del jugador' }} />
           <Stack.Screen name="jugador/editar/[id]" options={{ ...HEADER_OPTIONS, title: 'Editar jugador' }} />
           <Stack.Screen name="partido/preparar" options={{ ...HEADER_OPTIONS, title: 'Nuevo partido' }} />
+          <Stack.Screen name="partido/directo/[id]" options={{ headerShown: false, gestureEnabled: false, animation: 'default' }} />
+          <Stack.Screen name="partido/[id]" options={{ ...HEADER_OPTIONS, title: 'Resumen del partido' }} />
+          <Stack.Screen name="partido/jugadas/[id]" options={{ ...HEADER_OPTIONS, title: 'Jugada a jugada' }} />
+          <Stack.Screen name="partido/imagen/[id]" options={{ ...HEADER_OPTIONS, title: 'Imagen del resultado' }} />
+          <Stack.Screen name="partido/video/[id]" options={{ ...HEADER_OPTIONS, title: 'Vídeo del partido' }} />
+          <Stack.Screen name="comparar-temporadas" options={{ ...HEADER_OPTIONS, title: 'Comparar temporadas' }} />
+          <Stack.Screen name="entrenamientos/index" options={{ ...HEADER_OPTIONS, title: 'Entrenamientos' }} />
+          <Stack.Screen name="entrenamientos/ejercicios" options={{ ...HEADER_OPTIONS, title: 'Ejercicios' }} />
+          <Stack.Screen name="entrenamientos/ejercicio/[id]" options={{ ...HEADER_OPTIONS, title: 'Ejercicio' }} />
+          <Stack.Screen name="entrenamientos/nuevo" options={{ ...HEADER_OPTIONS, title: 'Planificar entrenamiento' }} />
+          <Stack.Screen name="entrenamientos/[id]" options={{ ...HEADER_OPTIONS, title: 'Entrenamiento' }} />
           <Stack.Screen name="copia-seguridad" options={{ ...HEADER_OPTIONS, title: 'Copia de seguridad' }} />
           <Stack.Screen name="restaurar" options={{ ...HEADER_OPTIONS, title: 'Restaurar copia' }} />
           <Stack.Screen name="bloqueo" options={{ ...HEADER_OPTIONS, title: 'Bloqueo' }} />

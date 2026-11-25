@@ -10,7 +10,6 @@ import TabScreen from '@/components/TabScreen';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { getLastPlayedMatch, getNextMatch, type Match } from '@/db/matches';
 import { listRoster } from '@/db/players';
-import { comingSoon } from '@/lib/soon';
 import { goToNewMatch } from '@/lib/subscription';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
@@ -64,15 +63,22 @@ export default function Inicio() {
 
         {next && (
           <View style={styles.block}>
-            <Text style={styles.sectionTitle}>Próximo partido</Text>
-            <MatchCard match={next} onPress={() => router.push({ pathname: '/partido/preparar', params: { id: next.id } })} />
+            <Text style={styles.sectionTitle}>{next.status === 'en_juego' ? 'Partido en juego' : 'Próximo partido'}</Text>
+            <MatchCard
+              match={next}
+              onPress={() =>
+                next.status === 'en_juego'
+                  ? router.push({ pathname: '/partido/directo/[id]', params: { id: next.id } })
+                  : router.push({ pathname: '/partido/preparar', params: { id: next.id } })
+              }
+            />
           </View>
         )}
 
         <View style={styles.block}>
           <Text style={styles.sectionTitle}>Último partido</Text>
           {last ? (
-            <MatchCard match={last} onPress={() => comingSoon('Resumen del partido')} />
+            <MatchCard match={last} onPress={() => router.push({ pathname: '/partido/[id]', params: { id: last.id } })} />
           ) : (
             <View style={styles.card}>
               <Text style={styles.cardEmpty}>Todavía no hay partidos jugados.</Text>
@@ -85,6 +91,7 @@ export default function Inicio() {
           <QuickLink icon="people" label="Plantilla" href="/plantilla" />
           <QuickLink icon="basketball" label="Partidos" href="/partidos" />
           <QuickLink icon="stats-chart" label="Estadísticas" href="/estadisticas" />
+          <QuickLink icon="barbell" label="Entrenamientos" href="/entrenamientos" />
           <QuickLink icon="settings" label="Ajustes" href="/ajustes" />
         </View>
       </View>

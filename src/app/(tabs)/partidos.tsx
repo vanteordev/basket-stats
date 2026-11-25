@@ -11,7 +11,6 @@ import { useCurrentTeam } from '@/context/CurrentTeam';
 import { listMatches, type Match } from '@/db/matches';
 import { listSeasons, type SeasonListItem } from '@/db/teams';
 import { matchOutcome } from '@/lib/matchRules';
-import { comingSoon } from '@/lib/soon';
 import { goToNewMatch } from '@/lib/subscription';
 import { COLORS, SPACING } from '@/theme';
 
@@ -61,7 +60,8 @@ export default function Partidos() {
   );
 
   const open = (m: Match) => {
-    if (m.status === 'finalizado') comingSoon('Resumen del partido');
+    if (m.status === 'finalizado') router.push({ pathname: '/partido/[id]', params: { id: m.id } });
+    else if (m.status === 'en_juego') router.push({ pathname: '/partido/directo/[id]', params: { id: m.id } });
     else router.push({ pathname: '/partido/preparar', params: { id: m.id } });
   };
 
