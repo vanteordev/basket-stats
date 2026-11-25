@@ -1,5 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   label: string;
@@ -10,11 +10,15 @@ type Props = {
   loading?: boolean;
 };
 
-/** Botón grande y fácil de pulsar (mínimo 52 px de alto). PROVISIONAL. */
+/**
+ * Botón grande y fácil de pulsar (mínimo 52 px de alto).
+ * Con "Letra y formas: Apple": cápsula de 50 pt; el secundario es gris con el texto del color de acento
+ * (estilo "gray" de Apple) y la letra es Headline (17 semibold).
+ */
 export default function PrimaryButton({ label, onPress, variant = 'primary', disabled, loading }: Props) {
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
-  const textColor = isPrimary ? COLORS.primaryText : isDanger ? '#FFFFFF' : COLORS.text;
+  const textColor = isPrimary ? COLORS.primaryText : isDanger ? '#FFFFFF' : APPLE_UI ? COLORS.primary : COLORS.text;
   return (
     <Pressable
       onPress={onPress}
@@ -37,9 +41,9 @@ export default function PrimaryButton({ label, onPress, variant = 'primary', dis
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   base: {
-    minHeight: 52,
+    minHeight: APPLE_UI ? 50 : 52,
     borderRadius: RADIUS.pill,
     paddingHorizontal: SPACING.lg,
     alignItems: 'center',
@@ -48,17 +52,19 @@ const styles = StyleSheet.create({
   primary: {
     backgroundColor: COLORS.primary,
   },
-  secondary: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-  },
+  secondary: APPLE_UI
+    ? { backgroundColor: COLORS.fill }
+    : {
+        backgroundColor: 'transparent',
+        borderWidth: 1.5,
+        borderColor: COLORS.border,
+      },
   danger: {
     backgroundColor: COLORS.danger,
   },
   label: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: APPLE_UI ? '600' : '700',
     textAlign: 'center',
   },
 });

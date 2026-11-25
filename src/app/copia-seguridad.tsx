@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Notice from '@/components/Notice';
@@ -9,7 +9,7 @@ import { Row, Section, SwitchRow } from '@/components/SettingsList';
 import { getSetting, setSetting } from '@/db/teams';
 import { shareBackup } from '@/lib/backup/files';
 import { formatDisplayDate, toIsoDate } from '@/lib/dates';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Pasos de la guía de la copia manual */
 const GUIDE = [
@@ -147,7 +147,7 @@ function Steps({ steps }: { steps: string[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   status: {
     padding: SPACING.lg,
     borderRadius: RADIUS.lg,

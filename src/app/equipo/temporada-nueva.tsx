@@ -13,7 +13,7 @@ import { listRoster, type RosterPlayer } from '@/db/players';
 import { createSeason, listSeasons, type SeasonListItem } from '@/db/teams';
 import { nextSeason, parseSeason } from '@/lib/seasons';
 import { playerFullName } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /**
  * Pantalla 6 (nueva) — Crear temporada. Propone la siguiente a la más reciente y ofrece copiar
@@ -139,7 +139,7 @@ export default function NuevaTemporada() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

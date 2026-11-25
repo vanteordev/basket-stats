@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Notice from '@/components/Notice';
@@ -20,7 +20,7 @@ import { computeAdvanced, emptyBox, pct, fga, fgm, reb } from '@/lib/stats/engin
 import { periodLabel } from '@/lib/stats/events';
 import type { PlayedMatch } from '@/lib/stats/season';
 import { playerShortName } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const TABS = [
   { value: 'resumen', label: 'Resumen' },
@@ -269,7 +269,7 @@ export default function ResumenPartido() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

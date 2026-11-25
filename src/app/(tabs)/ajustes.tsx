@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { Row, Section } from '@/components/SettingsList';
@@ -6,7 +6,7 @@ import TabScreen from '@/components/TabScreen';
 import { goToTeamSelection } from '@/components/TeamHeader';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { soon } from '@/lib/soon';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 /** Pestaña Ajustes: equipo, temporadas, datos (copia), app (bloqueo, suscripción, privacidad). */
 export default function Ajustes() {
@@ -54,7 +54,7 @@ export default function Ajustes() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   content: {
     gap: SPACING.lg,
   },

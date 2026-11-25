@@ -12,7 +12,7 @@ import { deleteAllData } from '@/db/teams';
 import { deleteAllImages, openAppSettings } from '@/lib/images';
 import { disableLock } from '@/lib/lock/store';
 import { soon } from '@/lib/soon';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const DELETE_ALL_WORD = 'BORRAR';
 
@@ -88,7 +88,7 @@ export default function Privacidad() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   hero: {
     alignItems: 'center',
     gap: SPACING.md,

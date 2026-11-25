@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Piezas de formulario reutilizables. PROVISIONAL (estilo MVP). */
 
@@ -84,7 +84,7 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   field: {
     gap: SPACING.sm,
   },
@@ -106,9 +106,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   input: {
-    minHeight: 50,
+    minHeight: APPLE_UI ? 44 : 50,
     borderRadius: RADIUS.md,
-    borderWidth: 1.5,
+    // Apple: campo blanco sin borde sobre el fondo gris
+    borderWidth: APPLE_UI ? 0 : 1.5,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
     color: COLORS.text,
@@ -116,6 +117,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
   },
   inputError: {
+    borderWidth: 1.5,
     borderColor: COLORS.danger,
   },
   chips: {
@@ -127,9 +129,9 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.pill,
-    borderWidth: 1.5,
+    borderWidth: APPLE_UI ? 0 : 1.5,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    backgroundColor: APPLE_UI ? COLORS.fill : COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -148,8 +150,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.textMuted,
     fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontWeight: APPLE_UI ? '400' : '800',
+    letterSpacing: APPLE_UI ? 0 : 1,
     textTransform: 'uppercase',
     marginTop: SPACING.md,
   },

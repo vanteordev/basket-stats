@@ -4,7 +4,7 @@ import Court from '@/components/Court';
 import PrimaryButton from '@/components/PrimaryButton';
 import { isThree } from '@/lib/stats/court';
 import { validLineup } from '@/lib/stats/live';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Hoja inferior común de las ventanas del directo */
 function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
@@ -254,7 +254,7 @@ export function ActionSheet({ visible, title, items, onClose }: { visible: boole
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',

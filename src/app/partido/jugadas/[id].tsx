@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,7 +12,7 @@ import { maskTimeInput } from '@/lib/dates';
 import { EVENT_STAT, eventLabel, eventPoints, formatClock, isShot, lineupOf, periodLabel, type GameEvent, type Side, type StatEventType } from '@/lib/stats/events';
 import { runningScore, seqForInsert } from '@/lib/stats/live';
 import { playerShortName } from '@/lib/text';
-import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 const FILTERS = [
   { value: 'todas', label: 'Todas' },
@@ -319,7 +319,7 @@ export default function Jugadas() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

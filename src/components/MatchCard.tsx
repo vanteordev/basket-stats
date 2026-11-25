@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { matchTypeLabel, type Match } from '@/db/matches';
 import { formatMatchDate } from '@/lib/dates';
 import { matchOutcome } from '@/lib/matchRules';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const OUTCOME = {
   victoria: { label: 'V', color: COLORS.success },
@@ -50,7 +50,7 @@ export default function MatchCard({ match, onPress }: { match: Match; onPress: (
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   card: {
     flexDirection: 'row',
     alignItems: 'center',

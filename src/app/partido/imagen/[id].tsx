@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { captureRef } from 'react-native-view-shot';
@@ -15,7 +15,7 @@ import { formatMatchDate } from '@/lib/dates';
 import { readableTextColor } from '@/lib/colors';
 import { resultCard } from '@/lib/stats/resultCard';
 import { playerShortName } from '@/lib/text';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 import { withLockPaused } from '@/lib/lock/pause';
 
 /**
@@ -126,7 +126,7 @@ export default function ImagenResultado() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

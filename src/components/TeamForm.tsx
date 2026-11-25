@@ -18,7 +18,7 @@ import { CATEGORIES, GENDERS, type Category, type Gender } from '@/db/teams';
 import { TEAM_COLORS } from '@/lib/colors';
 import { parseSeason } from '@/lib/seasons';
 import { openAppSettings, pickSquareImage, type PickSource } from '@/lib/images';
-import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 export type TeamFormValues = {
   /** Escudo: ruta guardada (al editar) o imagen temporal recién elegida. null = sin escudo */
@@ -246,7 +246,7 @@ export default function TeamForm({ initialValues, showSeason, submitLabel, onSub
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   flex: {
     flex: 1,
     backgroundColor: COLORS.background,

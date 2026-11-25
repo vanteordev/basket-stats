@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import Notice from '@/components/Notice';
 import Screen from '@/components/Screen';
@@ -8,7 +8,7 @@ import { ChipGroup, Field } from '@/components/form';
 import { useLock } from '@/context/Lock';
 import { LOCK_AFTER_OPTIONS } from '@/lib/lock/logic';
 import { authenticate, biometricSupport, saveLockOptions, type BiometricSupport } from '@/lib/lock/store';
-import { SPACING } from '@/theme';
+import { createStyles, SPACING } from '@/theme';
 
 type LockAfter = (typeof LOCK_AFTER_OPTIONS)[number]['value'];
 
@@ -88,7 +88,7 @@ export default function Bloqueo() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   block: {
     gap: SPACING.sm,
   },

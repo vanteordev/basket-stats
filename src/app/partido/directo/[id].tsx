@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -40,7 +40,7 @@ import {
 } from '@/lib/stats/live';
 import { playerShortName } from '@/lib/text';
 import { readableTextColor } from '@/lib/colors';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type ActionDef = { type: StatEventType; made?: boolean; label: string; tone?: 'made' | 'miss' };
 
@@ -566,7 +566,7 @@ function BarButton({ icon, label, onPress }: { icon: React.ComponentProps<typeof
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

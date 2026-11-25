@@ -654,3 +654,23 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
   - `jest.setup.tsx`: simulacro de `expo-sqlite/kv-store`.
 - **Pruebas:** +4 (`design-test.ts`). **Total: 273, todas en verde.** `tsc` OK, `eslint` 0 problemas, `expo export` iOS/Android OK.
 - **Cómo usarlo:** en el móvil, el botón 🎨 abajo a la izquierda → elegir opciones → Aplicar. La app se reinicia desde la carga, así que se ve también la transición.
+
+### Sesión 5 (cont.) — Estética 3 · Apple
+- **Petición:** "probemos otra estética… todo estilo Apple, muy limpio, fluido y cada cosa en su espacio; antes investiga bien en las fuentes oficiales de Apple".
+- **Otra conversación en paralelo:** el usuario preguntó si podía abrir otra para un cambio que no es de estética. Se le explicó el riesgo (misma carpeta y rama; BITACORA y PROYECTO compartidos) y las dos opciones: esperar a que esto esté subido o usar un *git worktree*. Lo hará más tarde.
+- **Investigación:** dos subagentes leyeron las Human Interface Guidelines oficiales, en la versión JSON de `developer.apple.com/tutorials/data/design/human-interface-guidelines/<página>.json`, porque la web se pinta con JS. Resumen y decisiones en PROYECTO.md §4.3, "Estética 3 · Apple". El usuario aprobó el plan.
+- **Código:**
+  - `src/design/options.ts`: aspectos nuevos (`appearance`, `accent`, `ui`, `loadingScreen`); `paletteFor(design, esquemaDelMóvil)`; paletas Apple clara/oscura con acento naranja/azul; `PRESETS` (estéticas 1, 2 y 3); `DEFAULT_DESIGN` sigue siendo la 2.
+  - `src/theme.ts`: `APPLE_UI`, `SPACING`/`RADIUS` según el diseño, `TYPE` (escala de Apple), `appleStyle()` y **`createStyles()`**; `HEADER_OPTIONS` con flecha de atrás sin texto y del color de acento.
+  - **58 archivos** pasan de `StyleSheet.create` a `createStyles`, con un script que también arregla los imports.
+  - Componentes con versión Apple: `SettingsList` (filas tipo Ajustes, `RowIcon`, separador tras el icono, interruptor verde), `PrimaryButton`, `SmallButton`, `form` (campos, chips, título de sección), `Notice`, `Screen` (pie sin raya), `TabScreen`, `TeamHeader` y `(tabs)/_layout` (pestañas).
+  - `index.tsx`: carga de 2 botes, 1 bote o ninguna. `equipos.tsx`: con "Reducir movimiento", fundido en vez de lateral (`AccessibilityInfo.isReduceMotionEnabled`).
+  - `DesignSwitcher`: "Estéticas completas" de un toque, encima de los aspectos sueltos, con notas.
+  - `app.json`: `userInterfaceStyle: "automatic"`; `npx expo install expo-system-ui`.
+    - **Incidencia:** al editar `app.json` con PowerShell 5.1 se rompieron las tildes y se añadió un BOM. Se restauró con `git checkout` y se rehizo con Python. **No editar JSON con `Set-Content` en este entorno.**
+  - `jest.setup.tsx`: con `TEST_DESIGN` el simulacro de kv-store devuelve ese diseño.
+- **Verificación:**
+  - `tsc` OK; `eslint` 0 problemas;
+  - `jest` 276/276 con el diseño por defecto **y también 276/276 con Apple oscuro** (comprobado que se aplicaba: fondo `#000000`, `APPLE_UI` true);
+  - `expo export` iOS 1473 / Android 1466 OK; `expo-doctor` 20/20.
+- **Siguiente paso:** el usuario prueba "3 · Apple" desde 🎨 (también en modo oscuro y con el acento azul). Después, repaso pantalla a pantalla en orden y detalles finos (alertas informativas, títulos grandes, barra de pestañas de cristal).

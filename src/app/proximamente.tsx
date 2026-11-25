@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 /**
  * Pantalla provisional para funciones que aún no están hechas.
@@ -20,7 +20,7 @@ export default function Proximamente() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

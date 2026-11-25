@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,7 +18,7 @@ import { commonStats, seasonOpponentMode } from '@/lib/stats/season';
 import { DRILLS, drillById } from '@/lib/training/drills';
 import { fitsPlayers, planMinutes, planSession, type PlanItem } from '@/lib/training/planner';
 import DrillCard from '@/components/training/DrillCard';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 const DURATIONS = [
   { value: '60', label: '60 min' },
@@ -155,7 +155,7 @@ export default function NuevoEntrenamiento() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',

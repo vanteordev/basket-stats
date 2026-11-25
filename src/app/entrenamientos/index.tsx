@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -10,7 +10,7 @@ import { Row, Section } from '@/components/SettingsList';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { listTrainings, trainingPlan, type Training } from '@/db/trainings';
 import { formatMatchDate } from '@/lib/dates';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** v2 (funcionalidad 14) — Entrenamientos: planificados + acceso a la biblioteca de ejercicios. */
 export default function Entrenamientos() {
@@ -52,7 +52,7 @@ export default function Entrenamientos() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   title: {
     color: COLORS.textMuted,
     fontSize: 13,

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { DevSettings, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { DevSettings, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Storage } from 'expo-sqlite/kv-store';
-import { DEFAULT_DESIGN, DESIGN_ASPECTS, DEV_DESIGN_KEY, type Design } from '@/design/options';
-import { COLORS, DESIGN, RADIUS, SPACING } from '@/theme';
+import { DEFAULT_DESIGN, DESIGN_ASPECTS, DEV_DESIGN_KEY, PRESETS, type Design } from '@/design/options';
+import { COLORS, createStyles, DESIGN, RADIUS, SPACING } from '@/theme';
 
 /**
  * SOLO DURANTE EL DESARROLLO: botón 🎨 flotante para cambiar la estética de la app entre las
@@ -18,7 +18,8 @@ export default function DesignSwitcher() {
 
   if (!__DEV__) return null;
 
-  const changed = DESIGN_ASPECTS.some((a) => choice[a.key] !== DESIGN[a.key]);
+  const same = (a: Design, b: Design) => DESIGN_ASPECTS.every((x) => a[x.key] === b[x.key]);
+  const changed = !same(choice, DESIGN);
 
   const apply = (design: Design) => {
     Storage.setItemSync(DEV_DESIGN_KEY, JSON.stringify(design));
@@ -44,9 +45,30 @@ export default function DesignSwitcher() {
           <Pressable style={styles.sheet} onPress={() => {}}>
             <Text style={styles.title}>Diseño (solo en desarrollo)</Text>
             <ScrollView contentContainerStyle={styles.content}>
+              <View style={styles.aspect}>
+                <Text style={styles.aspectLabel}>Estéticas completas</Text>
+                <View style={styles.presets}>
+                  {PRESETS.map((p) => {
+                    const selected = same(choice, p.design);
+                    return (
+                      <Pressable
+                        key={p.id}
+                        onPress={() => setChoice(p.design)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        style={[styles.preset, selected && styles.presetSelected]}
+                      >
+                        <Text style={[styles.presetText, selected && { color: COLORS.primaryText }]}>{p.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <Text style={styles.note}>O combina cada aspecto a tu gusto:</Text>
+              </View>
               {DESIGN_ASPECTS.map((aspect) => (
                 <View key={aspect.key} style={styles.aspect}>
                   <Text style={styles.aspectLabel}>{aspect.label}</Text>
+                  {'note' in aspect && <Text style={styles.note}>{aspect.note}</Text>}
                   {Object.entries(aspect.options).map(([id, opt]) => {
                     const selected = choice[aspect.key] === id;
                     const isDefault = DEFAULT_DESIGN[aspect.key] === id;
@@ -87,7 +109,7 @@ export default function DesignSwitcher() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   fab: {
     position: 'absolute',
     left: SPACING.sm,
@@ -139,6 +161,31 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
+  },
+  presets: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  preset: {
+    minHeight: 44,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetSelected: {
+    backgroundColor: COLORS.primary,
+  },
+  presetText: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  note: {
+    color: COLORS.textMuted,
+    fontSize: 13,
   },
   option: {
     flexDirection: 'row',

@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { Pressable, Text } from 'react-native';
+import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   label: string;
@@ -16,7 +16,7 @@ export default function SmallButton({ label, onPress, variant = 'default' }: Pro
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        danger && { borderColor: COLORS.danger },
+        danger && !APPLE_UI && { borderColor: COLORS.danger },
         pressed && { opacity: 0.7 },
       ]}
     >
@@ -25,19 +25,20 @@ export default function SmallButton({ label, onPress, variant = 'default' }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   button: {
     minHeight: 44,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.pill,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    // Apple: botón gris sin borde con el texto del color de acento
+    ...(APPLE_UI
+      ? { backgroundColor: COLORS.fill }
+      : { borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.surface }),
   },
   text: {
-    color: COLORS.text,
+    color: APPLE_UI ? COLORS.primary : COLORS.text,
     fontSize: 15,
     fontWeight: '600',
   },

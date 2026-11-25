@@ -1,6 +1,6 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { readableTextColor } from '@/lib/colors';
-import { COLORS } from '@/theme';
+import { COLORS, createStyles } from '@/theme';
 import { imageUri } from '@/lib/imageUri';
 
 type Props = {
@@ -37,7 +37,7 @@ export default function PlayerAvatar({ size, photoUri, number, color }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   photo: {
     borderWidth: 2,
     borderColor: COLORS.border,

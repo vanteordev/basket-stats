@@ -1,6 +1,6 @@
 # Pruebas de Basket Stats
 
-> Última actualización: 2026-11-25 (sesión 5) · **273 pruebas automáticas, todas en verde.**
+> Última actualización: 2026-11-25 (sesión 5) · **276 pruebas automáticas, todas en verde.**
 >
 > Criterio: todo lo que se puede comprobar en el portátil se prueba automáticamente. A mano solo quedan
 > las cosas que dependen del móvil de verdad: la cámara, el reloj real, el vídeo, el menú Compartir y cómo se ve.
@@ -28,7 +28,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 
 ---
 
-## 2. Pruebas automáticas (273)
+## 2. Pruebas automáticas (276)
 
 ### Lógica pura (cálculos y reglas)
 
@@ -40,7 +40,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 | `season-analysis-test.ts` | 20 | **Temporada**: balance, racha, jugadores (partidos jugados con y sin cambios), quintetos sumados, estadísticas comunes. **Análisis automático**: rebote ofensivo (con "en las derrotas os pasa en el X%"), tiros libres, triples, pérdidas, parcial en contra, ventaja desperdiciada, eliminado por faltas, máximo anotador, banquillo, juego de pase, mejor quinteto, orden de las frases, temas a trabajar. **Análisis de temporada**: victorias frente a derrotas y máximo anotador. |
 | `features-test.ts` | 33 | **Cancha**: triple o no, zonas (pintura, media, triple esquina/frontal), tiros por zona. **Columnas** de la tabla según lo registrado (y totales/promedios). **PDF** de partido, jugador, temporada y plantilla (HTML correcto y protegido contra caracteres raros). **Imagen** del resultado. **Comparar temporadas.** Marcador acumulado. **Ejercicios**: completos, hay para cada objetivo, filtros. **Planificador**: calentamiento al principio, parte final al final, no se pasa del tiempo, prioriza objetivos, respeta la asistencia, sin repetir. **Vídeo**: reconoce enlaces de YouTube/Drive/archivo/mp4, sincronización y saltos. |
 | `lock-test.ts` | 11 | **Bloqueo.** Cuándo se vuelve a pedir el PIN (Al salir / 1 / 5 / 15 min). Esperas tras 5 fallos (30 s → 15 min). La cámara, Compartir… no cuentan como salir. **PIN en el llavero**: crear, comprobar, cambiar, quitar, opciones. El PIN nunca se guarda tal cual. Un PIN de una instalación anterior no bloquea. Los fallos se recuerdan y se reinician. |
-| `design-test.ts` | 4 | **Botón 🎨 de diseño** (solo desarrollo): sin nada guardado se usa el diseño elegido; los aspectos se combinan; una opción que ya no existe vuelve a la elegida; todas las paletas tienen los mismos colores. |
+| `design-test.ts` | 7 | **Diseños del botón 🎨** (solo desarrollo): sin nada guardado se usa el diseño elegido; aspectos combinables; una opción que ya no existe vuelve a la elegida; las estéticas completas usan opciones que existen; todas las combinaciones de colores están completas; Apple automática sigue al modo del móvil; **la letra se ajusta a la escala de Apple** sin tocar las cifras grandes. Además, `TEST_DESIGN='<json>' npx jest` pasa TODAS las pruebas con otro diseño (hecho con Apple oscuro: 276/276). |
 | `dates-test.ts` | 19 | Fechas dd/mm/aaaa (bisiestos, días imposibles), edad, horas, máscaras de escritura. |
 | `seasons-test.ts` | 10 | Temporada actual (desde julio cuenta la siguiente), formato `2026/27`, años seguidos, siguiente temporada. |
 | `text-test.ts` | 10 | Comparar sin tildes ni mayúsculas, iniciales del escudo, nombre corto del jugador. |

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import PrimaryButton from '@/components/PrimaryButton';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { getTeam, type Team } from '@/db/teams';
-import { COLORS, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 /**
  * Confirmación tras crear un equipo: ofrece añadir jugadores ya o dejarlo para más tarde.
@@ -75,7 +75,7 @@ export default function EquipoCreado() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   safe: {
     flex: 1,
     backgroundColor: COLORS.background,

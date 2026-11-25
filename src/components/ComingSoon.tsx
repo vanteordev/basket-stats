@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, SPACING } from '@/theme';
+import { Text, View } from 'react-native';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 /** Bloque "en construcción" para secciones que aún no están hechas. PROVISIONAL. */
 export default function ComingSoon({ title, description }: { title: string; description?: string }) {
@@ -12,7 +12,7 @@ export default function ComingSoon({ title, description }: { title: string; desc
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   container: {
     flex: 1,
     alignItems: 'center',

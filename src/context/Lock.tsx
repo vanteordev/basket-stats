@@ -5,7 +5,7 @@ import LockScreen from '@/components/lock/LockScreen';
 import { LOCK_DISABLED, shouldLockOnReturn, type LockConfig } from '@/lib/lock/logic';
 import { isLockPaused } from '@/lib/lock/pause';
 import { loadLockConfig } from '@/lib/lock/store';
-import { COLORS } from '@/theme';
+import { COLORS, createStyles } from '@/theme';
 
 type LockValue = {
   config: LockConfig;
@@ -94,7 +94,7 @@ export function useLock() {
   return ctx;
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   cover: {
     ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.background,

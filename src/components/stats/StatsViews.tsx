@@ -9,7 +9,7 @@ import type { StatKey } from '@/lib/stats/catalog';
 import { visibleColumns } from '@/lib/stats/columns';
 import { shotsByZone, ZONE_LABELS, type Zone } from '@/lib/stats/court';
 import { formatMinutes, type Box, type LineupStats, type ShotPoint } from '@/lib/stats/engine';
-import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 // --- Box score -------------------------------------------------------------------
 
@@ -276,7 +276,7 @@ export function Block({ title, children, right }: { title: string; children: Rea
 const CELL = 52;
 const NAME = 120;
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   tableBox: {
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,

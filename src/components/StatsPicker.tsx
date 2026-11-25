@@ -1,10 +1,10 @@
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Notice from '@/components/Notice';
 import PrimaryButton from '@/components/PrimaryButton';
 import { Section, SwitchRow } from '@/components/SettingsList';
 import { lostMetrics, STAT_ITEMS, type OpponentMode, type StatKey } from '@/lib/stats/catalog';
-import { COLORS, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -67,7 +67,7 @@ export function LostMetricsNotice({ enabled, opponentMode }: { enabled: StatKey[
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

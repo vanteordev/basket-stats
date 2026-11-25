@@ -1,18 +1,23 @@
 /**
  * Opciones de diseño que se van probando con el usuario (ajuste visual, PROYECTO.md §4.3).
  *
- * Cada ASPECTO (colores, transiciones…) tiene varias opciones. Durante el desarrollo se combinan
- * desde el botón 🎨 de la app (components/dev/DesignSwitcher.tsx); en la app publicada se usa
- * siempre DEFAULT_DESIGN. Para probar algo nuevo: añadir una opción aquí (y su efecto donde toque).
+ * Cada ASPECTO (colores, letra y formas, transiciones…) tiene varias opciones que se combinan.
+ * Durante el desarrollo se eligen con el botón 🎨 de la app (components/dev/DesignSwitcher.tsx);
+ * en la app publicada se usa siempre DEFAULT_DESIGN. Para probar algo nuevo: añadir una opción aquí
+ * (y su efecto donde toque), sin borrar las anteriores.
  *
  * Este archivo no importa nada de la app (lo usa theme.ts al arrancar).
  */
 
 export type Palette = {
+  /** Fondo de la pantalla */
   background: string;
+  /** Tarjetas y bloques sobre el fondo */
   surface: string;
   surfacePressed: string;
   border: string;
+  /** Relleno suave de botones secundarios, chips… */
+  fill: string;
   primary: string;
   /** Texto sobre el color principal */
   primaryText: string;
@@ -26,16 +31,18 @@ export type Palette = {
   success: string;
 };
 
-/** Colores de la app */
-export const PALETTES = {
+type Scheme = 'light' | 'dark';
+
+/** Colores fijos (estéticas 1 y 2) */
+const FIXED_PALETTES: Record<'oscuro' | 'claro', { statusBar: 'light' | 'dark'; colors: Palette }> = {
   oscuro: {
-    label: 'Azul oscuro (original)',
     statusBar: 'light',
     colors: {
       background: '#0F1B2D',
       surface: '#182A42',
       surfacePressed: '#22395A',
       border: '#2B4366',
+      fill: '#182A42',
       primary: '#F2A65A',
       primaryText: '#1A1206',
       text: '#F4F6FA',
@@ -48,13 +55,13 @@ export const PALETTES = {
     },
   },
   claro: {
-    label: 'Blanco',
     statusBar: 'dark',
     colors: {
       background: '#FFFFFF',
       surface: '#F2F4F8',
       surfacePressed: '#E3E8EF',
       border: '#DCE2EA',
+      fill: '#F2F4F8',
       // Naranja algo más intenso que el de la paleta oscura, para que se lea sobre blanco
       primary: '#E8772E',
       primaryText: '#FFFFFF',
@@ -67,27 +74,127 @@ export const PALETTES = {
       success: '#2E9E4F',
     },
   },
-} satisfies Record<string, { label: string; statusBar: 'light' | 'dark'; colors: Palette }>;
+};
 
-/** Cómo se pasa de la pantalla de carga a "Elige equipo" */
+/**
+ * Colores de Apple (Human Interface Guidelines → Color): fondo agrupado (systemGroupedBackground)
+ * con bloques en secondarySystemGroupedBackground, separadores y grises del sistema.
+ * Los colores que van como TEXTO se oscurecen un poco donde hace falta para llegar al contraste que
+ * pide Apple (4,5:1 en texto normal, 3:1 en negrita).
+ */
+const APPLE_BASE: Record<Scheme, Omit<Palette, 'primary' | 'primaryText'>> = {
+  light: {
+    background: '#F2F2F7',
+    surface: '#FFFFFF',
+    surfacePressed: '#E5E5EA',
+    border: '#C6C6C8',
+    fill: 'rgba(118,118,128,0.12)',
+    text: '#000000',
+    textMuted: '#6E6E73',
+    ball: '#E8772E',
+    ballSeam: '#2A1608',
+    badgeFill: '#1E3A5F',
+    danger: '#E5302F',
+    success: '#248A3D',
+  },
+  dark: {
+    background: '#000000',
+    surface: '#1C1C1E',
+    surfacePressed: '#2C2C2E',
+    border: '#38383A',
+    fill: 'rgba(118,118,128,0.24)',
+    text: '#FFFFFF',
+    textMuted: '#98989F',
+    ball: '#E8772E',
+    ballSeam: '#2A1608',
+    badgeFill: '#1E3A5F',
+    danger: '#FF4245',
+    success: '#30D158',
+  },
+};
+
+/** Color de acento con Apple (claro / oscuro) y el texto que va encima */
+const APPLE_ACCENTS: Record<'naranja' | 'azul', Record<Scheme, { primary: string; primaryText: string }>> = {
+  naranja: {
+    light: { primary: '#D9661F', primaryText: '#FFFFFF' },
+    dark: { primary: '#FF9230', primaryText: '#1A1206' },
+  },
+  azul: {
+    light: { primary: '#007AFF', primaryText: '#FFFFFF' },
+    dark: { primary: '#0A84FF', primaryText: '#FFFFFF' },
+  },
+};
+
+// --- Aspectos que se eligen con 🎨 ---------------------------------------------------
+
+export const PALETTE_OPTIONS = {
+  oscuro: { label: 'Azul oscuro (original)' },
+  claro: { label: 'Blanco' },
+  apple: { label: 'Apple: gris muy claro con bloques blancos' },
+};
+export const APPEARANCE_OPTIONS = {
+  clara: { label: 'Clara' },
+  oscura: { label: 'Oscura' },
+  auto: { label: 'Automática (según el móvil)' },
+};
+export const ACCENT_OPTIONS = {
+  naranja: { label: 'Naranja baloncesto' },
+  azul: { label: 'Azul Apple' },
+};
+export const UI_OPTIONS = {
+  original: { label: 'Original' },
+  apple: { label: 'Apple: escala de letra, listas, botones cápsula' },
+};
+export const LOADING_SCREEN_OPTIONS = {
+  balon: { label: 'Balón botando (1,8 s)' },
+  corta: { label: 'Corta (0,9 s)' },
+  ninguna: { label: 'Sin pantalla de carga (Apple)' },
+};
 export const LOADING_EXITS = {
   fundido: { label: 'Fundido (original)' },
   lateral: { label: 'Lateral, como pasar una foto' },
 };
 
 export type Design = {
-  palette: keyof typeof PALETTES;
+  palette: keyof typeof PALETTE_OPTIONS;
+  appearance: keyof typeof APPEARANCE_OPTIONS;
+  accent: keyof typeof ACCENT_OPTIONS;
+  ui: keyof typeof UI_OPTIONS;
+  loadingScreen: keyof typeof LOADING_SCREEN_OPTIONS;
   loadingExit: keyof typeof LOADING_EXITS;
 };
 
-/** El diseño elegido: el que lleva la app publicada y el que hay si no se ha tocado el botón 🎨 */
-export const DEFAULT_DESIGN: Design = { palette: 'claro', loadingExit: 'lateral' };
-
-/** Aspectos que salen en el selector 🎨, en orden */
+/** Aspectos que salen en el selector 🎨, en orden. `note`: aclaración bajo el título. */
 export const DESIGN_ASPECTS = [
-  { key: 'palette', label: 'Colores', options: PALETTES },
+  { key: 'palette', label: 'Colores', options: PALETTE_OPTIONS },
+  { key: 'appearance', label: 'Apariencia', note: 'Solo con los colores Apple', options: APPEARANCE_OPTIONS },
+  { key: 'accent', label: 'Color de acento', note: 'Solo con los colores Apple', options: ACCENT_OPTIONS },
+  { key: 'ui', label: 'Letra y formas', options: UI_OPTIONS },
+  { key: 'loadingScreen', label: 'Pantalla de carga', options: LOADING_SCREEN_OPTIONS },
   { key: 'loadingExit', label: 'Paso de la carga a «Elige equipo»', options: LOADING_EXITS },
 ] as const;
+
+/** Estéticas completas, para cambiar de una a otra con un toque */
+export const PRESETS: { id: string; label: string; design: Design }[] = [
+  {
+    id: 'e1',
+    label: '1 · Oscuro original',
+    design: { palette: 'oscuro', appearance: 'clara', accent: 'naranja', ui: 'original', loadingScreen: 'balon', loadingExit: 'fundido' },
+  },
+  {
+    id: 'e2',
+    label: '2 · Blanco',
+    design: { palette: 'claro', appearance: 'clara', accent: 'naranja', ui: 'original', loadingScreen: 'balon', loadingExit: 'lateral' },
+  },
+  {
+    id: 'e3',
+    label: '3 · Apple',
+    design: { palette: 'apple', appearance: 'auto', accent: 'naranja', ui: 'apple', loadingScreen: 'corta', loadingExit: 'lateral' },
+  },
+];
+
+/** El diseño elegido: el que lleva la app publicada y el que hay si no se ha tocado el botón 🎨 */
+export const DEFAULT_DESIGN: Design = PRESETS[1].design;
 
 /** Combina lo guardado con el diseño por defecto, ignorando opciones que ya no existan */
 export function resolveDesign(saved: unknown): Design {
@@ -98,6 +205,17 @@ export function resolveDesign(saved: unknown): Design {
     if (typeof v === 'string' && v in aspect.options) (d as Record<string, string>)[aspect.key] = v;
   }
   return d;
+}
+
+/** Colores y estilo de la barra de estado de un diseño (`systemScheme`: apariencia del móvil) */
+export function paletteFor(design: Design, systemScheme: Scheme | null | undefined): { colors: Palette; statusBar: 'light' | 'dark' } {
+  if (design.palette !== 'apple') return FIXED_PALETTES[design.palette];
+  const scheme: Scheme =
+    design.appearance === 'oscura' ? 'dark' : design.appearance === 'clara' ? 'light' : systemScheme === 'dark' ? 'dark' : 'light';
+  return {
+    colors: { ...APPLE_BASE[scheme], ...APPLE_ACCENTS[design.accent][scheme] },
+    statusBar: scheme === 'dark' ? 'light' : 'dark',
+  };
 }
 
 /** Clave donde se guarda la elección del botón 🎨 (solo desarrollo) */

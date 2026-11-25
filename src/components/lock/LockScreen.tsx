@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
@@ -21,7 +21,7 @@ import {
   type BiometricSupport,
   type Failures,
 } from '@/lib/lock/store';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 import PinPad from './PinPad';
 
 type Props = {
@@ -209,7 +209,7 @@ export default function LockScreen({ config, onUnlock, onWiped }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   link: {
     color: COLORS.primary,
     fontSize: 15,

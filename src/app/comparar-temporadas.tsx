@@ -8,7 +8,7 @@ import { useCurrentTeam } from '@/context/CurrentTeam';
 import { loadPlayedMatches } from '@/db/stats';
 import { listSeasons, type SeasonListItem } from '@/db/teams';
 import { compareSeasons, type ComparisonRow } from '@/lib/stats/compare';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Comparar dos temporadas del equipo: balance y promedios por partido, lado a lado. */
 export default function CompararTemporadas() {
@@ -71,7 +71,7 @@ export default function CompararTemporadas() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   table: {
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,

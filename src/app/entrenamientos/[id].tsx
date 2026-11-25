@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Screen from '@/components/Screen';
@@ -10,7 +10,7 @@ import { formatMatchDate } from '@/lib/dates';
 import { drillById } from '@/lib/training/drills';
 import { planMinutes } from '@/lib/training/planner';
 import DrillCard from '@/components/training/DrillCard';
-import { COLORS } from '@/theme';
+import { COLORS, createStyles } from '@/theme';
 
 /** Entrenamiento guardado: ejercicios en orden con sus minutos */
 export default function Entrenamiento() {
@@ -56,7 +56,7 @@ export default function Entrenamiento() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   notes: {
     color: COLORS.text,
     fontSize: 15,

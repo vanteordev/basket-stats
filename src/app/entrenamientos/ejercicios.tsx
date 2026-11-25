@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Notice from '@/components/Notice';
 import Screen from '@/components/Screen';
@@ -8,7 +8,7 @@ import { ChipGroup, Field } from '@/components/form';
 import { TOPIC_LABELS, type Topic } from '@/lib/stats/analysis';
 import DrillCard from '@/components/training/DrillCard';
 import { filterDrills, recommendDrills } from '@/lib/training/planner';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const TOPIC_OPTIONS = (Object.keys(TOPIC_LABELS) as Topic[]).map((t) => ({ value: t, label: TOPIC_LABELS[t] }));
 const DURATION_OPTIONS = [
@@ -68,7 +68,7 @@ export default function Ejercicios() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   block: {
     gap: SPACING.sm,
   },

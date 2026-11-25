@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   Easing,
@@ -19,7 +20,7 @@ import PrimaryButton from '@/components/PrimaryButton';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { categoryLabel, listTeams, type TeamListItem } from '@/db/teams';
-import { COLORS, DESIGN, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, DESIGN, RADIUS, SPACING } from '@/theme';
 
 /** A partir de este ancho (tablets) las tarjetas se muestran en 2 columnas */
 const TWO_COLUMNS_MIN_WIDTH = 700;
@@ -29,6 +30,7 @@ const TWO_COLUMNS_MIN_WIDTH = 700;
  * - "lateral": pasar una foto. La carga sale por la izquierda mientras esta pantalla entra por la
  *   derecha, a la vez. Rápida al principio y suave al final.
  * - "fundido": la carga se desvanece mientras aparece esta pantalla (la animación original).
+ * Si el móvil tiene "Reducir movimiento", siempre fundido (lo pide Apple: HIG → Accessibility).
  */
 const SLIDE_MS = 420;
 const SLIDE_EASING = Easing.bezier(0.22, 1, 0.36, 1);
@@ -52,12 +54,20 @@ export default function Equipos() {
   // --- Entrada animada (la navegación nativa de esta pantalla va sin animación: ver _layout) ---
   const params = useLocalSearchParams<{ entrada?: string; t?: string; logo?: string; color?: string; initials?: string }>();
   const fromLoading = params.entrada === 'carga';
-  const lateral = fromLoading && DESIGN.loadingExit === 'lateral';
+  // null = aún no se sabe si el móvil tiene "Reducir movimiento" (la animación espera a saberlo)
+  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(setReduceMotion)
+      .catch(() => setReduceMotion(false));
+  }, []);
+  const lateral = fromLoading && DESIGN.loadingExit === 'lateral' && reduceMotion === false;
   // 0 → 1: de la pantalla anterior a esta
   const [progress] = useState(() => new Animated.Value(0));
   const [showLoading, setShowLoading] = useState(fromLoading);
 
   useEffect(() => {
+    if (reduceMotion === null) return;
     const anim = Animated.timing(progress, {
       toValue: 1,
       duration: lateral ? SLIDE_MS : fromLoading ? CROSSFADE_MS : FADE_MS,
@@ -68,7 +78,7 @@ export default function Equipos() {
       if (finished) setShowLoading(false);
     });
     return () => anim.stop();
-  }, [fromLoading, lateral, progress]);
+  }, [fromLoading, lateral, progress, reduceMotion]);
 
   const contentStyle = lateral
     ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }
@@ -211,7 +221,7 @@ function TeamCard({ team, isLastUsed, loading, onOpen, onEdit }: TeamCardProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   stage: {
     flex: 1,
     backgroundColor: COLORS.background,

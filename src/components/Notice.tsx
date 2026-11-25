@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -19,20 +19,21 @@ const VARIANTS = {
 export default function Notice({ children, variant = 'info' }: Props) {
   const v = VARIANTS[variant];
   return (
-    <View style={[styles.box, { borderColor: v.color }]}>
+    <View style={[styles.box, !APPLE_UI && { borderColor: v.color }]}>
       <Ionicons name={v.icon} size={20} color={v.color} />
       <Text style={styles.text}>{children}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   box: {
     flexDirection: 'row',
     gap: SPACING.sm,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
-    borderWidth: 1,
+    // Apple: bloque sin borde; el icono de color basta
+    borderWidth: APPLE_UI ? 0 : 1,
     backgroundColor: COLORS.surface,
     alignItems: 'flex-start',
   },

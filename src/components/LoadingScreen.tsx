@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import TeamBadge from '@/components/TeamBadge';
-import { COLORS } from '@/theme';
+import { COLORS, createStyles } from '@/theme';
 
 type Props = {
   /** Ruta de la imagen del escudo del equipo. Si no hay, se muestra uno genérico. */
@@ -209,7 +209,7 @@ function BallSeams({ size }: { size: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

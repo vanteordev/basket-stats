@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import EmptyState from '@/components/EmptyState';
@@ -27,7 +27,7 @@ import { aggregatePlayers, commonStats, type PlayerSeason } from '@/lib/stats/se
 import { ShotChart } from '@/components/stats/StatsViews';
 import type { StatKey } from '@/lib/stats/catalog';
 import { playerFullName } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Data = {
   player: Player;
@@ -245,7 +245,7 @@ export default function FichaJugador() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

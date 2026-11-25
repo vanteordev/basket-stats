@@ -4,7 +4,6 @@ import {
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -13,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import PrimaryButton from '@/components/PrimaryButton';
-import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 /**
  * Pantalla 2 — Bienvenida.
@@ -109,7 +108,7 @@ export default function Bienvenida() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   safe: {
     flex: 1,
     backgroundColor: COLORS.background,

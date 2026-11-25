@@ -185,6 +185,53 @@ Se van **probando combinaciones** con el usuario, pantalla a pantalla, hasta dar
 - El botón flota abajo a la izquierda (`components/dev/DesignSwitcher.tsx`, montado en `_layout.tsx`). Al aplicar, guarda la elección en `expo-sqlite/kv-store` (clave `dev_design`) y **reinicia la app**, porque los estilos se calculan al arrancar. `theme.ts` lee esa elección al arrancar, solo con `__DEV__`.
 - **Cada cosa nueva que se pruebe se añade como opción** (no se sustituye la anterior), para poder comparar.
 - Antes de publicar se fija `DEFAULT_DESIGN` y se pueden borrar las opciones descartadas.
+- Ahora hay **estéticas completas** de un toque: **1 · Oscuro original**, **2 · Blanco** (la elegida hoy) y **3 · Apple**. Los aspectos combinables son:
+  - Colores (`oscuro`/`claro`/`apple`);
+  - Apariencia (clara/oscura/automática, solo con Apple);
+  - Color de acento (naranja/azul, solo con Apple);
+  - Letra y formas (`original`/`apple`);
+  - Pantalla de carga (balón 1,8 s / corta 0,9 s / ninguna);
+  - Paso de la carga a «Elige equipo» (fundido/lateral).
+- `TEST_DESIGN='<json>' npx jest` pasa todas las pruebas con otro diseño.
+
+#### Estética 3 · Apple (2026-11-25, sesión 5)
+
+Basada en las **Human Interface Guidelines oficiales** (developer.apple.com, leídas el 2026-11-25 en su versión JSON; páginas actualizadas entre 2024 y 2026, ya con Liquid Glass):
+- Fundamentos: color, typography, layout, materials, motion, accessibility, dark-mode, launching, loading, onboarding y feedback.
+- Componentes: buttons, lists-and-tables, tab-bars, toolbars, segmented-controls, toggles, text-fields, pickers, sheets, alerts, menus, sf-symbols, charts y progress-indicators.
+- La página de navigation-bars ya no existe: su contenido está en toolbars.
+
+Qué se aplica:
+- **Colores (HIG → Color):**
+  - fondo agrupado `#F2F2F7` con bloques blancos (en oscuro: `#000000` y `#1C1C1E`), separadores `#C6C6C8`, grises del sistema, relleno `rgba(118,118,128,0.12)`;
+  - texto `#000` y secundario `#6E6E73`, más oscuro que el de Apple para llegar a **4,5:1**;
+  - acento **naranja `#D9661F`** (≥3:1 en negrita con texto blanco) o **azul `#007AFF`**; rojo `#E5302F`; verde `#248A3D` (en oscuro, los del sistema).
+- **Apariencia:** clara, oscura o **automática**: Apple pide respetar el modo oscuro del móvil y no poner un interruptor propio en la app. `app.json` pasa a `userInterfaceStyle: "automatic"` y se instala `expo-system-ui`.
+  - Limitación actual: la apariencia se lee al arrancar. Si se cambia el modo del móvil con la app abierta, hay que reiniciarla.
+  - Con los colores fijos (1 y 2), las alertas del sistema seguirán el modo del móvil. Al elegir el diseño final se ajusta.
+- **Letra (HIG → Typography):**
+  - escala oficial: 34 / 28 / 22 / 20 / 17 / 17 / 16 / 15 / 13 / 12 / 11;
+  - nada por debajo de 11 y sin pesos Heavy/Black (máximo Bold).
+  - Se aplica a toda la app con `createStyles()` (`src/theme.ts`), que sustituye a `StyleSheet.create` en todas las pantallas. Con Apple, cada tamaño hasta 30 se ajusta al más cercano de la escala (proporcional el interlineado); 800/900 → 700; las tarjetas pierden el borde. Las cifras grandes (marcador) no se tocan.
+  - Tokens `TYPE` disponibles para usarlos a mano.
+- **Medidas:** márgenes de 20 (`SPACING.lg`), radios 10/16. Todo lo pulsable mide al menos 44 pt.
+- **Listas (HIG → Lists and tables):**
+  - como la app Ajustes: bloque blanco sin borde, filas de 44 pt con texto Body 17;
+  - icono blanco en un cuadrado redondeado del color de acento (29 pt);
+  - separador que empieza después del icono, cabecera de sección Footnote en mayúsculas y flecha gris.
+- **Interruptores (HIG → Toggles):** verde de serie. En iPhone, el nativo; en Android, `#34C759`.
+- **Botones (HIG → Buttons):** cápsula de 50 pt con letra Headline (17 semibold). El secundario es gris con el texto del color de acento (estilo "gray"). Los pequeños, igual y sin borde.
+- **Campos de texto:** blancos sin borde (44 pt); borde rojo solo si hay error. Las fichas de elegir (chips) son grises sin borde.
+- **Avisos:** bloque sin borde con el icono de color.
+- **Cabeceras:** botón "atrás" estándar (solo la flecha, del color de acento), título en semibold y sin raya. Cabecera del equipo en las pestañas sin raya, con el nombre en Title 2.
+- **Pestañas (HIG → Tab bars):** monocromas (gris `#8E8E93` y acento), icono relleno en la elegida, etiquetas de una palabra.
+- **Movimiento (HIG → Motion / Accessibility):** si el móvil tiene **Reducir movimiento**, el paso lateral se cambia por un fundido.
+- **Arranque (HIG → Launching):** Apple desaconseja pantallas de presentación con logo y pide arrancar al instante. Por eso la estética 3 usa la carga **corta (0,9 s)**, y hay opción **sin carga**.
+- **Pendiente** (pantalla a pantalla y detalles finos):
+  - avisos solo informativos ("Copia restaurada", "PIN cambiado"): Apple pide no usar alertas para eso;
+  - títulos grandes que se encogen al desplazar;
+  - barra de pestañas flotante de cristal de iOS 26 (pestañas nativas; quizá no funciona en Expo Go);
+  - revisar cada pantalla en orden.
 
 - **Fondo blanco** en toda la app, en vez del azul oscuro (petición del usuario). Paleta clara en `src/theme.ts`:
   - fondo `#FFFFFF`; tarjetas `#F2F4F8`; bordes `#DCE2EA`;
@@ -408,9 +455,9 @@ basket-stats/
 │  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar/borrar imágenes
 │  │  ├─ soon.ts           ← comingSoon(): aviso "Próximamente" de botones aún sin función
 │  │  └─ subscription.ts   ← suscripción SIMULADA + goToNewMatch() (paywall)
-│  ├─ design/options.ts    ← opciones de diseño probadas (paletas, transiciones) y DEFAULT_DESIGN
+│  ├─ design/options.ts    ← opciones de diseño probadas (colores, apariencia, acento, letra y formas, carga, transición), estéticas completas (PRESETS) y DEFAULT_DESIGN
 │  ├─ components/dev/DesignSwitcher.tsx ← botón 🎨 (solo desarrollo)
-│  └─ theme.ts             ← COLORS según el diseño elegido + medidas
+│  └─ theme.ts             ← COLORS, SPACING, RADIUS, TYPE y createStyles() según el diseño elegido
 ├─ docs/                   ← PROYECTO.md, BITACORA.md, PRUEBAS.md
 ├─ eslint.config.js, app.json, package.json, tsconfig.json
 └─ CLAUDE.md, AGENTS.md

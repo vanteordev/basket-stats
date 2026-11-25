@@ -21,7 +21,7 @@ import {
 import { formatDisplayDate } from '@/lib/dates';
 import { shareRosterPdf } from '@/lib/pdf/share';
 import { playerFullName } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Former = Player & { last_number: string | null };
 
@@ -203,7 +203,7 @@ function PlayerRow({ player, number, color, onPress, dimmed, action }: PlayerRow
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   content: {
     gap: SPACING.lg,
   },

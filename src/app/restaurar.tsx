@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,7 +13,7 @@ import { countTeams } from '@/db/teams';
 import { pickBackupFile, restoreBackup } from '@/lib/backup/files';
 import { PARSE_ERROR_TEXT, type BackupFile } from '@/lib/backup/format';
 import { formatDisplayDate, toIsoDate } from '@/lib/dates';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const CONFIRM_WORD = 'RESTAURAR';
 
@@ -150,7 +150,7 @@ export default function Restaurar() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   hero: {
     alignItems: 'center',
     gap: SPACING.md,

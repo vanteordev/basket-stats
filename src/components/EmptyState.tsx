@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import PrimaryButton from '@/components/PrimaryButton';
 import type { IconName } from '@/components/SettingsList';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   icon: IconName;
@@ -28,7 +28,7 @@ export default function EmptyState({ icon, title, text, actionLabel, onAction }:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   container: {
     alignItems: 'center',
     gap: SPACING.sm,

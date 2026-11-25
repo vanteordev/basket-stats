@@ -70,7 +70,8 @@ jest.mock('expo-router', () => {
 });
 
 // Almacén clave/valor síncrono (diseño elegido con el botón 🎨): vacío en las pruebas
-jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemSync: () => null, setItemSync: () => {} } }));
+// TEST_DESIGN='{"palette":"apple",...}' npx jest → pasa todas las pruebas con otro diseño
+jest.mock('expo-sqlite/kv-store', () => ({ Storage: { getItemSync: () => process.env.TEST_DESIGN ?? null, setItemSync: () => {} } }));
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,7 +9,7 @@ import Screen from '@/components/Screen';
 import { formatDisplayDate } from '@/lib/dates';
 import { soon } from '@/lib/soon';
 import { getSimulatedTrial, resetSimulatedTrial, startSimulatedTrial } from '@/lib/subscription';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const INCLUDED = [
   'Partidos ilimitados con estadística en directo',
@@ -137,7 +137,7 @@ export default function Suscripcion() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   hero: {
     alignItems: 'center',
     gap: SPACING.sm,

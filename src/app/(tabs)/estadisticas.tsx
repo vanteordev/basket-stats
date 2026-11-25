@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import EmptyState from '@/components/EmptyState';
@@ -20,7 +20,7 @@ import { analyzeSeason, TOPIC_LABELS, topicsToWork } from '@/lib/stats/analysis'
 import { computeAdvanced, emptyBox, fga, fgm, perGame, reb } from '@/lib/stats/engine';
 import { aggregateLineups, aggregatePlayers, aggregateTeam, commonStats, seasonOpponentMode, type PlayedMatch } from '@/lib/stats/season';
 import { playerShortName } from '@/lib/text';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 const VIEWS = [
   { value: 'equipo', label: 'Equipo' },
@@ -248,7 +248,7 @@ export default function Estadisticas() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   content: {
     gap: SPACING.lg,
   },

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,7 +9,7 @@ import PrimaryButton from '@/components/PrimaryButton';
 import Screen from '@/components/Screen';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { deleteSeason, listSeasons, type SeasonListItem } from '@/db/teams';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /**
  * Pantalla 6 — Temporadas del equipo.
@@ -102,7 +102,7 @@ export default function Temporadas() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   list: {
     gap: SPACING.sm,
   },

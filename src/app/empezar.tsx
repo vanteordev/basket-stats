@@ -1,8 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import TeamBadge from '@/components/TeamBadge';
-import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 /**
  * Pantalla 3 — Elegir cómo empezar.
@@ -69,7 +69,7 @@ function OptionCard({ icon, title, description, highlighted, onPress }: OptionCa
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   safe: {
     flex: 1,
     backgroundColor: COLORS.background,

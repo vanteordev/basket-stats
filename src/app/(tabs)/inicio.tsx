@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,7 +12,7 @@ import { useCurrentTeam } from '@/context/CurrentTeam';
 import { getLastPlayedMatch, getNextMatch, type Match } from '@/db/matches';
 import { listRoster } from '@/db/players';
 import { goToNewMatch } from '@/lib/subscription';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /**
  * Pestaña Inicio del equipo elegido.
@@ -116,7 +116,7 @@ function QuickLink({ icon, label, href }: { icon: IconName; label: string; href:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   content: {
     gap: SPACING.lg,
   },

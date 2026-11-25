@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
@@ -8,7 +8,7 @@ import TeamForm, { type TeamFormValues } from '@/components/TeamForm';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { deleteTeam, getTeam, updateTeam, type Team } from '@/db/teams';
 import { deleteImage, persistImage } from '@/lib/images';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 /**
  * Editar equipo: mismo formulario que al crearlo (sin la temporada) + zona para borrarlo.
@@ -104,7 +104,7 @@ export default function EditarEquipo() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

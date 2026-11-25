@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
@@ -16,7 +16,7 @@ import { getMatch, getMatchSquad, type Match } from '@/db/matches';
 import { eventLabel, eventPoints, formatClock, periodLabel, type GameEvent } from '@/lib/stats/events';
 import { playerShortName } from '@/lib/text';
 import { computeOffset, drivePreviewUrl, formatVideoTime, parseVideoUrl, videoSecondsFor, youtubePlayerHtml, type VideoSource } from '@/lib/video';
-import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 import { withLockPaused } from '@/lib/lock/pause';
 
 /**
@@ -252,7 +252,7 @@ export default function VideoPartido() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import EmptyState from '@/components/EmptyState';
@@ -12,7 +12,7 @@ import { listMatches, type Match } from '@/db/matches';
 import { listSeasons, type SeasonListItem } from '@/db/teams';
 import { matchOutcome } from '@/lib/matchRules';
 import { goToNewMatch } from '@/lib/subscription';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 const FILTERS = [
   { value: 'todos', label: 'Todos' },
@@ -115,7 +115,7 @@ export default function Partidos() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   content: {
     gap: SPACING.lg,
   },

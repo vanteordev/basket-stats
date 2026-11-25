@@ -48,7 +48,7 @@ import { startMatch } from '@/db/events';
 import { resolveStats, TEMPLATE_KEYS, type StatKey } from '@/lib/stats/catalog';
 import StatsPicker, { LostMetricsNotice } from '@/components/StatsPicker';
 import { playerShortName } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const STEPS = ['Datos', 'Convocatoria', 'Quinteto', 'Opciones'] as const;
 
@@ -654,7 +654,7 @@ function FormatInput({ label, value, onChange }: { label: string; value: string;
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,

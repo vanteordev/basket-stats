@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import Notice from '@/components/Notice';
 import Screen from '@/components/Screen';
 import { StatGrid, StatTile } from '@/components/StatTile';
 import { TOPIC_LABELS } from '@/lib/stats/analysis';
 import { drillById, PHASE_LABELS } from '@/lib/training/drills';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 /** Detalle de un ejercicio de la biblioteca */
 export default function Ejercicio() {
@@ -53,7 +53,7 @@ export default function Ejercicio() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   title: {
     color: COLORS.text,
     fontSize: 22,

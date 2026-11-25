@@ -9,7 +9,7 @@ import { HANDS, POSITIONS, type Hand, type PlayerInput, type Position } from '@/
 import { maskDateInput, parseDisplayDate } from '@/lib/dates';
 import { openAppSettings, pickSquareImage, type PickSource } from '@/lib/images';
 import { isValidJerseyNumber, parseMeasure } from '@/lib/validation';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Valores tal y como se escriben en el formulario (todo texto) */
 export type PlayerFormValues = {
@@ -298,7 +298,7 @@ export default function PlayerForm({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   flex: {
     flex: 1,
   },

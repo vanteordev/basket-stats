@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { Text, View } from 'react-native';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Casilla de estadística: valor grande + etiqueta. Sin datos se muestra "—". */
 export function StatTile({ label, value }: { label: string; value?: string | number | null }) {
@@ -16,7 +16,7 @@ export function StatGrid({ children }: { children: React.ReactNode }) {
   return <View style={styles.grid}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

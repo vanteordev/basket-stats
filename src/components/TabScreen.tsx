@@ -1,7 +1,7 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import TeamHeader from '@/components/TeamHeader';
-import { COLORS, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { APPLE_UI, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -29,7 +29,7 @@ export default function TabScreen({ children, scroll = true }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   safe: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -38,7 +38,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
+    // Apple: sin raya; la cabecera y el contenido se separan por el espacio
+    borderBottomWidth: APPLE_UI ? 0 : 1,
     borderBottomColor: COLORS.border,
   },
   inner: {

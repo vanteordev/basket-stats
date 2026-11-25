@@ -5,13 +5,12 @@ import {
   Modal,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { TextField } from '@/components/form';
 import { normalizeForCompare } from '@/lib/text';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -118,7 +117,7 @@ export default function ConfirmDeleteModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',

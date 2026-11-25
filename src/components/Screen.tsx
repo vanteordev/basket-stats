@@ -1,6 +1,6 @@
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { APPLE_UI, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -48,7 +48,7 @@ export default function Screen({ children, footer, scroll = true, gap = SPACING.
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   flex: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.sm,
-    borderTopWidth: 1,
+    borderTopWidth: APPLE_UI ? 0 : 1,
     borderTopColor: COLORS.border,
     backgroundColor: COLORS.background,
   },

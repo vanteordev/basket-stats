@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TOPIC_LABELS } from '@/lib/stats/analysis';
 import { PHASE_LABELS, type Drill } from '@/lib/training/drills';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Tarjeta de ejercicio (biblioteca y planificador). Tocar = ver el detalle. */
 export default function DrillCard({ drill, minutes, right }: { drill: Drill; minutes?: number; right?: React.ReactNode }) {
@@ -25,7 +25,7 @@ export default function DrillCard({ drill, minutes, right }: { drill: Drill; min
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   card: {
     flexDirection: 'row',
     alignItems: 'center',

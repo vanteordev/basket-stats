@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,7 +7,7 @@ import SmallButton from '@/components/SmallButton';
 import { getBackupStatus } from '@/db/backup';
 import { setSetting } from '@/db/teams';
 import { backupReminderDays, snoozeUntil } from '@/lib/backup/format';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /**
  * Aviso en Inicio: "Hace X días que no haces copia de seguridad" (capa 3 de PROYECTO.md §5).
@@ -57,7 +57,7 @@ export default function BackupReminder() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   box: {
     gap: SPACING.sm,
     padding: SPACING.md,

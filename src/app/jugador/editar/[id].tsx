@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
@@ -20,7 +20,7 @@ import {
 import { formatDisplayDate } from '@/lib/dates';
 import { deleteImage, persistImage } from '@/lib/images';
 import { playerFullName } from '@/lib/text';
-import { COLORS, SPACING } from '@/theme';
+import { COLORS, createStyles, SPACING } from '@/theme';
 
 /**
  * Pantalla 2 (edición) — Editar jugador. Se llega desde su ficha.
@@ -152,7 +152,7 @@ export default function EditarJugador() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createStyles({
   loading: {
     flex: 1,
     backgroundColor: COLORS.background,
