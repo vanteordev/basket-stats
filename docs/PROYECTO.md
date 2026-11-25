@@ -107,7 +107,7 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 
 **Navegación (pila):** `[Elegir equipo] → [Pestañas]`; "atrás"/"Cambiar" desde las pestañas vuelve a Elegir equipo. Tras crear un equipo, "Más tarde" (o el "atrás" físico de Android) deja la pila así: `[Elegir equipo] → [Inicio del equipo nuevo]`.
 
-**Lo que falta (funcionalidades, no pantallas sueltas):** **definir la lista de estadísticas** → Partido en directo → Fin de partido / análisis (motor de reglas) → Repaso jugada a jugada → cálculos de estadísticas (ficha, temporada, quintetos) → PDF del jugador → copia de seguridad real (crear/restaurar) → bloqueo real → pagos reales (necesita development build) → imagen del resultado para redes. v2: entrenamientos/ejercicios y vídeo.
+**Estado (2026-11-25, sesión 3):** hechas todas las funcionalidades complejas salvo la **copia de seguridad real (10)**, el **bloqueo real (11)**, la **suscripción real (12)** y la **preparación de la publicación (13)**. Ver §14.
 
 ### 4.1 Equipos y temporadas (decidido 2026-11-24)
 
@@ -134,6 +134,38 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 - 4 pasos con indicador arriba (se puede saltar entre ellos): **Datos** (rival*, fecha* precargada hoy, hora, local/visitante, tipo: Liga/Copa/Playoff/Torneo/Amistoso, pabellón) → **Convocatoria** (con ≤12 jugadores vienen todos marcados; >12 se permite con aviso; mínimo 5) → **Quinteto inicial** (exactamente 5 convocados) → **Opciones** (registro del rival: jugador a jugador / solo equipo [por defecto] / solo marcador; estadísticas: Básico / Completo [por defecto] / A la carta; formato 4×10 + prórroga 5 editable; vídeo v2).
 - **"Guardar para más tarde"** (solo exige el paso 1) deja el partido **pendiente**; **"Empezar partido"** exige todo.
 - Paywall: la primera vez que se pulsa "Nuevo partido" sin suscripción → pantalla de suscripción. Mientras no haya pagos reales, "Empieza tu mes gratis" activa una **prueba simulada** (se puede reiniciar desde Ajustes → Suscripción).
+
+### 4.1.3 Estadísticas, directo y análisis (decidido por Claude el 2026-11-25, por delegación del usuario; a validar probándolo)
+
+- **Estadísticas registrables** (`src/lib/stats/catalog.ts`): tiros (siempre activos: son el marcador), cambios, rebote ofensivo, rebote defensivo, asistencias, pérdidas, recuperaciones, tapones, faltas cometidas, faltas recibidas, mapa de tiro y tiempos muertos.
+  - **Básico** = tiros, cambios, rebotes, asistencias, faltas y tiempos muertos.
+  - **Completo** = todo.
+  - **A la carta** = elegir; recuerda la última selección.
+  - Se avisa de lo que se pierde (p. ej. "Posesiones (falta: Pérdidas)").
+- **Directo** (`partido/directo/[id]`): primero se toca el jugador (o RIVAL) y después la acción.
+  - Tras una canasta propia, la app propone la **asistencia** a un toque; tras un fallo, el **rebote** (propio o del rival).
+  - Rival:
+    - "jugador a jugador" pide el dorsal (los ya usados salen a un toque);
+    - "solo equipo" registra todo del rival sin dorsal;
+    - "solo marcador" muestra botones +1/+2/+3.
+  - Reloj:
+    - arranca y para tocándolo; con pulsación larga o desde el menú se ajusta;
+    - al llegar a 0 se para solo y cierra el periodo;
+    - se guarda la hora real de arranque, así que si se cierra la app sigue descontando.
+  - Faltas de equipo por periodo (las prórrogas cuentan como el último cuarto), **bonus desde la 4ª**. Eliminado con **5 faltas personales**.
+  - "Deshacer" borra la última jugada.
+  - Cada jugada guarda el periodo, el reloj y la **hora real** (para el vídeo).
+- **Cálculos** (`src/lib/stats/engine.ts`):
+  - valoración FEB (sin tapones recibidos);
+  - posesiones = TCI − RO + PER + 0,44·TLI;
+  - ORtg/DRtg por 100 posesiones;
+  - eFG%, TS%, % de rebote ofensivo y AST/PER.
+  - Lo no registrado sale "—".
+- **Análisis** (`src/lib/stats/analysis.ts`): motor de reglas con los umbrales en `RULES`, para ajustarlos con la experiencia del entrenador.
+- **Ejercicios** (`src/lib/training/drills.ts`): 28 ejercicios de ejemplo, **pendientes de validar por el entrenador**. El planificador propone calentamiento, parte principal (según objetivos y asistencia) y parte final.
+- **Vídeo**:
+  - YouTube se puede sincronizar y saltar a cada jugada. Google Drive solo se puede ver: su reproductor no permite saltar.
+  - Del móvil (galería) se elige el vídeo y se guarda solo la referencia. En iOS es una copia temporal: si se borra, se vuelve a elegir.
 
 ### 4.2 Enfoque MVP (decidido 2026-11-24)
 
@@ -188,12 +220,14 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 | Web (previsualización en portátil) | `react-dom`, `react-native-web`, `@expo/metro-runtime`. |
 | Navegación | **Expo Router** (rutas en `src/app/`, cada archivo es una pantalla; `package.json` → `"main": "expo-router/entry"`). Alias de imports `@/` → `src/`. |
 | Estilos | Provisionales, centralizados en `src/theme.ts` (colores, espaciados, radios, ancho máximo en tablet). |
-| Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts` (**versión 2**). IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings` (v1) · `players`, `season_players`, `matches`, `match_players` (v2). Todo cuelga del equipo con `ON DELETE CASCADE`. |
-| Pruebas unitarias | **Jest 30 + `jest-expo`** (`npm test`). Pruebas en `__tests__/*-test.ts` (nunca en `src/app/`). Solo lógica pura de `src/lib/`. Listado y pruebas manuales en [PRUEBAS.md](PRUEBAS.md). |
+| Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts` (**versión 3**). IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings` (v1) · `players`, `season_players`, `matches`, `match_players` (v2) · `events` (jugada a jugada), `trainings` y columnas de reloj/vídeo/estadísticas en `matches` y `season_players.active` (v3). Todo cuelga del equipo con `ON DELETE CASCADE`. |
+| Pruebas | **Jest 30 + `jest-expo`** (`npm test`), **sql.js** (SQLite real en el portátil) y **@testing-library/react-native 14** (pantallas). Pruebas en `__tests__/*-test.ts(x)`; simulacros de lo nativo en `jest.setup.tsx`; utilidades en `test-utils/`. Detalle en [PRUEBAS.md](PRUEBAS.md). |
 | Lint | **ESLint 9 + `eslint-config-expo`** (`npx expo lint`), configurado en `eslint.config.js` (ignora `dist/` y `.expo/`). |
 | Imágenes | `expo-image-picker` (cámara/galería), `expo-image-manipulator` (reducir/comprimir), `expo-file-system` (guardar en documentos). Lógica en `src/lib/images.ts`. |
 | Plataformas | **iOS y Android (móvil y tablet) por igual.** Cada cambio se empaqueta para ambos (`expo export --platform android --platform ios`). La **vista web** ya **no** sirve para probar pantallas con base de datos (SQLite en web requiere configuración extra que no compensa): se prueba en los dispositivos. |
-| PDF / compartir | `expo-print` + `expo-sharing` — previsto. |
+| PDF / compartir | `expo-print` (HTML → PDF; las imágenes van en base64 por limitación de iOS) + `expo-sharing` (menú Compartir). Imagen del resultado con `react-native-view-shot`. |
+| Partido en directo | `expo-keep-awake` (pantalla siempre encendida). |
+| Vídeo (v2) | `react-native-webview` (YouTube con su API para saltar) y `expo-video` (vídeos del móvil o .mp4). El vídeo nunca se guarda en la app. |
 | Pagos | StoreKit / Play Billing nativos (requerirá *development build*, no funciona en Expo Go) — previsto. |
 | Compilación / publicación | EAS Build + EAS Submit. |
 | Control de versiones | Git + repositorio **privado** en GitHub: https://github.com/vanteordev/basket-stats (rama `main`). Autoría con email `noreply` de GitHub. Código propietario (ver `LICENSE`). |
@@ -242,7 +276,9 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 
 ```
 basket-stats/
-├─ __tests__/              ← pruebas unitarias (Jest): dates, seasons, text, validation, matchRules
+├─ __tests__/              ← 218 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
+├─ test-utils/             ← sql.js como BD de prueba, datos de ejemplo, generador de jugadas
+├─ jest.setup.tsx          ← simulacros de lo nativo para las pruebas
 ├─ src/
 │  ├─ app/                 ← pantallas (Expo Router: cada archivo = una ruta)
 │  │  ├─ _layout.tsx       ← raíz: SQLiteProvider + CurrentTeamProvider + Stack (títulos de cabecera)
@@ -271,7 +307,14 @@ basket-stats/
 │  │  │  ├─ partidos.tsx   ← 4. Lista de partidos
 │  │  │  ├─ estadisticas.tsx ← 12. Estadísticas (Equipo/Jugadores/Quintetos/Análisis)
 │  │  │  └─ ajustes.tsx
-│  │  └─ proximamente.tsx  ← provisional (hoy solo: "Partido en directo")
+│  │  ├─ partido/directo/[id].tsx  ← 2. Partido en directo
+│  │  ├─ partido/[id].tsx          ← 4. Resumen (análisis, box score, rival, avanzadas, quintetos, tiro)
+│  │  ├─ partido/jugadas/[id].tsx  ← 5. Jugada a jugada (corregir, borrar, añadir olvidadas)
+│  │  ├─ partido/imagen/[id].tsx   ← 9. Imagen del resultado
+│  │  ├─ partido/video/[id].tsx    ← 15. Vídeo sincronizado
+│  │  ├─ comparar-temporadas.tsx
+│  │  ├─ entrenamientos/           ← 14. index, ejercicios, ejercicio/[id], nuevo (planificador), [id]
+│  │  └─ proximamente.tsx  ← provisional (ya sin uso; se puede borrar)
 │  ├─ components/          ← piezas reutilizables (no son rutas)
 │  │  ├─ LoadingScreen, TeamBadge, TeamForm, TeamHeader, TabScreen, ConfirmDeleteModal (con confirmLabel)
 │  │  ├─ Screen.tsx        ← contenedor de pantallas con cabecera: scroll, teclado, ancho máx., pie fijo
@@ -289,6 +332,13 @@ basket-stats/
 │  │  ├─ teams.ts          ← equipos, temporadas (listar/crear copiando plantilla/borrar), ajustes, borrar todo
 │  │  ├─ players.ts        ← jugadores y plantillas por temporada, posiciones, mano
 │  │  └─ matches.ts        ← partidos, convocatoria, tipos, modos de rival, plantillas de stats
+│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, compare, resultCard (PURAS)
+│  ├─ lib/pdf/             ← html.ts (plantillas, puras) + share.ts (PDF y Compartir)
+│  ├─ lib/training/        ← drills (biblioteca) + planner (puro)
+│  ├─ lib/video.ts         ← enlaces y sincronización de vídeo (puro)
+│  ├─ components/live/     ← ventanas del directo (dorsal rival, mapa de tiro, cambios, menú)
+│  ├─ components/stats/    ← tablas, análisis, quintetos, mapa de tiro, gráficas
+│  ├─ db/events.ts, stats.ts, trainings.ts ← jugadas y reloj, cargar partidos calculados, entrenamientos
 │  ├─ lib/                 ← lógica pura (con pruebas) y utilidades
 │  │  ├─ dates.ts, seasons.ts, text.ts, validation.ts, matchRules.ts, colors.ts  ← PURAS (probadas)
 │  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar/borrar imágenes
@@ -313,26 +363,28 @@ basket-stats/
 
 ---
 
-## 14. Hoja de ruta: funcionalidades complejas pendientes (2026-11-25)
+## 14. Hoja de ruta: funcionalidades complejas (2026-11-25)
+
+> ✅ = hecha el 2026-11-25 (sesión 3). **Pendientes: 10, 11, 12 y 13** (copia real, bloqueo real, suscripción real, publicación).
 
 Las pantallas del MVP ya existen (§4). Para que la app esté **100 % funcional (v1)** faltan estas funcionalidades. Tamaño relativo: M (mediana) · L (grande) · XL (muy grande).
 
 ### A. Núcleo del partido (imprescindible)
 | # | Funcionalidad | Qué incluye | Tamaño | Depende de |
 |---|---|---|---|---|
-| 1 | **Catálogo de estadísticas** | Qué se registra en Básico y Completo; personalización "a la carta"; dependencias y avisos de lo que se pierde (p. ej. sin pérdidas no hay posesiones ni ORtg/DRtg); pantalla "Elegir estadísticas". Decisión conjunta con el usuario. | M | — |
-| 2 | **Partido en directo** | Reloj por periodos y prórrogas (arrancar, parar, corregir) · botonera rapidísima (tiros de 1/2/3 anotados/fallados, rebotes of./def., asistencias, pérdidas, recuperaciones, tapones, faltas) · cambios y quién está en pista · mapa de tiro (tocar en la cancha) · rival según el modo elegido · faltas de equipo (bonus) y tiempos muertos · deshacer/corregir · guardado jugada a jugada con hora real (para el vídeo v2) · recuperar el partido si se cierra la app · pantalla siempre encendida · diseño móvil y tablet · finalizar partido. | XL | 1 |
-| 3 | **Motor de cálculo** | Box score, totales y promedios, avanzadas (posesiones, ORtg/DRtg, eFG%, TS%, % rebote…), +/-, quintetos (minutos juntos, a favor/en contra), valoración. Debe tolerar estadísticas no registradas. Con muchas pruebas unitarias. | L | 2 |
-| 4 | **Fin de partido / resumen** | Marcador final, parciales por cuarto, box score de ambos equipos, líderes. | M | 3 |
-| 5 | **Repaso jugada a jugada** | Lista de eventos con filtros; editar o borrar jugadas después del partido y recalcular. | M | 2, 3 |
-| 6 | **Datos reales en las pantallas** | Ficha (estadísticas, partido a partido, mapa de tiro), Estadísticas (4 vistas), gráficas de evolución, comparar temporadas, último partido en Inicio. | M | 3 |
-| 7 | **Análisis automático (motor de reglas)** | Frases post partido y de temporada, comparación victorias/derrotas. Las reglas las valida el usuario. | L | 3 |
+| 1 | ✅ **Catálogo de estadísticas** | Qué se registra en Básico y Completo; personalización "a la carta"; dependencias y avisos de lo que se pierde (p. ej. sin pérdidas no hay posesiones ni ORtg/DRtg); pantalla "Elegir estadísticas". Decisión conjunta con el usuario. | M | — |
+| 2 | ✅ **Partido en directo** | Reloj por periodos y prórrogas (arrancar, parar, corregir) · botonera rapidísima (tiros de 1/2/3 anotados/fallados, rebotes of./def., asistencias, pérdidas, recuperaciones, tapones, faltas) · cambios y quién está en pista · mapa de tiro (tocar en la cancha) · rival según el modo elegido · faltas de equipo (bonus) y tiempos muertos · deshacer/corregir · guardado jugada a jugada con hora real (para el vídeo v2) · recuperar el partido si se cierra la app · pantalla siempre encendida · diseño móvil y tablet · finalizar partido. | XL | 1 |
+| 3 | ✅ **Motor de cálculo** | Box score, totales y promedios, avanzadas (posesiones, ORtg/DRtg, eFG%, TS%, % rebote…), +/-, quintetos (minutos juntos, a favor/en contra), valoración. Debe tolerar estadísticas no registradas. Con muchas pruebas unitarias. | L | 2 |
+| 4 | ✅ **Fin de partido / resumen** | Marcador final, parciales por cuarto, box score de ambos equipos, líderes. | M | 3 |
+| 5 | ✅ **Repaso jugada a jugada** | Lista de eventos con filtros; editar o borrar jugadas después del partido y recalcular. | M | 2, 3 |
+| 6 | ✅ **Datos reales en las pantallas** | Ficha (estadísticas, partido a partido, mapa de tiro), Estadísticas (4 vistas), gráficas de evolución, comparar temporadas, último partido en Inicio. | M | 3 |
+| 7 | ✅ **Análisis automático (motor de reglas)** | Frases post partido y de temporada, comparación victorias/derrotas. Las reglas las valida el usuario. | L | 3 |
 
 ### B. Exportar y compartir
 | # | Funcionalidad | Qué incluye | Tamaño | Depende de |
 |---|---|---|---|---|
-| 8 | **PDF** | Ficha del jugador, informe de temporada y plantilla (`expo-print` + menú Compartir). | M | 3 |
-| 9 | **Imagen del resultado para redes** | Generar la imagen del partido y compartirla. | M | 4 |
+| 8 | ✅ **PDF** | Ficha del jugador, informe de temporada y plantilla (`expo-print` + menú Compartir). | M | 3 |
+| 9 | ✅ **Imagen del resultado para redes** | Generar la imagen del partido y compartirla. | M | 4 |
 
 ### C. Datos y seguridad
 | # | Funcionalidad | Qué incluye | Tamaño | Depende de |
@@ -350,8 +402,8 @@ Las pantallas del MVP ya existen (§4). Para que la app esté **100 % funcional 
 Ayuda/preguntas frecuentes, contacto (email), valorar la app, textos legales, enlace "Gestionar suscripción".
 
 ### v2
-- **14. Biblioteca de ejercicios + planificador por asistencia**, enlazada con las debilidades del análisis (contenido del usuario). L.
-- **15. Vídeo enlazado y sincronizado** (Drive/YouTube, sincronizar un punto, saltar a cada jugada). L.
+- ✅ **14. Biblioteca de ejercicios + planificador por asistencia**, enlazada con las debilidades del análisis (contenido del usuario). L.
+- ✅ **15. Vídeo enlazado y sincronizado** (Drive/YouTube, sincronizar un punto, saltar a cada jugada). L.
 
 ### Orden recomendado
 1 → 2 → 3 → 4 → 5 → 6 → 7 (con esto la app ya sirve en un partido real) → 10 (antes de la beta, para que nadie pierda datos) → 8 → 11 → 9 → 12 → 13.

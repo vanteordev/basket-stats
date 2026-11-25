@@ -390,3 +390,114 @@ Que el usuario pruebe la navegación en iOS y Android y ajustar lo que no le enc
 ## 2026-11-25 — Hoja de ruta de funcionalidades complejas
 
 A petición del usuario se listan las funcionalidades complejas que faltan para tener la v1 al 100 % (núcleo del partido, exportar, datos y seguridad, comercial) más la v2, con tamaño relativo, dependencias y orden recomendado. Guardado en PROYECTO.md §14. Sin cambios de código.
+
+---
+
+## 2026-11-25 — Sesión 3: funcionalidades complejas 1–9 + v2 (14 y 15) y 218 pruebas automáticas
+
+### Petición del usuario
+"Deja hechas todas las funcionalidades excepto la 10, 11, 12 y 13, en el orden que quieras."
+
+Durante la sesión añadió: "pasa tú mismo las pruebas unitarias y déjame a mí las menos posibles para hacer manualmente".
+
+Se interpretó que "el resto" incluye también las de la v2 (14 ejercicios y 15 vídeo). Las decisiones de producto que el usuario había dejado para comentar juntos (la lista de estadísticas, entre otras) las tomó Claude por delegación. Están en PROYECTO.md §4.1.3 para validarlas probándolas.
+
+### Orden seguido
+1. Catálogo de estadísticas.
+2. Modelo de jugadas + BD v3.
+3. Motor de cálculo con pruebas.
+4. Estado del directo con pruebas.
+5. Análisis con pruebas.
+6. Pantalla de directo.
+7. Resumen, repaso y datos reales.
+8. PDF e imagen.
+9. Ejercicios y vídeo.
+10. Pruebas de BD y de pantallas.
+
+Commits: `0d7f16c` (funcionalidades) y el de cierre de esta entrada.
+
+### Documentación consultada (SDK 58)
+keep-awake, print, sharing, captureRef (react-native-view-shot), filesystem (`File.base64()`), webview, video y unit-testing (Jest 30; las pruebas no pueden ir en `src/app/`).
+
+### Librerías nuevas
+- **Para la app:** `npx expo install expo-keep-awake expo-print expo-sharing react-native-view-shot react-native-webview expo-video`. Todas vienen en Expo Go. Se añadieron solos los plugins `expo-sharing` y `expo-video` en `app.json`.
+- **Solo para pruebas:**
+  - `@testing-library/react-native@14` (con `expo install`; movida a mano a `devDependencies`, porque el `--` se pierde en Windows);
+  - `sql.js` y `@types/sql.js` (con `npm i -D`).
+- `app.json`: el texto del permiso de fotos menciona también el vídeo del partido.
+
+### Base de datos v3 (`src/db/database.ts`)
+- `matches`: nuevas columnas `stats_config` (JSON), `current_period`, `clock_remaining_ms`, `clock_started_at`, `finished_at`, `video_url` y `video_offset_ms`.
+- `season_players.active`: **dar de baja ya no borra la fila**. Fallo encontrado por las pruebas: se perdía el dorsal.
+- Tabla **`events`** (jugada a jugada): `seq` REAL para poder insertar entre dos jugadas, periodo, reloj restante, equipo, jugador (`ON DELETE SET NULL`), dorsal rival, tipo, anotado, posición x/y, extra JSON y **hora real**.
+- Tabla **`trainings`**.
+
+### Lógica pura nueva (`src/lib/`)
+- `stats/catalog.ts` — estadísticas registrables, plantillas, métricas con sus requisitos, `lostMetrics()` e `isMetricAvailable()`.
+- `stats/events.ts` — tipos de jugada, puntos, textos, reloj (`formatClock`, con décimas en el último minuto) y nombres de periodo.
+- `stats/engine.ts` — `computeMatch()`:
+  - box scores propios, del rival y por dorsal;
+  - parciales, rachas, ventajas y cambios de líder;
+  - **minutos por tramos entre cambios**, +/- y quintetos;
+  - mapa de tiro y faltas de equipo;
+  - `computeAdvanced()` (posesiones, ORtg/DRtg/Net, eFG%, TS%, % RO, AST/PER) respetando lo registrado.
+- `stats/live.ts` — reloj que sobrevive a cerrar la app, estado del directo, bonus, qué toca al acabar un periodo, cambios, orden de inserción y marcador acumulado.
+- `stats/season.ts` — agregados de temporada (jugadores, equipo, racha, quintetos, estadísticas comunes, modo del rival).
+- `stats/analysis.ts` — motor de reglas (umbrales en `RULES`), análisis de partido y de temporada, temas a trabajar.
+- Otros: `stats/columns.ts` (columnas del box score), `stats/court.ts` (cancha FIBA, triple, zonas), `stats/compare.ts` (comparar temporadas), `stats/resultCard.ts` (datos de la imagen).
+- `pdf/html.ts` — plantillas de partido, jugador, temporada y plantilla. `pdf/share.ts` — `expo-print` + `expo-sharing`.
+- `training/drills.ts` (28 ejercicios de ejemplo) y `training/planner.ts` (filtrar, recomendar, planificar).
+- `video.ts` — reconocer enlaces, offset, segundo de cada jugada y reproductor de YouTube.
+
+### Pantallas nuevas o rehechas
+- **Preparar partido:**
+  - selector "a la carta" (`components/StatsPicker.tsx`) con aviso de lo que se pierde;
+  - "Empezar partido" → `startMatch()` → abre el directo.
+- **`partido/directo/[id]`** — el partido en directo (detalle en PROYECTO §4.1.3). Ventanas en `components/live/LiveModals.tsx`: dorsal rival, mapa de tiro, cambios y menú.
+- **`partido/[id]`** — resumen con estas pestañas: Resumen (análisis, temas a trabajar, datos del partido, evolución del marcador), Jugadores, Rival, Avanzadas, Quintetos y Tiro. Además: jugada a jugada, imagen, PDF, vídeo, reabrir y borrar.
+- **`partido/jugadas/[id]`** — filtros (equipo, tiros, cambios, jugador), corregir, borrar y añadir jugadas olvidadas en su sitio. Si cambia el momento de una jugada, se recoloca.
+- **`partido/imagen/[id]`** — tarjeta cuadrada con el color del equipo o fondo oscuro, parciales y anotadores; se comparte como PNG.
+- **`partido/video/[id]`** — YouTube, Drive (solo ver) o vídeo del móvil; sincronizar un punto, ajuste fino y lista de jugadas para saltar.
+- **Ficha del jugador:** promedios reales, partido a partido, mapa de tiro de la temporada y PDF.
+- **Estadísticas:** datos reales en las 4 vistas, promedios/totales, gráfica de diferencia por partido, mapa de tiro del equipo, informe PDF, `comparar-temporadas`, ejercicios recomendados y planificar.
+- **Navegación:**
+  - Inicio: partido en juego → directo; último partido → resumen; acceso rápido a Entrenamientos.
+  - Partidos: en juego → directo; terminado → resumen.
+  - Plantilla: PDF de la plantilla.
+- **Entrenamientos (v2):** `entrenamientos/` con lista, biblioteca filtrable (jugadores, objetivo, duración, recomendados según el análisis), detalle, planificador (asistencia y objetivos precargados) y entrenamiento guardado.
+- Componentes nuevos: `Court`, `stats/StatsViews` (BoxScoreTable, PeriodTable, InsightList, LineupList, ShotChart, LeadChart, BarChart, Block) y `training/DrillCard`.
+- `proximamente.tsx` ya no se usa (se puede borrar).
+- Siguen con "Próximamente" solo los botones de las funcionalidades 10–13 y Ayuda/Contacto/Valorar.
+
+### Pruebas (218, todas en verde; detalle en PRUEBAS.md)
+- **Lógica pura:** engine 27, catalog 14, live 20, season-analysis 20, features 33, y las anteriores (dates 19, seasons 10, text 10, validation 8, matchRules 9).
+- **BD real con sql.js** (`db-test`, 21):
+  - migraciones (incluida la actualización desde v1 conservando datos);
+  - cascadas, plantillas, bajas, temporadas, partidos y jugadas;
+  - recálculo del marcador;
+  - partido completo → estadísticas.
+- **Pantallas reales** con Testing Library y BD real:
+  - `screen-live-test` (13): todo el directo pulsando botones;
+  - `screen-flows-test` (14): preparar, alta de jugador, resumen + PDF, repaso, estadísticas, plantilla, temporada, entrenamiento, imagen y ficha.
+- Errores encontrados y corregidos gracias a las pruebas:
+  - **dar de baja perdía el dorsal** (se arregló con `season_players.active`);
+  - orden indeterminado de la convocatoria (`getMatchPlayers` ahora ordena por dorsal);
+  - en el directo, las sugerencias de asistencia y rebote no tenían nombre accesible.
+- Lint (reglas del compilador de React):
+  - el marcador acumulado pasó a una función pura;
+  - el reloj usa la hora actual dentro de la lógica;
+  - el salto de `expo-video` va en una función auxiliar.
+  - Los `require()` de los simulacros de Jest están permitidos en `eslint.config.js`.
+- Tipos: los de `react-native-webview` no encajan con React 19 (las props salen como `never`), así que se tipa explícitamente en la pantalla de vídeo.
+
+### Verificación
+- `tsc` → OK.
+- `eslint .` → 0 problemas.
+- `jest` → 218/218.
+- `expo export --platform android --platform ios` → iOS 1442 módulos, Android 1443, OK.
+- `expo-doctor` → 20/20.
+
+### Siguiente paso
+1. Que el usuario haga las **9 pruebas manuales** de PRUEBAS.md §3 en iPhone y en Android.
+2. Validar con él la lista de estadísticas, los umbrales del análisis y los ejercicios.
+3. Pendiente de construir: **10 copia de seguridad real**, **11 bloqueo real**, **12 suscripción real** y **13 publicación**.

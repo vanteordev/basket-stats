@@ -137,6 +137,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       ALTER TABLE matches ADD COLUMN video_url TEXT;              -- YouTube / Drive / archivo
       ALTER TABLE matches ADD COLUMN video_offset_ms INTEGER;     -- ms de vídeo = ms reales + offset
 
+      -- Dar de baja ya no borra la fila: se marca inactiva y se conserva el dorsal
+      ALTER TABLE season_players ADD COLUMN active INTEGER NOT NULL DEFAULT 1;
+
       -- Jugada a jugada
       CREATE TABLE IF NOT EXISTS events (
         id          TEXT PRIMARY KEY NOT NULL,

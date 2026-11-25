@@ -1,129 +1,79 @@
 # Pruebas de Basket Stats
 
-> Dos tipos de pruebas:
-> 1. **Pruebas unitarias automáticas** (Jest): comprueban la lógica pura (fechas, validaciones, temporadas, reglas del partido…). Se ejecutan en el portátil en segundos.
-> 2. **Pruebas manuales en dispositivo**: recorrer las pantallas en el móvil/tablet (iOS y Android) siguiendo la lista de abajo.
+> Última actualización: 2026-11-25 · **218 pruebas automáticas, todas en verde.**
 >
-> Última actualización: 2026-11-25 · **56 pruebas unitarias, todas en verde.**
+> Criterio: todo lo que se puede comprobar en el portátil se prueba automáticamente. A mano solo quedan
+> las cosas que dependen del móvil de verdad: la cámara, el reloj real, el vídeo, el menú Compartir y cómo se ve.
 
 ---
 
-## 1. Pruebas unitarias automáticas
-
-### Cómo ejecutarlas
+## 1. Cómo se ejecutan
 
 ```powershell
-npm test            # una vez
-npm run test:watch  # se repiten solas al guardar cambios
+npm test            # todas, una vez (~15 s)
+npm run test:watch  # se repiten solas al guardar
 ```
 
 Desde las herramientas de Claude: `npx.cmd jest`.
 
-- Las pruebas están en la carpeta `__tests__/` de la raíz (**nunca dentro de `src/app/`**: allí todo archivo es una pantalla).
-- Nombre de archivo: `<tema>-test.ts`. Configuración: `"jest": { "preset": "jest-expo" }` en `package.json` (Jest 30, requerido por SDK 58).
-- Solo se prueba lógica **pura** (`src/lib/*`). Las pantallas se prueban a mano (ver §2). Más adelante se puede valorar Maestro (pruebas de pantallas automáticas, lo que recomienda Expo).
-
-### Listado (56 pruebas en 5 archivos)
-
-#### `__tests__/dates-test.ts` — fechas y horas (`src/lib/dates.ts`) · 19 pruebas
-| Grupo | Qué comprueba |
+| Pieza | Para qué |
 |---|---|
-| `parseDisplayDate` | Convierte `29/11/2026` → `2026-11-29` · admite `5/3/2010` y espacios · 29 de febrero solo en bisiestos · rechaza días/meses imposibles (31/04, 00/01, mes 13) · rechaza formatos incorrectos y años fuera de 1900–2100 |
-| `formatDisplayDate` / `toIsoDate` / `formatMatchDate` | ISO → `dd/mm/aaaa` · vacío sin fecha · ida y vuelta sin pérdidas · fecha local con ceros · día de la semana (`sáb 28/11/2026`) |
-| `ageOn` | Edad cumplida · aún no ha cumplido si el cumpleaños es más tarde · el mismo día ya cumple · sin fecha o fecha futura → nada |
-| `isValidTime` | Acepta `00:00`, `9:05`, `18:30`, `23:59` · rechaza `24:00`, `18:60`, `1830`, vacío, letras |
-| Máscaras | `2911` → `29/11`, `29112026` → `29/11/2026` · ignora letras y corta a 8 cifras · `1830` → `18:30` |
+| **Jest 30 + `jest-expo`** | Ejecutar las pruebas (`package.json` → `"jest"`). |
+| **sql.js** | SQLite **real**, compilado para el portátil. El código de `src/db` se prueba tal cual, con migraciones, claves foráneas y borrados en cascada (`test-utils/sqlite.ts`). |
+| **@testing-library/react-native 14** | Dibujar las **pantallas reales** y pulsar botones como el usuario. |
+| `jest.setup.tsx` | Sustituye lo nativo (BD, navegación, PDF, Compartir, cámara, iconos, SVG) por versiones de prueba. |
+| `test-utils/` | Generador de jugadas, datos de ejemplo (equipo + 8 jugadores + partido) y utilidades de pantalla. **No** son pruebas. |
 
-#### `__tests__/seasons-test.ts` — temporadas (`src/lib/seasons.ts`) · 10 pruebas
-| Grupo | Qué comprueba |
-|---|---|
-| `seasonName` | `2026` → `2026/27`, `2009` → `2009/10` · cambio de siglo `2099/00` |
-| `currentSeason` | Noviembre → la que empezó ese año · marzo → la del año anterior · 30 de junio todavía la anterior y 1 de julio ya la nueva |
-| `parseSeason` | Acepta `2026/27` (con espacios) · rechaza años no consecutivos (`2026/29`) · rechaza formatos incorrectos |
-| `nextSeason` | Propone la siguiente a la más reciente · sin temporadas, la actual |
-
-#### `__tests__/text-test.ts` — textos (`src/lib/text.ts`) · 10 pruebas
-| Grupo | Qué comprueba |
-|---|---|
-| `normalizeForCompare` | Ignora mayúsculas, tildes y espacios (confirmar borrados escribiendo el nombre) · distingue textos distintos · la ñ se compara como n |
-| `teamInitials` | Inicial de hasta 3 palabras (`CBA`) · una palabra → 3 letras (`EST`) · sin nombre → nada |
-| Nombres de jugador | Nombre completo · nombre corto `Juan G.` · el apodo tiene prioridad · sin apellidos ni apodo |
-
-#### `__tests__/validation-test.ts` — validaciones (`src/lib/validation.ts`, `src/lib/colors.ts`) · 8 pruebas
-| Grupo | Qué comprueba |
-|---|---|
-| `isValidJerseyNumber` | Acepta 0, 00 y 1–99 · rechaza `07`, `100`, negativos, vacío, letras y decimales |
-| `parseMeasure` | Vacío → válido sin valor · número dentro de rango · fuera de rango / decimal / texto → error |
-| `isValidPin` | Exactamente 4 cifras |
-| `readableTextColor` | Texto oscuro sobre blanco/amarillo · blanco sobre azul marino/rojo |
-
-#### `__tests__/matchRules-test.ts` — reglas del partido (`src/lib/matchRules.ts`) · 9 pruebas
-| Grupo | Qué comprueba |
-|---|---|
-| `validateLineup` | 10 convocados + 5 titulares → OK · menos de 5 convocados → error · más de 12 → solo aviso · quinteto incompleto → error con cuántos lleva · titular no convocado → error |
-| Formato | Por defecto 4 × 10 con prórroga de 5 · `parseFormatNumber` valida enteros en rango |
-| `matchOutcome` | Victoria / derrota / empate · sin marcador → nada |
+Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nunca dentro de `src/app/`**, porque allí cada archivo es una pantalla.
 
 ---
 
-## 2. Pruebas manuales en dispositivo (navegación de todas las pantallas)
+## 2. Pruebas automáticas (218)
 
-Hacerlas en **iOS y Android** (móvil y, si se puede, tablet). Tras actualizar el código: `npx expo start --clear`.
+### Lógica pura (cálculos y reglas)
 
-> **Ojo:** la base de datos pasa a la **versión 2** (jugadores, plantillas por temporada y partidos). Los equipos que ya tengas se conservan; la migración es automática al abrir.
+| Archivo | Nº | Qué comprueba |
+|---|---|---|
+| `engine-test.ts` | 27 | **Motor de cálculo.** Puntos y tiros, rival por dorsal, rebotes/asistencias/pérdidas/robos/tapones/faltas, parciales, faltas de equipo (las prórrogas cuentan como el 4º cuarto), tiempos muertos, orden de las jugadas, rachas, mayor ventaja, cambios de líder. **Minutos** por tramos entre cambios: fin de periodo, periodo sin cierre, partido en curso, prórrogas de 5 min, cambios con el reloj parado. **+/- y quintetos.** Mapa de tiro. Fórmulas: valoración FEB, posesiones, eFG%, TS%, sumar y promediar. Avanzadas que **respetan lo registrado** (rival solo marcador, plantilla Básico). |
+| `catalog-test.ts` | 14 | **Lista de estadísticas.** Básico, Completo y a la carta (los tiros siempre activos). **Dependencias**: sin pérdidas no hay posesiones; sin cambios no hay minutos; rival solo marcador → sin DRtg ni % de rebote ofensivo. Textos de jugadas, reloj (décimas en el último minuto) y nombres de periodo. |
+| `live-test.ts` | 20 | **Lógica del directo.** El reloj descuenta el tiempo real aunque se cierre la app, nunca baja de cero, se para y se ajusta a mano. Estado: marcador, quinteto en pista, faltas personales, del rival y de equipo del periodo, periodo cerrado, dorsales rivales usados, últimas jugadas. Bonus desde la 4ª falta. Qué toca al acabar un periodo (siguiente / prórroga / fin). Cambios válidos. Orden para insertar jugadas olvidadas. |
+| `season-analysis-test.ts` | 20 | **Temporada**: balance, racha, jugadores (partidos jugados con y sin cambios), quintetos sumados, estadísticas comunes. **Análisis automático**: rebote ofensivo (con "en las derrotas os pasa en el X%"), tiros libres, triples, pérdidas, parcial en contra, ventaja desperdiciada, eliminado por faltas, máximo anotador, banquillo, juego de pase, mejor quinteto, orden de las frases, temas a trabajar. **Análisis de temporada**: victorias frente a derrotas y máximo anotador. |
+| `features-test.ts` | 33 | **Cancha**: triple o no, zonas (pintura, media, triple esquina/frontal), tiros por zona. **Columnas** de la tabla según lo registrado (y totales/promedios). **PDF** de partido, jugador, temporada y plantilla (HTML correcto y protegido contra caracteres raros). **Imagen** del resultado. **Comparar temporadas.** Marcador acumulado. **Ejercicios**: completos, hay para cada objetivo, filtros. **Planificador**: calentamiento al principio, parte final al final, no se pasa del tiempo, prioriza objetivos, respeta la asistencia, sin repetir. **Vídeo**: reconoce enlaces de YouTube/Drive/archivo/mp4, sincronización y saltos. |
+| `dates-test.ts` | 19 | Fechas dd/mm/aaaa (bisiestos, días imposibles), edad, horas, máscaras de escritura. |
+| `seasons-test.ts` | 10 | Temporada actual (desde julio cuenta la siguiente), formato `2026/27`, años seguidos, siguiente temporada. |
+| `text-test.ts` | 10 | Comparar sin tildes ni mayúsculas, iniciales del escudo, nombre corto del jugador. |
+| `validation-test.ts` | 8 | Dorsal (0, 00, 1–99), altura y peso, PIN, color del texto sobre el color del equipo. |
+| `matchRules-test.ts` | 9 | Convocatoria (mínimo 5, aviso con más de 12), quinteto de 5, formato del partido, victoria/derrota/empate. |
 
-### Primer uso (sin equipos)
-- [ ] Carga → Bienvenida (3 diapositivas, "Saltar") → ¿Cómo quieres empezar?
-- [ ] "Restaurar una copia de seguridad" → pantalla **Restaurar copia** (sin aviso de equipos existentes) → "Elegir archivo de copia" muestra "Próximamente" → atrás.
-- [ ] "Crear mi equipo" → formulario → ¡Equipo creado! → **"Añadir jugadores"** abre **Nuevo jugador**. Al volver atrás se llega al **Inicio** del equipo (no a "¡Equipo creado!").
+### Base de datos real (sql.js)
 
-### Plantilla y jugadores (pantallas 1, 2 y 3)
-- [ ] Plantilla vacía: mensaje de "Aún no hay jugadores".
-- [ ] Añadir jugador: nombre y dorsal obligatorios (probar a guardar vacío) · dorsal `07` o `100` → error · fecha `31/02/2010` → error · altura `90` → error.
-- [ ] Dorsal repetido en la misma temporada → error "ya lo lleva otro jugador".
-- [ ] "Guardar y añadir otro" deja el formulario limpio y muestra "✅ Añadidos: …"; "Guardar y terminar" vuelve a la plantilla.
-- [ ] Foto con cámara (pide permiso la primera vez) y con galería; "Quitar".
-- [ ] La plantilla sale ordenada por dorsal (0, 00, 1, 2… 99) con foto o círculo con el número.
-- [ ] Tocar jugador → **Ficha**: dorsal, nombre, apodo, posición · edad, botones Editar / Ficha PDF / Compartir (estos dos: "Próximamente"), estadísticas con "—", mapa de tiro, partido a partido vacío, datos, notas e historial.
-- [ ] Editar → cambiar datos → guardar → la ficha se actualiza.
-- [ ] Editar → "Dar de baja en esta temporada" → vuelve a la ficha con aviso "No está en la plantilla" → en Plantilla aparece en "Otros jugadores del equipo" → "Recuperar" lo devuelve con su dorsal (si el dorsal está ocupado, pide elegir otro).
-- [ ] Editar → "Borrar jugador" → hay que escribir su nombre → vuelve a la Plantilla y ya no está.
+| Archivo | Nº | Qué comprueba |
+|---|---|---|
+| `db-test.ts` | 21 | **Migraciones**: BD nueva en versión 3 con todas las tablas; abrir dos veces no rompe nada; **un usuario con datos de la versión 1 los conserva**. Equipos y ajustes. **Borrar equipo borra todo lo que cuelga** (temporadas, jugadores, partidos, jugadas, entrenamientos) y devuelve las imágenes. Borrar todos los datos. Plantilla por dorsal (0, 00…). Dorsal ocupado. Editar jugador. **Dar de baja y recuperar con su dorsal.** Borrar jugador. Temporadas (copiar a los que siguen, historial, borrar). Preparar/editar partido. Empezar (reanudar no duplica). **El marcador se recalcula al añadir, corregir y borrar jugadas.** Hora real de cada jugada. Reloj, periodos, prórroga, fin y reabrir. **Partido completo → estadísticas del partido, de la temporada y del jugador.** Listas y próximo partido. Vídeo. Entrenamientos. |
 
-### Partidos (pantallas 4 y 5)
-- [ ] Partidos vacío: "Todavía no hay partidos" y balance "0 jugados · 0 V – 0 D".
-- [ ] **Primera vez** "Nuevo partido" (desde Inicio o Partidos) → **paywall** de Suscripción ("Para registrar partidos necesitas la suscripción"). "Ahora no" vuelve atrás; "Empieza tu mes gratis" (simulado) lleva a preparar el partido. Las siguientes veces va directo.
-- [ ] Paso 1 Datos: rival obligatorio, fecha precargada con hoy, hora opcional (máscara `18:30`), local/visitante, tipo, pabellón.
-- [ ] Paso 2 Convocatoria: con ≤12 jugadores vienen todos marcados · Todos / Ninguno · con >12 aparece aviso · "Añadir jugador a la plantilla" y al volver el nuevo aparece en la lista sin perder lo rellenado.
-- [ ] Paso 3 Quinteto: máximo 5 (los demás se apagan) · quitar a alguien de la convocatoria lo quita del quinteto.
-- [ ] Paso 4 Opciones: registro del rival (3 opciones), estadísticas Básico / Completo / A la carta ("Elegir estadísticas…" → Próximamente), formato editable + "Restablecer 4 × 10", vídeo (Próximamente, v2).
-- [ ] Los números de paso de arriba permiten saltar entre pasos; "Siguiente" valida el paso.
-- [ ] "Guardar para más tarde" → el partido aparece como **Pendiente** en Partidos y como **Próximo partido** en Inicio.
-- [ ] Tocar un partido pendiente → "Editar partido" con todo cargado · "Borrar partido" (paso 4).
-- [ ] "Empezar partido" con errores → salta al primer paso con problemas · sin errores → pantalla provisional "Partido en directo vs …"; atrás vuelve a las pestañas.
-- [ ] Filtros Todos / Pendientes / Jugados.
+### Pantallas (pantalla real + BD real, pulsando botones)
 
-### Temporadas (pantalla 6)
-- [ ] Desde Plantilla ("Temporadas") o Ajustes → Temporadas: lista con jugadores y partidos de cada una; la actual marcada.
-- [ ] "Nueva temporada": propone la siguiente (p. ej. 2027/28) · rechaza `2027/29` y una que ya exista · lista "¿Quién sigue?" con todos marcados · crear → pasa a verse la nueva y la plantilla tiene solo los que siguen (con su dorsal); los demás están en "Otros jugadores del equipo".
-- [ ] Tocar otra temporada → la cabecera, Plantilla, Partidos y Estadísticas muestran esa temporada.
-- [ ] Con 2+ temporadas, en Partidos y Estadísticas aparecen chips para cambiar de temporada.
-- [ ] Borrar temporada (papelera, escribiendo su nombre) → si era la que se veía, pasa a la más reciente.
+| Archivo | Nº | Qué comprueba |
+|---|---|---|
+| `screen-live-test.tsx` | 13 | **Partido en directo**: 5 titulares, reloj y marcador. Jugador → canasta → mapa de tiro → se guarda y sube el marcador. **Asistencia a un toque.** Acciones bloqueadas sin jugador. **Rebote a un toque** (también para el rival). Deshacer. Rival como equipo, **jugador a jugador (pide dorsal)** y **solo marcador (+1/+2/+3)**. **Cambios.** Reloj (arrancar/parar se guarda). Terminar cuarto → empezar el siguiente. **Finalizar → resumen.** Solo salen los botones de lo que se registra. |
+| `screen-flows-test.tsx` | 14 | **Preparar partido**: sin rival no avanza; flujo completo hasta **empezar** (abre el directo); sin quinteto vuelve al paso con el problema; guardar para más tarde; a la carta avisa de lo que se pierde. **Nuevo jugador**: obligatorios, dorsal repetido, guardar varios seguidos. **Resumen**: resultado, análisis, tablas, rival, mapa de tiro y **PDF compartido**. **Jugada a jugada**: corregir una canasta recalcula el marcador; añadir una jugada olvidada. **Estadísticas** con datos reales. **Plantilla**: recuperar a un jugador. **Nueva temporada.** **Planificar entrenamiento.** **Imagen del resultado** compartida. **Ficha del jugador** con partido a partido y PDF. |
 
-### Ajustes (pantallas 7–11)
-- [ ] **Copia de seguridad**: "Última copia: Nunca" · Crear copia → Próximamente · Restaurar una copia → pantalla Restaurar (con aviso rojo de que sustituye los equipos actuales) · interruptor de recordatorio (se recuerda al salir y volver) · guía paso a paso desplegable.
-- [ ] **Bloqueo**: aviso "en preparación" · activar el interruptor abre **Crear PIN** (escribir 4 cifras, repetir; si no coinciden, error y se empieza de nuevo) · opciones apagadas hasta activar · "Ver la pantalla de desbloqueo" (escudo + teclado; botón de huella → Próximamente; "¿Has olvidado el PIN?").
-- [ ] **Privacidad**: textos · "Cambiar permisos en los ajustes del móvil" abre los ajustes del sistema · Política/Condiciones → Próximamente · **Borrar todos los datos** (escribir BORRAR) → vuelve a "¿Cómo quieres empezar?" sin equipos.
-- [ ] **Suscripción** (desde Ajustes): estado "Sin suscripción" o "Prueba gratuita desde…" (simulada) · "Reiniciar simulación (pruebas)" · Restaurar compras / Gestionar → Próximamente · Privacidad abre su pantalla.
-- [ ] Ayuda, Contacto, Valorar → Próximamente · "Ver otra vez la bienvenida" → al terminar vuelve a Ajustes (no al primer uso) · versión de la app abajo.
+> La prueba de **dar de baja** encontró un fallo real (se perdía el dorsal del jugador) y quedó corregido antes de llegar al móvil.
 
-### Estadísticas (pantalla 12)
-- [ ] Vistas Equipo / Jugadores / Quintetos / Análisis.
-- [ ] Equipo: balance, por partido, tiro y avanzadas con "—" · botones de evolución, mapa de tiro y comparar → Próximamente.
-- [ ] Jugadores: tabla con la plantilla, orden (chips) · tocar un jugador abre su ficha.
-- [ ] Quintetos y Análisis: explicación + ejemplo · "Ejercicios recomendados" → Próximamente (v2).
-- [ ] "📄 Informe" → Próximamente.
+---
 
-### Generales
-- [ ] Botón "atrás" (flecha y gesto/botón físico de Android) en todas las pantallas nuevas.
-- [ ] El teclado no tapa los campos en los formularios (jugador, partido, temporada).
-- [ ] En tablet el contenido no se estira (ancho máximo centrado).
+## 3. Pruebas manuales (solo lo que necesita un móvil de verdad)
+
+Tras actualizar: `npx expo start --clear` y abrir en Expo Go. Hazlo una vez en **iPhone** y otra en **Android**.
+
+1. [ ] **Se ve bien**: recorre las pestañas, un partido en directo y un resumen. Nada cortado ni solapado (en tablet, nada estirado).
+2. [ ] **Mapa de tiro**: en un tiro de campo, toca la cancha. El punto naranja sale **justo donde tocas**.
+3. [ ] **Reloj real**: arráncalo y comprueba que corre. Desde el menú → "Ajustar reloj", déjalo en pocos segundos y comprueba que al llegar a 0 se para solo y aparece "Fin del cuarto".
+4. [ ] **Cerrar la app con el reloj en marcha**: ciérrala del todo, espera un minuto y ábrela desde Partidos. El reloj ha seguido descontando.
+5. [ ] **Pantalla encendida**: durante el partido en directo la pantalla no se apaga sola.
+6. [ ] **PDF**: desde un resumen, "Informe PDF del partido". Se abre el menú Compartir y el PDF se ve bien, con el escudo si lo tienes.
+7. [ ] **Imagen del resultado**: compártela (por ejemplo, contigo mismo por WhatsApp) y comprueba que se ve bien.
+8. [ ] **Vídeo**: pega un enlace de YouTube de un partido (puede ser oculto). Se reproduce dentro de la app y, tras sincronizar, tocar una jugada salta a su momento. Prueba también "Vídeo del móvil".
+9. [ ] **Foto de jugador** con la cámara y con la galería.
+
+Si algo falla, dime en qué número y qué ves.

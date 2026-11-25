@@ -184,7 +184,7 @@ export async function getMatch(db: SQLiteDatabase, id: string) {
 
 export async function getMatchPlayers(db: SQLiteDatabase, matchId: string) {
   return db.getAllAsync<{ player_id: string; number: string; is_starter: number }>(
-    'SELECT player_id, number, is_starter FROM match_players WHERE match_id = ?',
+    'SELECT player_id, number, is_starter FROM match_players WHERE match_id = ? ORDER BY CAST(number AS INTEGER), LENGTH(number)',
     [matchId],
   );
 }

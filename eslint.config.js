@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', '.expo/*'],
   },
+  {
+    // En los simulacros de Jest, require() dentro de jest.mock es obligatorio
+    files: ['jest.setup.tsx', '__tests__/**', 'test-utils/**'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 ]);

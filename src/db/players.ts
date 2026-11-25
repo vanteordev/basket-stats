@@ -65,7 +65,7 @@ export async function listRoster(db: SQLiteDatabase, seasonId: string) {
   return db.getAllAsync<RosterPlayer>(
     `SELECT p.*, sp.number FROM season_players sp
        JOIN players p ON p.id = sp.player_id
-      WHERE sp.season_id = ?
+      WHERE sp.season_id = ? AND sp.active = 1
       ORDER BY ${BY_NUMBER}`,
     [seasonId],
   );
@@ -82,7 +82,7 @@ export async function listFormerPlayers(db: SQLiteDatabase, teamId: string, seas
               WHERE sp.player_id = p.id ORDER BY s.start_year DESC LIMIT 1) AS last_number
        FROM players p
       WHERE p.team_id = ?
-        AND p.id NOT IN (SELECT player_id FROM season_players WHERE season_id = ?)
+        AND p.id NOT IN (SELECT player_id FROM season_players WHERE season_id = ? AND active = 1)
       ORDER BY p.first_name COLLATE NOCASE`,
     [teamId, seasonId],
   );
@@ -95,7 +95,7 @@ export async function getPlayer(db: SQLiteDatabase, id: string) {
 /** Dorsal del jugador en una temporada (null si no está en esa plantilla) */
 export async function getPlayerNumber(db: SQLiteDatabase, playerId: string, seasonId: string) {
   const row = await db.getFirstAsync<{ number: string }>(
-    'SELECT number FROM season_players WHERE player_id = ? AND season_id = ?',
+    'SELECT number FROM season_players WHERE player_id = ? AND season_id = ? AND active = 1',
     [playerId, seasonId],
   );
   return row?.number ?? null;
@@ -109,7 +109,7 @@ export async function isNumberTaken(
   exceptPlayerId?: string,
 ) {
   const row = await db.getFirstAsync<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM season_players WHERE season_id = ? AND number = ? AND player_id != ?',
+    'SELECT COUNT(*) AS n FROM season_players WHERE season_id = ? AND number = ? AND player_id != ? AND active = 1',
     [seasonId, number.trim(), exceptPlayerId ?? ''],
   );
   return (row?.n ?? 0) > 0;
@@ -189,18 +189,18 @@ export async function updatePlayer(
 /** Añade (o actualiza el dorsal de) un jugador en la plantilla de una temporada */
 export async function addToSeason(db: SQLiteDatabase, playerId: string, seasonId: string, number: string) {
   await db.runAsync(
-    `INSERT INTO season_players (season_id, player_id, number) VALUES (?, ?, ?)
-     ON CONFLICT(season_id, player_id) DO UPDATE SET number = excluded.number`,
+    `INSERT INTO season_players (season_id, player_id, number, active) VALUES (?, ?, ?, 1)
+     ON CONFLICT(season_id, player_id) DO UPDATE SET number = excluded.number, active = 1`,
     [seasonId, playerId, number.trim()],
   );
 }
 
-/** Da de baja al jugador en esta temporada (se conserva su historial en el equipo) */
+/**
+ * Da de baja al jugador en esta temporada. No se borra la fila (se marca inactiva): se conservan
+ * su dorsal y su historial, y "Recuperar" lo devuelve tal cual.
+ */
 export async function removeFromSeason(db: SQLiteDatabase, playerId: string, seasonId: string) {
-  await db.runAsync('DELETE FROM season_players WHERE player_id = ? AND season_id = ?', [
-    playerId,
-    seasonId,
-  ]);
+  await db.runAsync('UPDATE season_players SET active = 0 WHERE player_id = ? AND season_id = ?', [playerId, seasonId]);
 }
 
 /** Borra al jugador por completo (todas sus temporadas y estadísticas). Devuelve su foto. */

@@ -181,7 +181,7 @@ export type SeasonListItem = {
 export async function listSeasons(db: SQLiteDatabase, teamId: string) {
   return db.getAllAsync<SeasonListItem>(
     `SELECT s.id, s.name, s.start_year,
-            (SELECT COUNT(*) FROM season_players sp WHERE sp.season_id = s.id) AS players,
+            (SELECT COUNT(*) FROM season_players sp WHERE sp.season_id = s.id AND sp.active = 1) AS players,
             (SELECT COUNT(*) FROM matches m WHERE m.season_id = s.id) AS matches
        FROM seasons s
       WHERE s.team_id = ?

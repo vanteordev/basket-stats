@@ -361,6 +361,7 @@ export default function PartidoDirecto() {
                     <Chip
                       key={pid}
                       label={numberOf(pid)}
+                      a11y={`Asistencia de ${numberOf(pid)}`}
                       onPress={() => {
                         setPrompt(null);
                         record({ team: 'us', type: 'ast', playerId: pid });
@@ -374,6 +375,7 @@ export default function PartidoDirecto() {
                       <Chip
                         key={pid}
                         label={numberOf(pid)}
+                        a11y={`Rebote de ${numberOf(pid)}`}
                         onPress={() => {
                           setPrompt(null);
                           record({ team: 'us', type: prompt.shooterSide === 'us' ? 'reb_of' : 'reb_def', playerId: pid });
@@ -383,6 +385,7 @@ export default function PartidoDirecto() {
                   {oppMode !== 'marcador' && has(prompt.shooterSide === 'us' ? 'reb_def' : 'reb_of') && (
                     <Chip
                       label="Rival"
+                      a11y="Rebote del rival"
                       wide
                       onPress={() => {
                         setPrompt(null);
@@ -392,7 +395,7 @@ export default function PartidoDirecto() {
                   )}
                 </>
               )}
-              <Chip label="✕" onPress={() => setPrompt(null)} />
+              <Chip label="✕" a11y="Cerrar sugerencia" onPress={() => setPrompt(null)} />
             </View>
           </View>
         )}
@@ -541,9 +544,14 @@ function SmallLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function Chip({ label, onPress, wide }: { label: string; onPress: () => void; wide?: boolean }) {
+function Chip({ label, onPress, wide, a11y }: { label: string; onPress: () => void; wide?: boolean; a11y?: string }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, wide && styles.chipWide, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.chip, wide && styles.chipWide, pressed && { opacity: 0.6 }]}
+      accessibilityRole="button"
+      accessibilityLabel={a11y ?? label}
+    >
       <Text style={styles.chipText}>{label}</Text>
     </Pressable>
   );

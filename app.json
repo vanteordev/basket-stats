@@ -29,7 +29,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "La app necesita acceder a tus fotos para poner el escudo del equipo y las fotos de los jugadores.",
+          "photosPermission": "La app necesita acceder a tus fotos para poner el escudo del equipo, las fotos de los jugadores y elegir el vídeo del partido.",
           "cameraPermission": "La app necesita acceder a la cámara para hacer la foto del escudo del equipo y de los jugadores.",
           "microphonePermission": false
         }
