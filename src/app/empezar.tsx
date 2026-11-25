@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import TeamBadge from '@/components/TeamBadge';
 import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
@@ -21,7 +22,7 @@ export default function Empezar() {
           </View>
 
           <OptionCard
-            icon="➕"
+            icon="add-circle-outline"
             title="Crear mi equipo"
             description="Empieza desde cero: crea tu equipo y añade a tus jugadores."
             highlighted
@@ -29,7 +30,7 @@ export default function Empezar() {
           />
 
           <OptionCard
-            icon="📂"
+            icon="folder-open-outline"
             title="Restaurar una copia de seguridad"
             description="¿Has cambiado de móvil? Recupera tus equipos, jugadores y partidos desde un archivo de copia."
             onPress={() => router.push('/restaurar')}
@@ -41,7 +42,7 @@ export default function Empezar() {
 }
 
 type OptionCardProps = {
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
   title: string;
   description: string;
   highlighted?: boolean;
@@ -59,7 +60,7 @@ function OptionCard({ icon, title, description, highlighted, onPress }: OptionCa
         pressed && { backgroundColor: COLORS.surfacePressed },
       ]}
     >
-      <Text style={styles.cardIcon}>{icon}</Text>
+      <Ionicons name={icon} size={30} color={highlighted ? COLORS.primary : COLORS.text} style={styles.cardIcon} />
       <View style={styles.cardTexts}>
         <Text style={styles.cardTitle}>{title}</Text>
         <Text style={styles.cardDescription}>{description}</Text>
@@ -110,7 +111,7 @@ const styles = createStyles({
     borderColor: COLORS.primary,
   },
   cardIcon: {
-    fontSize: 32,
+    width: 34,
   },
   cardTexts: {
     flex: 1,

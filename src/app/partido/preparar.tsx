@@ -53,8 +53,8 @@ import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 const STEPS = ['Datos', 'Convocatoria', 'Quinteto', 'Opciones'] as const;
 
 const SIDES = [
-  { value: 'local', label: '🏠 Local' },
-  { value: 'visitante', label: '🚌 Visitante' },
+  { value: 'local', label: 'Local' },
+  { value: 'visitante', label: 'Visitante' },
 ] as const;
 
 type Form = {
@@ -554,7 +554,7 @@ export default function PrepararPartido() {
 
             {id && (
               <View style={styles.dangerZone}>
-                <SmallButton label="🗑️ Borrar partido" variant="danger" onPress={confirmDelete} />
+                <SmallButton label="Borrar partido" icon="trash-outline" variant="danger" onPress={confirmDelete} />
               </View>
             )}
           </>

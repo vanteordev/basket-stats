@@ -717,3 +717,25 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
   - `tsc` OK; `eslint` 0 problemas;
   - `expo export` iOS 1475 / Android 1469 OK.
 - **A probar en el móvil:** PRUEBAS.md §3 punto 2 (actualizado): precisión del toque, etiqueta 2/3, horizontal en tablet, contraste de las líneas.
+
+### Sesión 5 (cont.) — Estética 4 · Pista (la elegida) y textos sin rastro de IA
+- **Petición:** "Está todo perfecto de distribución. Te dejo a ti crear un estilo: moderno y visualmente ameno, sin que nada se vea apretado ni puesto porque sí. Que no parezca hecho por IA: elimina los emoticonos que no sean necesarios y los signos y prácticas que lo delaten".
+- **Estilo:** detalle en PROYECTO.md §4.3, "Estética 4 · Pista" y "Estilo de los textos".
+  - `options.ts`: paleta `pista` clara y oscura, `ui: 'pista'`, estética 4 y **`DEFAULT_DESIGN` = estética 4**; `paletteFor` también devuelve `dark`.
+  - `theme.ts`: `UI`, `PISTA_UI`, `MODERN` (Apple y Pista comparten lo básico), `IS_DARK`, `tint()`, `CARD_SHADOW`, `pistaStyle()` (escala propia, sin mayúsculas espaciadas, tarjetas con sombra) e `isCard()`, compartido con Apple.
+  - Componentes:
+    - `PrimaryButton` y `SmallButton` con `icon`;
+    - `Notice` con fondo teñido;
+    - `SettingsList` con círculo teñido y la sombra en una capa aparte (en iOS, `overflow: hidden` quitaría la sombra);
+    - `TeamHeader`, `(tabs)/_layout`, `form`, `Screen` y `TabScreen` usan `MODERN`.
+- **Textos:**
+  - unos 40 emojis fuera (botones, menú del directo, bienvenida, empezar, suscripción, vídeo, jugadores, copia, 🎨 → icono);
+  - flechas y exclamaciones fuera; listas con comas;
+  - avisos de desarrollo fuera; leyenda del mapa de tiro dibujada.
+  - `proximamente.tsx` y `ComingSoon.tsx` borrados (sin uso).
+- **Pruebas:**
+  - +3 en `design-test` (10);
+  - textos de botones actualizados en `screen-live`, `screen-flows` y `screen-security` ("TL ✓" → etiqueta accesible "Tiro libre anotado").
+  - **Total 290: todas en verde con Pista clara, Pista oscura y la original.**
+- **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1474 / Android 1468 OK.
+- **Siguiente paso:** el usuario lo ve en el móvil (`npx expo start --clear`; si antes eligió otra estética con 🎨, pulsar "4 · Pista" o "Volver al diseño elegido"). Ajustes finos pantalla a pantalla.

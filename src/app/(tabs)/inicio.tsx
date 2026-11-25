@@ -49,7 +49,7 @@ export default function Inicio() {
   return (
     <TabScreen>
       <View style={styles.content}>
-        <PrimaryButton label="🏀  Nuevo partido" onPress={() => goToNewMatch(db)} />
+        <PrimaryButton label="Nuevo partido" icon="add" onPress={() => goToNewMatch(db)} />
 
         <BackupReminder />
 

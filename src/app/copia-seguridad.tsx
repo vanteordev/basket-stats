@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import Notice from '@/components/Notice';
 import PrimaryButton from '@/components/PrimaryButton';
 import Screen from '@/components/Screen';
 import { Row, Section, SwitchRow } from '@/components/SettingsList';
@@ -23,12 +22,12 @@ const AUTO_GUIDE =
   Platform.OS === 'ios'
     ? [
         'Abre la app Ajustes del iPhone o iPad.',
-        'Toca tu nombre (arriba del todo) → iCloud → «Copia en iCloud».',
+        'Toca tu nombre (arriba del todo), después iCloud y «Copia en iCloud».',
         'Comprueba que «Copia de este iPhone» está activado. La copia se hace sola con el móvil cargando y con wifi.',
       ]
     : [
         'Abre los Ajustes del móvil.',
-        'Busca «Copia de seguridad» (suele estar en Google → Copia de seguridad, o en Sistema → Copia de seguridad; depende de la marca).',
+        'Busca «Copia de seguridad». Según la marca, está en Google o en Sistema.',
         'Comprueba que «Copia de seguridad de Google One» (o «de Google») está activada. Se hace sola con el móvil cargando y con wifi.',
       ];
 
@@ -79,7 +78,7 @@ export default function CopiaSeguridad() {
         <Text style={styles.statusValue}>{lastBackup ? formatDisplayDate(toIsoDate(new Date(lastBackup))) : 'Nunca'}</Text>
       </View>
 
-      <PrimaryButton label="☁️  Crear copia ahora" onPress={create} loading={working} />
+      <PrimaryButton label="Crear copia ahora" icon="cloud-upload-outline" onPress={create} loading={working} />
 
       <Section
         title="Copia manual (recomendada)"
@@ -120,14 +119,13 @@ export default function CopiaSeguridad() {
       {showAuto && <Steps steps={AUTO_GUIDE} />}
 
       <PrimaryButton
-        label={showGuide ? 'Ocultar la guía' : '📖 Cómo se hace, paso a paso'}
+        label={showGuide ? 'Ocultar la guía' : 'Cómo se hace, paso a paso'}
         variant="secondary"
         onPress={() => setShowGuide((v) => !v)}
       />
       {showGuide && (
         <>
           <Steps steps={GUIDE} />
-          <Notice variant="soon">Las capturas de pantalla de cada paso se añadirán más adelante.</Notice>
         </>
       )}
     </Screen>

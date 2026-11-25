@@ -84,7 +84,7 @@ export default function Restaurar() {
         backup ? (
           <PrimaryButton label="Restaurar estos datos" onPress={onRestorePress} loading={restoring} />
         ) : (
-          <PrimaryButton label="📂  Elegir archivo de copia" onPress={pick} loading={picking} />
+          <PrimaryButton label="Elegir archivo de copia" icon="folder-open-outline" onPress={pick} loading={picking} />
         )
       }
     >
@@ -102,7 +102,7 @@ export default function Restaurar() {
       {backup && s && (
         <View style={styles.card}>
           <Text style={styles.cardLabel}>Copia del {formatDisplayDate(toIsoDate(new Date(backup.createdAt)))}</Text>
-          <Text style={styles.cardTeams}>{s.teamNames.join(' · ') || 'Sin equipos'}</Text>
+          <Text style={styles.cardTeams}>{s.teamNames.join(', ') || 'Sin equipos'}</Text>
           <Text style={styles.cardText}>
             {[
               plural(s.teams, 'equipo', 'equipos'),
@@ -110,7 +110,7 @@ export default function Restaurar() {
               plural(s.matches, 'partido', 'partidos'),
               plural(s.trainings, 'entrenamiento', 'entrenamientos'),
               plural(s.images, 'foto', 'fotos'),
-            ].join(' · ')}
+            ].join(', ')}
           </Text>
           <PrimaryButton label="Elegir otro archivo" variant="secondary" onPress={pick} loading={picking} />
         </View>

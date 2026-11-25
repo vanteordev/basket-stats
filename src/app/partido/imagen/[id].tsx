@@ -75,7 +75,7 @@ export default function ImagenResultado() {
   };
 
   return (
-    <Screen footer={<PrimaryButton label="📤  Compartir imagen" onPress={share} loading={sharing} />}>
+    <Screen footer={<PrimaryButton label="Compartir imagen" icon="share-outline" onPress={share} loading={sharing} />}>
       <View style={styles.center}>
         {/* collapsable={false}: necesario en Android para poder capturar la vista */}
         <View ref={cardRef} collapsable={false} style={[styles.card, { width: size, height: size, backgroundColor: bg, padding: 20 * k }]}>

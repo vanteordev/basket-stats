@@ -1,6 +1,6 @@
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { APPLE_UI, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { MODERN, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -64,7 +64,7 @@ const styles = createStyles({
   footer: {
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.sm,
-    borderTopWidth: APPLE_UI ? 0 : 1,
+    borderTopWidth: MODERN ? 0 : 1,
     borderTopColor: COLORS.border,
     backgroundColor: COLORS.background,
   },

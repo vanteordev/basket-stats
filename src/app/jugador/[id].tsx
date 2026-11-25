@@ -139,8 +139,8 @@ export default function FichaJugador() {
       </View>
 
       <View style={styles.actions}>
-        <SmallButton label="✏️ Editar" onPress={edit} />
-        <SmallButton label="📄 Ficha PDF / compartir" onPress={exportPdf} />
+        <SmallButton label="Editar" icon="create-outline" onPress={edit} />
+        <SmallButton label="Ficha en PDF" icon="share-outline" onPress={exportPdf} />
       </View>
 
       {number === null && (

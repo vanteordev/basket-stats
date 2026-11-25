@@ -117,7 +117,7 @@ export default function Jugadas() {
     .reverse(); // la más reciente arriba
 
   const who = (e: GameEvent) => {
-    if (e.type === 'lineup') return lineupOf(e).map((pid) => names[pid]?.split(' ')[0] ?? '?').join(' · ');
+    if (e.type === 'lineup') return lineupOf(e).map((pid) => names[pid]?.split(' ')[0] ?? '?').join(', ');
     if (e.type === 'period_end') return '';
     if (e.team === 'us') return e.player_id ? names[e.player_id] ?? 'Jugador borrado' : team.name;
     return `${match.opponent}${e.opp_number ? ` #${e.opp_number}` : ''}`;

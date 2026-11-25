@@ -136,7 +136,7 @@ export default function EditarJugador() {
               Borrar el jugador elimina su ficha y todas sus estadísticas de todas las temporadas. No
               se puede deshacer.
             </Text>
-            <SmallButton label="🗑️ Borrar jugador" variant="danger" onPress={() => setConfirmDelete(true)} />
+            <SmallButton label="Borrar jugador" icon="trash-outline" variant="danger" onPress={() => setConfirmDelete(true)} />
           </View>
         }
       />

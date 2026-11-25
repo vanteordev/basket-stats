@@ -145,7 +145,7 @@ export function LineupList({ lineups, name, limit = 8 }: { lineups: readonly Lin
         const diff = l.ptsFor - l.ptsAgainst;
         return (
           <View key={l.ids.join('|')} style={styles.lineup}>
-            <Text style={styles.lineupNames}>{l.ids.map(name).join(' · ')}</Text>
+            <Text style={styles.lineupNames}>{l.ids.map(name).join(', ')}</Text>
             <Text style={styles.lineupMeta}>
               {formatMinutes(l.secs)} min · {l.ptsFor}-{l.ptsAgainst} ·{' '}
               <Text style={{ color: diff > 0 ? COLORS.success : diff < 0 ? COLORS.danger : COLORS.textMuted, fontWeight: '800' }}>
@@ -175,11 +175,16 @@ export function ShotChart({ shots, filters }: { shots: readonly ShotPoint[]; fil
         <ChipGroup options={[{ value: 'todos', label: 'Todos' }, ...filters.map((f) => ({ value: f.value, label: f.label }))]} value={filter} onChange={(v) => setFilter(v ?? 'todos')} />
       )}
       {shots.length === 0 ? (
-        <Text style={styles.muted}>Sin tiros con posición (activa «Mapa de tiro» en las estadísticas del partido).</Text>
+        <Text style={styles.muted}>Todavía no hay tiros con posición.</Text>
       ) : (
         <>
           <Court width={courtWidth} shots={visible} />
-          <Text style={styles.muted}>● anotado · ✕ fallado</Text>
+          <View style={styles.shotLegend}>
+            <View style={[styles.legendDot, { backgroundColor: COLORS.success }]} />
+            <Text style={styles.muted}>Anotado</Text>
+            <Text style={[styles.legendCross, { color: COLORS.danger }]}>×</Text>
+            <Text style={styles.muted}>Fallado</Text>
+          </View>
           <View style={styles.zones}>
             {(Object.keys(zones) as Zone[]).map((z) => (
               <View key={z} style={styles.zone}>
@@ -277,6 +282,22 @@ const CELL = 52;
 const NAME = 120;
 
 const styles = createStyles({
+  shotLegend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginLeft: 2,
+  },
+  legendCross: {
+    fontSize: 17,
+    fontWeight: '700',
+    marginLeft: SPACING.sm,
+  },
   tableBox: {
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,

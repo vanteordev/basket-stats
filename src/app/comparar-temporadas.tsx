@@ -39,7 +39,7 @@ export default function CompararTemporadas() {
   if (seasons.length < 2) {
     return (
       <Screen>
-        <Notice variant="info">Necesitas al menos dos temporadas para compararlas. Créalas en Ajustes → Temporadas.</Notice>
+        <Notice variant="info">Necesitas al menos dos temporadas para compararlas. Puedes crearlas en Ajustes, Temporadas.</Notice>
       </Screen>
     );
   }

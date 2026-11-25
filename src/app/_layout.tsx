@@ -54,7 +54,6 @@ export default function RootLayout() {
             <Stack.Screen name="pin" options={{ ...HEADER_OPTIONS, title: 'PIN' }} />
             <Stack.Screen name="privacidad" options={{ ...HEADER_OPTIONS, title: 'Privacidad' }} />
             <Stack.Screen name="suscripcion" options={{ ...HEADER_OPTIONS, title: 'Suscripción' }} />
-            <Stack.Screen name="proximamente" options={{ ...HEADER_OPTIONS, title: '' }} />
           </Stack>
           <StatusBar style={STATUS_BAR_STYLE} />
           {/* Solo en desarrollo: botón 🎨 para cambiar entre los diseños probados */}

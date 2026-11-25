@@ -30,7 +30,7 @@ export default function Ejercicio() {
         <StatTile label="Jugadores" value={`${drill.minPlayers}${drill.maxPlayers ? `–${drill.maxPlayers}` : '+'}`} />
         <StatTile label="Fase" value={PHASE_LABELS[drill.phase].split(' ')[0]} />
       </StatGrid>
-      {drill.topics.length > 0 && <Text style={styles.topics}>Objetivos: {drill.topics.map((t) => TOPIC_LABELS[t]).join(' · ')}</Text>}
+      {drill.topics.length > 0 && <Text style={styles.topics}>Objetivos: {drill.topics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>}
       <Text style={styles.section}>Material</Text>
       <Text style={styles.text}>{drill.material}</Text>
       <Text style={styles.section}>Cómo se hace</Text>

@@ -125,8 +125,8 @@ export default function TeamForm({ initialValues, showSeason, submitLabel, onSub
               )}
             </View>
             <View style={styles.logoButtons}>
-              <SmallButton label="📷 Cámara" onPress={() => chooseImage('camera')} />
-              <SmallButton label="🖼️ Galería" onPress={() => chooseImage('library')} />
+              <SmallButton label="Cámara" icon="camera-outline" onPress={() => chooseImage('camera')} />
+              <SmallButton label="Galería" icon="images-outline" onPress={() => chooseImage('library')} />
               {values.logoUri && <SmallButton label="Quitar" onPress={() => set('logoUri', null)} />}
             </View>
             <Text style={styles.hint}>

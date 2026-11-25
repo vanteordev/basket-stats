@@ -51,7 +51,7 @@ export default function Entrenamiento() {
         return d ? <DrillCard key={`${p.drillId}-${i}`} drill={d} minutes={p.minutes} /> : null;
       })}
       {training.notes && <Text style={styles.notes}>{training.notes}</Text>}
-      <SmallButton label="🗑️ Borrar entrenamiento" variant="danger" onPress={remove} />
+      <SmallButton label="Borrar entrenamiento" icon="trash-outline" variant="danger" onPress={remove} />
     </Screen>
   );
 }

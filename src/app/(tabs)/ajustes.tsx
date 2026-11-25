@@ -48,7 +48,7 @@ export default function Ajustes() {
           <Row icon="play-circle-outline" label="Ver otra vez la bienvenida" onPress={() => router.push({ pathname: '/bienvenida', params: { repaso: '1' } })} />
         </Section>
 
-        <Text style={styles.version}>Basket Stats · versión {version} (en desarrollo)</Text>
+        <Text style={styles.version}>Basket Stats, versión {version}</Text>
       </View>
     </TabScreen>
   );

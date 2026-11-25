@@ -1,6 +1,6 @@
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
+import { APPLE_UI, CARD_SHADOW, COLORS, createStyles, MODERN, PISTA_UI, RADIUS, SPACING, tint } from '@/theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -8,6 +8,8 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
  * Bloque de filas con título (estilo ajustes de iOS/Android).
  * Con "Letra y formas: Apple": como la app Ajustes del iPhone (bloque blanco sin borde, icono en un
  * cuadrado de color, separadores que empiezan después del icono).
+ * Con "Pista": bloque blanco con sombra suave, icono del color de acento en un círculo teñido,
+ * filas algo más altas y títulos de sección en minúscula normal.
  */
 export function Section({
   title,
@@ -22,7 +24,10 @@ export function Section({
   return (
     <View style={styles.section}>
       {title && <Text style={styles.sectionTitle}>{title}</Text>}
-      <View style={styles.sectionBody}>{children}</View>
+      {/* La sombra va en una capa aparte: en iOS, recortar las esquinas (overflow) quitaría la sombra */}
+      <View style={styles.sectionShadow}>
+        <View style={styles.sectionBody}>{children}</View>
+      </View>
       {footer && <Text style={styles.sectionFooter}>{footer}</Text>}
     </View>
   );
@@ -62,14 +67,21 @@ export function Row({ icon, label, description, value, onPress, danger, disabled
           {description && <Text style={styles.description}>{description}</Text>}
         </View>
         {value && <Text style={styles.value}>{value}</Text>}
-        {onPress && <Ionicons name="chevron-forward" size={APPLE_UI ? 17 : 20} color={COLORS.textMuted} style={APPLE_UI && { opacity: 0.6 }} />}
+        {onPress && <Ionicons name="chevron-forward" size={MODERN ? 17 : 20} color={COLORS.textMuted} style={MODERN && { opacity: 0.6 }} />}
       </View>
     </Pressable>
   );
 }
 
-/** Icono de la fila: con Apple, glifo blanco sobre un cuadrado redondeado de color */
+/** Icono de la fila: Apple, glifo blanco en un cuadrado de color; Pista, glifo de color en un círculo teñido */
 function RowIcon({ name, color }: { name: IconName; color: string }) {
+  if (PISTA_UI) {
+    return (
+      <View style={[styles.iconCircle, { backgroundColor: tint(color, 0.12) }]}>
+        <Ionicons name={name} size={18} color={color} />
+      </View>
+    );
+  }
   if (!APPLE_UI) return <Ionicons name={name} size={22} color={color} />;
   return (
     <View style={[styles.iconBox, { backgroundColor: color }]}>
@@ -102,7 +114,7 @@ export function SwitchRow({ icon, label, description, value, onValueChange, disa
           onValueChange={onValueChange}
           disabled={disabled}
           // Apple pide dejar el verde de serie de los interruptores (en iPhone, el nativo)
-          {...(APPLE_UI
+          {...(MODERN
             ? Platform.OS === 'ios'
               ? {}
               : { trackColor: { false: COLORS.border, true: '#34C759' }, thumbColor: '#FFFFFF' }
@@ -211,8 +223,62 @@ const APPLE = {
   },
 } as const;
 
+/** Pista: como Apple pero con más aire, sombra suave y títulos en minúscula */
+const PISTA = {
+  ...APPLE,
+  section: {
+    gap: SPACING.sm,
+  },
+  sectionTitle: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    paddingHorizontal: SPACING.xs,
+  },
+  sectionShadow: {
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    ...CARD_SHADOW,
+  },
+  sectionBody: {
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    overflow: 'hidden',
+  },
+  sectionFooter: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+    paddingHorizontal: SPACING.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 52,
+    paddingLeft: SPACING.md,
+  },
+  rowMain: {
+    ...APPLE.rowMain,
+    paddingVertical: 13,
+  },
+  label: {
+    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: '500',
+  },
+} as const;
+
 const styles = createStyles({
-  ...(APPLE_UI ? APPLE : ORIGINAL),
+  sectionShadow: {},
+  ...(PISTA_UI ? PISTA : APPLE_UI ? APPLE : ORIGINAL),
+  iconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconBox: {
     width: 29,
     height: 29,
@@ -232,5 +298,6 @@ const styles = createStyles({
   value: {
     color: COLORS.textMuted,
     fontSize: APPLE_UI ? 17 : 15,
+    fontVariant: ['tabular-nums'],
   },
 });

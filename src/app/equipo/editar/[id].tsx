@@ -88,7 +88,7 @@ export default function EditarEquipo() {
               Borrar el equipo elimina también sus temporadas, jugadores, partidos y estadísticas.
               No se puede deshacer.
             </Text>
-            <SmallButton label="🗑️ Borrar equipo" variant="danger" onPress={() => setConfirmVisible(true)} />
+            <SmallButton label="Borrar equipo" icon="trash-outline" variant="danger" onPress={() => setConfirmVisible(true)} />
           </View>
         }
       />

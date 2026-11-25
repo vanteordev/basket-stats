@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { categoryLabel } from '@/db/teams';
-import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
+import { APPLE_UI, COLORS, createStyles, MODERN, PISTA_UI, RADIUS, SPACING } from '@/theme';
 
 /** Vuelve a la pantalla de elección de equipo */
 export function goToTeamSelection() {
@@ -58,7 +58,7 @@ const styles = createStyles({
   name: {
     color: COLORS.text,
     // Apple: título grande (Title 2 en negrita) junto al escudo
-    fontSize: APPLE_UI ? 22 : 20,
+    fontSize: PISTA_UI ? 24 : APPLE_UI ? 22 : 20,
     fontWeight: '800',
   },
   meta: {
@@ -73,7 +73,7 @@ const styles = createStyles({
     minHeight: 40,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.pill,
-    ...(APPLE_UI ? { backgroundColor: COLORS.fill } : { borderWidth: 1.5, borderColor: COLORS.border }),
+    ...(MODERN ? { backgroundColor: COLORS.fill } : { borderWidth: 1.5, borderColor: COLORS.border }),
   },
   switchText: {
     color: APPLE_UI ? COLORS.primary : COLORS.text,

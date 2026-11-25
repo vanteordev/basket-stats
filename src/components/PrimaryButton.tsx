@@ -1,21 +1,24 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native';
-import { APPLE_UI, COLORS, createStyles, RADIUS, SPACING } from '@/theme';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { APPLE_UI, COLORS, createStyles, MODERN, RADIUS, SPACING } from '@/theme';
 
 type Props = {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
+  /** Icono opcional delante del texto (solo si ayuda a reconocer la acción) */
+  icon?: React.ComponentProps<typeof Ionicons>['name'];
   disabled?: boolean;
   /** Muestra un indicador de carga en lugar del texto (y no deja volver a pulsar) */
   loading?: boolean;
 };
 
 /**
- * Botón grande y fácil de pulsar (mínimo 52 px de alto).
- * Con "Letra y formas: Apple": cápsula de 50 pt; el secundario es gris con el texto del color de acento
- * (estilo "gray" de Apple) y la letra es Headline (17 semibold).
+ * Botón grande y fácil de pulsar (mínimo 50–52 px de alto), en forma de cápsula.
+ * - Apple: el secundario es gris con el texto del color de acento (estilo "gray").
+ * - Pista: el secundario es gris cálido con el texto en tinta.
  */
-export default function PrimaryButton({ label, onPress, variant = 'primary', disabled, loading }: Props) {
+export default function PrimaryButton({ label, onPress, variant = 'primary', icon, disabled, loading }: Props) {
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
   const textColor = isPrimary ? COLORS.primaryText : isDanger ? '#FFFFFF' : APPLE_UI ? COLORS.primary : COLORS.text;
@@ -24,6 +27,7 @@ export default function PrimaryButton({ label, onPress, variant = 'primary', dis
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       style={({ pressed }) => [
         styles.base,
@@ -35,7 +39,10 @@ export default function PrimaryButton({ label, onPress, variant = 'primary', dis
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+        <View style={styles.content}>
+          {icon && <Ionicons name={icon} size={20} color={textColor} />}
+          <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -49,10 +56,15 @@ const styles = createStyles({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
   primary: {
     backgroundColor: COLORS.primary,
   },
-  secondary: APPLE_UI
+  secondary: MODERN
     ? { backgroundColor: COLORS.fill }
     : {
         backgroundColor: 'transparent',
@@ -64,7 +76,7 @@ const styles = createStyles({
   },
   label: {
     fontSize: 17,
-    fontWeight: APPLE_UI ? '600' : '700',
+    fontWeight: MODERN ? '600' : '700',
     textAlign: 'center',
   },
 });

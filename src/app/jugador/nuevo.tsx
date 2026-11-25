@@ -37,7 +37,7 @@ export default function NuevoJugador() {
     <PlayerForm
         key={formKey}
         header={
-          added.length > 0 && <Notice variant="info">✅ Añadidos: {added.join(', ')}</Notice>
+          added.length > 0 && <Notice variant="info">Añadidos: {added.join(', ')}</Notice>
         }
         initialValues={EMPTY_PLAYER}
         teamColor={team.color}

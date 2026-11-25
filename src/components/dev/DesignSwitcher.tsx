@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DevSettings, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Storage } from 'expo-sqlite/kv-store';
 import { DEFAULT_DESIGN, DESIGN_ASPECTS, DEV_DESIGN_KEY, PRESETS, type Design } from '@/design/options';
 import { COLORS, createStyles, DESIGN, RADIUS, SPACING } from '@/theme';
@@ -37,7 +38,7 @@ export default function DesignSwitcher() {
         accessibilityLabel="Cambiar diseño (desarrollo)"
         style={[styles.fab, { bottom: insets.bottom + 84 }]}
       >
-        <Text style={styles.fabText}>🎨</Text>
+        <Ionicons name="color-palette-outline" size={20} color={COLORS.text} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -83,7 +84,7 @@ export default function DesignSwitcher() {
                         <View style={[styles.radio, selected && styles.radioOn]} />
                         <Text style={styles.optionText}>
                           {opt.label}
-                          {isDefault ? '  ·  elegido' : ''}
+                          {isDefault ? ' (elegido)' : ''}
                         </Text>
                       </Pressable>
                     );

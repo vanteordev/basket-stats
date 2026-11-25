@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import Notice from '@/components/Notice';
 import Screen from '@/components/Screen';
 import SmallButton from '@/components/SmallButton';
 import { ChipGroup, Field } from '@/components/form';
@@ -32,12 +31,11 @@ export default function Ejercicios() {
 
   return (
     <Screen>
-      <Notice variant="soon">Ejercicios de ejemplo pendientes de revisar por el entrenador. Se irán ampliando.</Notice>
 
       {recommended.length > 0 && (
         <View style={styles.block}>
           <Text style={styles.title}>Recomendados según el análisis</Text>
-          <Text style={styles.muted}>{recommendedTopics.map((t) => TOPIC_LABELS[t]).join(' · ')}</Text>
+          <Text style={styles.muted}>{recommendedTopics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>
           {recommended.map((d) => (
             <DrillCard key={d.id} drill={d} />
           ))}

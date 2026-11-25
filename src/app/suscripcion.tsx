@@ -68,7 +68,7 @@ export default function Suscripcion() {
       <Stack.Screen options={{ title: isPaywall ? '' : 'Suscripción' }} />
 
       <View style={styles.hero}>
-        <Text style={styles.emoji}>🏀</Text>
+        <Ionicons name="basketball-outline" size={56} color={COLORS.primary} />
         <Text style={styles.title}>
           {isPaywall ? 'Para registrar partidos necesitas la suscripción' : 'Tu suscripción'}
         </Text>
@@ -94,8 +94,8 @@ export default function Suscripcion() {
       )}
 
       <View style={styles.priceCard}>
-        <Text style={styles.price}>— €/mes</Text>
-        <Text style={styles.priceHint}>Precio por definir · 1 mes gratis</Text>
+        <Text style={styles.price}>1 mes gratis</Text>
+        <Text style={styles.priceHint}>Después, suscripción mensual (precio por definir)</Text>
       </View>
 
       <View style={styles.list}>
@@ -141,9 +141,6 @@ const styles = createStyles({
   hero: {
     alignItems: 'center',
     gap: SPACING.sm,
-  },
-  emoji: {
-    fontSize: 56,
   },
   title: {
     color: COLORS.text,

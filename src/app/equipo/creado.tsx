@@ -59,7 +59,7 @@ export default function EquipoCreado() {
           color={team?.color}
           initials={team ? teamInitials(team.name) : null}
         />
-        <Text style={styles.title}>¡Equipo creado!</Text>
+        <Text style={styles.title}>Equipo creado</Text>
         {team && <Text style={styles.teamName}>{team.name}</Text>}
         <Text style={styles.text}>¿Quieres añadir ya a tus jugadores? También puedes hacerlo más tarde.</Text>
 

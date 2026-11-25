@@ -160,7 +160,7 @@ describe('Partido en directo (pantalla)', () => {
     await press(screen.getByText('Pérdida'));
     expect((await events()).length).toBe(0);
     await press(screen.getByLabelText('Jugador 4 Ana'));
-    await press(screen.getByText('TL ✓'));
+    await press(screen.getByLabelText('Tiro libre anotado'));
     await waitFor(async () => expect((await events())[0]).toMatchObject({ type: 'ft', made: 1, player_id: ids.players[0] }));
     expect((await getMatch(db, ids.matchId))!.our_score).toBe(1);
   });
@@ -263,14 +263,14 @@ describe('Partido en directo (pantalla)', () => {
     });
     await openLive(TEMPLATE_KEYS.basico);
     await press(screen.getByLabelText('Menú del partido'));
-    await press(screen.getByText('🏁  Finalizar partido'));
+    await press(screen.getByText('Finalizar partido'));
     await waitFor(async () => expect((await getMatch(db, ids.matchId))!.status).toBe('finalizado'));
     expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/partido/[id]', params: { id: ids.matchId } });
   });
 
   it('solo aparecen los botones de las estadísticas activas (los tiros, siempre en el campo)', async () => {
     await openLive(['tiros']);
-    expect(screen.getByText('TL ✓')).toBeTruthy();
+    expect(screen.getByLabelText('Tiro libre anotado')).toBeTruthy();
     expect(screen.queryByText('Asist.')).toBeNull();
     expect(screen.queryByText('Pérdida')).toBeNull();
     expect(screen.queryByText('Cambios')).toBeNull(); // sin cambios: se ve toda la convocatoria

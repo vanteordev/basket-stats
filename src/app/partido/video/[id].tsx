@@ -154,7 +154,7 @@ export default function VideoPartido() {
       </Field>
       <View style={styles.row}>
         <SmallButton label="Usar enlace" onPress={useLink} />
-        <SmallButton label="📱 Vídeo del móvil" onPress={pickFromPhone} />
+        <SmallButton label="Vídeo del móvil" icon="phone-portrait-outline" onPress={pickFromPhone} />
         {match.video_url && <SmallButton label="Quitar" variant="danger" onPress={() => setVideo(null)} />}
       </View>
 
@@ -196,7 +196,7 @@ export default function VideoPartido() {
       {/* --- Sincronizar --- */}
       {canSeek && events.length > 0 && (
         <View style={styles.sync}>
-          <Text style={styles.title}>{synced ? '✅ Vídeo sincronizado' : 'Sincronizar (una sola vez)'}</Text>
+          <Text style={styles.title}>{synced ? 'Vídeo sincronizado' : 'Sincronizar (una sola vez)'}</Text>
           <Text style={styles.text}>
             Avanza el vídeo hasta el momento de la jugada de referencia y pulsa «Sincronizar aquí». Vídeo en: {formatVideoTime(currentTime)}
           </Text>

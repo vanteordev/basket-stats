@@ -113,6 +113,46 @@ const APPLE_BASE: Record<Scheme, Omit<Palette, 'primary' | 'primaryText'>> = {
   },
 };
 
+/**
+ * "Pista" (estética 4, propia): blanco roto cálido, tarjetas blancas con sombra suave en vez de
+ * bordes, tinta casi negra y un único acento color cuero de balón (oscurecido para leerse: 4,8:1
+ * con texto blanco). En oscuro, grafito cálido.
+ */
+const PISTA: Record<Scheme, Palette> = {
+  light: {
+    background: '#F6F5F2',
+    surface: '#FFFFFF',
+    surfacePressed: '#EFEDE8',
+    border: '#E3E0D9',
+    fill: '#EEECE6',
+    primary: '#C84B1A',
+    primaryText: '#FFFFFF',
+    text: '#1C1E21',
+    textMuted: '#686C73',
+    ball: '#E8772E',
+    ballSeam: '#2A1608',
+    badgeFill: '#24324A',
+    danger: '#C2362F',
+    success: '#2E7D4F',
+  },
+  dark: {
+    background: '#121315',
+    surface: '#1D1F22',
+    surfacePressed: '#282A2E',
+    border: '#2E3136',
+    fill: 'rgba(255,255,255,0.08)',
+    primary: '#F07A45',
+    primaryText: '#1A0D05',
+    text: '#F3F2EF',
+    textMuted: '#A2A5AA',
+    ball: '#E8772E',
+    ballSeam: '#2A1608',
+    badgeFill: '#24324A',
+    danger: '#FF6B5E',
+    success: '#4CC27A',
+  },
+};
+
 /** Color de acento con Apple (claro / oscuro) y el texto que va encima */
 const APPLE_ACCENTS: Record<'naranja' | 'azul', Record<Scheme, { primary: string; primaryText: string }>> = {
   naranja: {
@@ -131,6 +171,7 @@ export const PALETTE_OPTIONS = {
   oscuro: { label: 'Azul oscuro (original)' },
   claro: { label: 'Blanco' },
   apple: { label: 'Apple: gris muy claro con bloques blancos' },
+  pista: { label: 'Pista: blanco cálido y acento cuero' },
 };
 export const APPEARANCE_OPTIONS = {
   clara: { label: 'Clara' },
@@ -144,6 +185,7 @@ export const ACCENT_OPTIONS = {
 export const UI_OPTIONS = {
   original: { label: 'Original' },
   apple: { label: 'Apple: escala de letra, listas, botones cápsula' },
+  pista: { label: 'Pista: espaciosa, tarjetas con sombra suave, sin mayúsculas' },
 };
 export const LOADING_SCREEN_OPTIONS = {
   balon: { label: 'Balón botando (1,8 s)' },
@@ -167,7 +209,7 @@ export type Design = {
 /** Aspectos que salen en el selector 🎨, en orden. `note`: aclaración bajo el título. */
 export const DESIGN_ASPECTS = [
   { key: 'palette', label: 'Colores', options: PALETTE_OPTIONS },
-  { key: 'appearance', label: 'Apariencia', note: 'Solo con los colores Apple', options: APPEARANCE_OPTIONS },
+  { key: 'appearance', label: 'Apariencia', note: 'Con los colores Apple y Pista', options: APPEARANCE_OPTIONS },
   { key: 'accent', label: 'Color de acento', note: 'Solo con los colores Apple', options: ACCENT_OPTIONS },
   { key: 'ui', label: 'Letra y formas', options: UI_OPTIONS },
   { key: 'loadingScreen', label: 'Pantalla de carga', options: LOADING_SCREEN_OPTIONS },
@@ -191,10 +233,18 @@ export const PRESETS: { id: string; label: string; design: Design }[] = [
     label: '3 · Apple',
     design: { palette: 'apple', appearance: 'auto', accent: 'naranja', ui: 'apple', loadingScreen: 'corta', loadingExit: 'lateral' },
   },
+  {
+    id: 'e4',
+    label: '4 · Pista',
+    design: { palette: 'pista', appearance: 'auto', accent: 'naranja', ui: 'pista', loadingScreen: 'corta', loadingExit: 'lateral' },
+  },
 ];
 
-/** El diseño elegido: el que lleva la app publicada y el que hay si no se ha tocado el botón 🎨 */
-export const DEFAULT_DESIGN: Design = PRESETS[1].design;
+/**
+ * El diseño elegido: el que lleva la app publicada y el que hay si no se ha tocado el botón 🎨.
+ * Desde el 2026-11-25 (sesión 5) es la estética 4 · Pista (el usuario dejó el estilo en manos de Claude).
+ */
+export const DEFAULT_DESIGN: Design = PRESETS[3].design;
 
 /** Combina lo guardado con el diseño por defecto, ignorando opciones que ya no existan */
 export function resolveDesign(saved: unknown): Design {
@@ -208,14 +258,18 @@ export function resolveDesign(saved: unknown): Design {
 }
 
 /** Colores y estilo de la barra de estado de un diseño (`systemScheme`: apariencia del móvil) */
-export function paletteFor(design: Design, systemScheme: Scheme | null | undefined): { colors: Palette; statusBar: 'light' | 'dark' } {
-  if (design.palette !== 'apple') return FIXED_PALETTES[design.palette];
+export function paletteFor(
+  design: Design,
+  systemScheme: Scheme | null | undefined,
+): { colors: Palette; statusBar: 'light' | 'dark'; dark: boolean } {
+  if (design.palette === 'oscuro' || design.palette === 'claro') {
+    const p = FIXED_PALETTES[design.palette];
+    return { ...p, dark: design.palette === 'oscuro' };
+  }
   const scheme: Scheme =
     design.appearance === 'oscura' ? 'dark' : design.appearance === 'clara' ? 'light' : systemScheme === 'dark' ? 'dark' : 'light';
-  return {
-    colors: { ...APPLE_BASE[scheme], ...APPLE_ACCENTS[design.accent][scheme] },
-    statusBar: scheme === 'dark' ? 'light' : 'dark',
-  };
+  const colors = design.palette === 'pista' ? PISTA[scheme] : { ...APPLE_BASE[scheme], ...APPLE_ACCENTS[design.accent][scheme] };
+  return { colors, statusBar: scheme === 'dark' ? 'light' : 'dark', dark: scheme === 'dark' };
 }
 
 /** Clave donde se guarda la elección del botón 🎨 (solo desarrollo) */

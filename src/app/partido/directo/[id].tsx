@@ -42,8 +42,8 @@ import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 /** Acciones que NO son tiros de campo (esos se apuntan tocando el campo) */
 type ActionDef = { type: StatEventType; made?: boolean; label: string; tone?: 'made' | 'miss' };
 const ACTIONS: ActionDef[] = [
-  { type: 'ft', made: true, label: 'TL ✓', tone: 'made' },
-  { type: 'ft', made: false, label: 'TL ✗', tone: 'miss' },
+  { type: 'ft', made: true, label: 'TL', tone: 'made' },
+  { type: 'ft', made: false, label: 'TL', tone: 'miss' },
   { type: 'reb_of', label: 'Reb. of.' },
   { type: 'reb_def', label: 'Reb. def.' },
   { type: 'ast', label: 'Asist.' },
@@ -320,16 +320,16 @@ export default function PartidoDirecto() {
   const menuItems: MenuItem[] = [
     ...(has('timeouts')
       ? [
-          { label: `⏱  Tiempo muerto ${team.name}`, onPress: () => timeout('us') },
-          { label: `⏱  Tiempo muerto ${match.opponent}`, onPress: () => timeout('them') },
+          { label: `Tiempo muerto de ${team.name}`, onPress: () => timeout('us') },
+          { label: `Tiempo muerto de ${match.opponent}`, onPress: () => timeout('them') },
         ]
       : []),
-    { label: '⇄  Cambiar de lado en el campo', onPress: swapSides },
-    { label: '🕒  Ajustar reloj', onPress: () => setClockMenuOpen(true) },
-    ...(live.periodEnded ? [] : [{ label: `⏹  Terminar ${periodName(clock.period, match.periods).toLowerCase()} ahora`, onPress: endPeriodNow }]),
-    { label: '📋  Jugada a jugada', onPress: () => router.push({ pathname: '/partido/jugadas/[id]', params: { id: match.id } }) },
-    { label: '🏁  Finalizar partido', onPress: confirmFinish, danger: true },
-    { label: '↩️  Salir (el partido queda guardado)', onPress: () => router.back() },
+    { label: 'Cambiar de lado en el campo', onPress: swapSides },
+    { label: 'Ajustar reloj', onPress: () => setClockMenuOpen(true) },
+    ...(live.periodEnded ? [] : [{ label: `Terminar ${periodName(clock.period, match.periods).toLowerCase()} ahora`, onPress: endPeriodNow }]),
+    { label: 'Jugada a jugada', onPress: () => router.push({ pathname: '/partido/jugadas/[id]', params: { id: match.id } }) },
+    { label: 'Finalizar partido', onPress: confirmFinish, danger: true },
+    { label: 'Salir (el partido queda guardado)', onPress: () => router.back() },
   ];
 
   const clockItems: MenuItem[] = [
@@ -403,7 +403,7 @@ export default function PartidoDirecto() {
         style={[styles.rival, actor?.side === 'them' && styles.rivalActive, !!spot && styles.playerOut]}
       >
         <Text style={[styles.rivalText, actor?.side === 'them' && { color: '#FFFFFF' }]} numberOfLines={1}>
-          RIVAL
+          Rival
         </Text>
       </Pressable>
     );
@@ -421,7 +421,7 @@ export default function PartidoDirecto() {
               <SmallLink label="Terminar con empate" onPress={confirmFinish} />
             </>
           )}
-          {after === 'finish' && <BigButton label="🏁 Finalizar partido" onPress={confirmFinish} />}
+          {after === 'finish' && <BigButton label="Finalizar partido" onPress={confirmFinish} />}
           <SmallLink label="Seguir en este periodo (deshacer el final)" onPress={reopenPeriod} />
         </View>
       );
@@ -561,7 +561,10 @@ export default function PartidoDirecto() {
                 pressed && { opacity: 0.6 },
               ]}
             >
-              <Text style={styles.actionText}>{a.label}</Text>
+              <View style={styles.actionContent}>
+                {a.tone && <Ionicons name={a.tone === 'made' ? 'checkmark' : 'close'} size={16} color={a.tone === 'made' ? COLORS.success : COLORS.danger} />}
+                <Text style={styles.actionText}>{a.label}</Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -1026,6 +1029,11 @@ const styles = createStyles({
   },
   actionPortrait: {
     width: '18.9%',
+  },
+  actionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
   },
   actionMade: {
     borderColor: COLORS.success,

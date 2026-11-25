@@ -157,8 +157,8 @@ export default function PlayerForm({
           )}
         </View>
         <View style={styles.photoButtons}>
-          <SmallButton label="📷 Cámara" onPress={() => chooseImage('camera')} />
-          <SmallButton label="🖼️ Galería" onPress={() => chooseImage('library')} />
+          <SmallButton label="Cámara" icon="camera-outline" onPress={() => chooseImage('camera')} />
+          <SmallButton label="Galería" icon="images-outline" onPress={() => chooseImage('library')} />
           {values.photoUri && <SmallButton label="Quitar" onPress={() => set('photoUri', null)} />}
         </View>
         {permissionDenied && (

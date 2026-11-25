@@ -2,7 +2,7 @@ import type { ColorValue } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCurrentTeam } from '@/context/CurrentTeam';
-import { APPLE_UI, COLORS } from '@/theme';
+import { APPLE_UI, COLORS, MODERN } from '@/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -32,10 +32,10 @@ export default function TabsLayout() {
         // Apple (HIG → Tab bars): monocroma, icono relleno en la pestaña elegida, etiqueta Caption 2
         tabBarInactiveTintColor: APPLE_UI ? '#8E8E93' : COLORS.textMuted,
         tabBarStyle: {
-          backgroundColor: APPLE_UI ? COLORS.surface : COLORS.background,
+          backgroundColor: MODERN ? COLORS.surface : COLORS.background,
           borderTopColor: COLORS.border,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: APPLE_UI ? '500' : '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: MODERN ? '500' : '600' },
         sceneStyle: { backgroundColor: COLORS.background },
       }}
     >

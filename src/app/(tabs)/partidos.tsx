@@ -83,7 +83,7 @@ export default function Partidos() {
           />
         )}
 
-        <PrimaryButton label="🏀  Nuevo partido" onPress={() => goToNewMatch(db)} />
+        <PrimaryButton label="Nuevo partido" icon="add" onPress={() => goToNewMatch(db)} />
 
         <ChipGroup options={FILTERS} value={filter} onChange={(f) => f && setFilter(f)} />
 

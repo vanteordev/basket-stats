@@ -100,7 +100,12 @@ export default function NuevoEntrenamiento() {
       <Field label="Qué quieres trabajar" hint="Precargado con los puntos débiles del análisis de la temporada">
         <View style={styles.topics}>
           {TOPIC_OPTIONS.map((o) => (
-            <SmallButton key={o.value} label={`${topics.includes(o.value) ? '✓ ' : ''}${o.label}`} onPress={() => toggleTopic(o.value)} />
+            <SmallButton
+              key={o.value}
+              label={o.label}
+              icon={topics.includes(o.value) ? 'checkmark' : undefined}
+              onPress={() => toggleTopic(o.value)}
+            />
           ))}
         </View>
       </Field>
@@ -109,7 +114,7 @@ export default function NuevoEntrenamiento() {
         <>
           <View style={styles.planHead}>
             <Text style={styles.title}>Plan · {planMinutes(plan)} de {duration} min</Text>
-            <SmallButton label="↻ Volver a proponer" onPress={generate} />
+            <SmallButton label="Volver a proponer" icon="refresh" onPress={generate} />
           </View>
           {plan.length === 0 && <Notice variant="warning">No hay ejercicios que encajen. Prueba con otra duración o asistencia.</Notice>}
           {plan.map((item, i) => {

@@ -18,7 +18,7 @@ export default function DrillCard({ drill, minutes, right }: { drill: Drill; min
           {PHASE_LABELS[drill.phase]} · {minutes ?? drill.minutes} min · {drill.minPlayers}
           {drill.maxPlayers ? `–${drill.maxPlayers}` : '+'} jugadores
         </Text>
-        {drill.topics.length > 0 && <Text style={styles.topics}>{drill.topics.map((t) => TOPIC_LABELS[t]).join(' · ')}</Text>}
+        {drill.topics.length > 0 && <Text style={styles.topics}>{drill.topics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>}
       </View>
       {right ?? <Ionicons name="chevron-forward" size={20} color={COLORS.textMuted} />}
     </Pressable>

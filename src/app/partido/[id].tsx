@@ -188,7 +188,7 @@ export default function ResumenPartido() {
           </Block>
           {topics.length > 0 && (
             <Block title="Para trabajar en los entrenamientos">
-              <Text style={styles.text}>{topics.map((t) => TOPIC_LABELS[t]).join(' · ')}</Text>
+              <Text style={styles.text}>{topics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>
               <Row icon="barbell-outline" label="Ver ejercicios recomendados" onPress={() => router.push({ pathname: '/entrenamientos/ejercicios', params: { temas: topics.join(',') } })} />
             </Block>
           )}

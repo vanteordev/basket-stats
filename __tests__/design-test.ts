@@ -3,7 +3,7 @@
  * elegido, colores de cada combinación y el ajuste de letra "Apple".
  */
 import { DEFAULT_DESIGN, DESIGN_ASPECTS, PRESETS, paletteFor, resolveDesign, type Design } from '@/design/options';
-import { appleStyle } from '@/theme';
+import { appleStyle, pistaStyle, tint } from '@/theme';
 
 const apple = PRESETS.find((p) => p.id === 'e3')!.design;
 
@@ -25,7 +25,7 @@ describe('diseños (botón 🎨)', () => {
   });
   it('todas las combinaciones de colores tienen los mismos colores', () => {
     const keys = Object.keys(paletteFor(DEFAULT_DESIGN, 'light').colors).sort();
-    for (const palette of ['oscuro', 'claro', 'apple'] as const)
+    for (const palette of ['oscuro', 'claro', 'apple', 'pista'] as const)
       for (const appearance of ['clara', 'oscura', 'auto'] as const)
         for (const accent of ['naranja', 'azul'] as const) {
           const d: Design = { ...DEFAULT_DESIGN, palette, appearance, accent };
@@ -39,6 +39,28 @@ describe('diseños (botón 🎨)', () => {
     expect(paletteFor({ ...apple, accent: 'azul', appearance: 'clara' }, null).colors.primary).toBe('#007AFF');
     // Los colores fijos no dependen del móvil
     expect(paletteFor({ ...apple, palette: 'claro' }, 'dark').colors.background).toBe('#FFFFFF');
+  });
+});
+
+describe('estética 4 · Pista (la elegida)', () => {
+  it('es el diseño por defecto, sigue al modo del móvil y su acento se lee con texto blanco', () => {
+    expect(DEFAULT_DESIGN).toEqual(PRESETS.find((p) => p.id === 'e4')!.design);
+    expect(paletteFor(DEFAULT_DESIGN, 'light')).toMatchObject({ dark: false, colors: { background: '#F6F5F2', primary: '#C84B1A' } });
+    expect(paletteFor(DEFAULT_DESIGN, 'dark')).toMatchObject({ dark: true, statusBar: 'light', colors: { background: '#121315' } });
+  });
+  it('quita las MAYÚSCULAS espaciadas, los pesos excesivos y ajusta la letra a su escala', () => {
+    expect(pistaStyle({ fontSize: 13, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' })).toEqual({
+      fontSize: 13,
+      fontWeight: '700',
+      letterSpacing: 0,
+      textTransform: 'none',
+    });
+    expect(pistaStyle({ fontSize: 26 })).toEqual({ fontSize: 24 });
+    expect(pistaStyle({ fontSize: 38, fontWeight: '900' })).toEqual({ fontSize: 38, fontWeight: '700' });
+  });
+  it('colores con transparencia para los fondos teñidos', () => {
+    expect(tint('#C84B1A', 0.12)).toBe('rgba(200,75,26,0.12)');
+    expect(tint('rgba(1,2,3,0.5)', 0.1)).toBe('rgba(1,2,3,0.5)');
   });
 });
 

@@ -1,6 +1,6 @@
 # Pruebas de Basket Stats
 
-> Última actualización: 2026-11-25 (sesión 5) · **287 pruebas automáticas, todas en verde.**
+> Última actualización: 2026-11-25 (sesión 5) · **290 pruebas automáticas, todas en verde.**
 >
 > Criterio: todo lo que se puede comprobar en el portátil se prueba automáticamente. A mano solo quedan
 > las cosas que dependen del móvil de verdad: la cámara, el reloj real, el vídeo, el menú Compartir y cómo se ve.
@@ -28,7 +28,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 
 ---
 
-## 2. Pruebas automáticas (287)
+## 2. Pruebas automáticas (290)
 
 ### Lógica pura (cálculos y reglas)
 
@@ -41,7 +41,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 | `features-test.ts` | 33 | **Cancha**: triple o no, zonas (pintura, media, triple esquina/frontal), tiros por zona. **Columnas** de la tabla según lo registrado (y totales/promedios). **PDF** de partido, jugador, temporada y plantilla (HTML correcto y protegido contra caracteres raros). **Imagen** del resultado. **Comparar temporadas.** Marcador acumulado. **Ejercicios**: completos, hay para cada objetivo, filtros. **Planificador**: calentamiento al principio, parte final al final, no se pasa del tiempo, prioriza objetivos, respeta la asistencia, sin repetir. **Vídeo**: reconoce enlaces de YouTube/Drive/archivo/mp4, sincronización y saltos. |
 | `full-court-test.ts` | 7 | **Campo completo del directo**: pantalla ↔ campo en horizontal y vertical (ida y vuelta); en vertical nuestra canasta arriba; toques fuera se quedan en la línea; el ancho se dibuja un 10 % mayor pero el 2/3 se calcula con medidas reales (triple de esquina); cada mitad es de quien ataca y se guarda como media cancha de siempre; **2 o 3 y de qué equipo** según dónde se toque (y coincide con la regla de siempre); **cambio de canasta en el descanso** (y prórrogas). |
 | `lock-test.ts` | 11 | **Bloqueo.** Cuándo se vuelve a pedir el PIN (Al salir / 1 / 5 / 15 min). Esperas tras 5 fallos (30 s → 15 min). La cámara, Compartir… no cuentan como salir. **PIN en el llavero**: crear, comprobar, cambiar, quitar, opciones. El PIN nunca se guarda tal cual. Un PIN de una instalación anterior no bloquea. Los fallos se recuerdan y se reinician. |
-| `design-test.ts` | 7 | **Diseños del botón 🎨** (solo desarrollo): sin nada guardado se usa el diseño elegido; aspectos combinables; una opción que ya no existe vuelve a la elegida; las estéticas completas usan opciones que existen; todas las combinaciones de colores están completas; Apple automática sigue al modo del móvil; **la letra se ajusta a la escala de Apple** sin tocar las cifras grandes. Además, `TEST_DESIGN='<json>' npx jest` pasa TODAS las pruebas con otro diseño (hecho con Apple oscuro: 287/287). |
+| `design-test.ts` | 10 | **Diseños del botón 🎨** (solo desarrollo): sin nada guardado se usa el diseño elegido; aspectos combinables; una opción que ya no existe vuelve a la elegida; las estéticas completas usan opciones que existen; todas las combinaciones de colores están completas; Apple automática sigue al modo del móvil; **la letra se ajusta a la escala de Apple** sin tocar las cifras grandes. **Estética 4 · Pista** (la elegida): es la de por defecto, sigue al modo del móvil, quita MAYÚSCULAS espaciadas y pesos excesivos, colores teñidos. Además, `TEST_DESIGN='<json>' npx jest` pasa TODAS las pruebas con otro diseño (hecho con Pista clara —la de por defecto—, Pista oscura y la original: 290/290 en las tres). |
 | `dates-test.ts` | 19 | Fechas dd/mm/aaaa (bisiestos, días imposibles), edad, horas, máscaras de escritura. |
 | `seasons-test.ts` | 10 | Temporada actual (desde julio cuenta la siguiente), formato `2026/27`, años seguidos, siguiente temporada. |
 | `text-test.ts` | 10 | Comparar sin tildes ni mayúsculas, iniciales del escudo, nombre corto del jugador. |
@@ -71,7 +71,7 @@ Reglas: las pruebas van en `__tests__/` con el nombre `<tema>-test.ts(x)`. **Nun
 
 Tras actualizar: `npx expo start --clear` y abrir en Expo Go. Hazlo una vez en **iPhone** y otra en **Android**.
 
-1. [ ] **Se ve bien**: recorre las pestañas, un partido en directo y un resumen. Nada cortado ni solapado (en tablet, nada estirado).
+1. [ ] **Se ve bien** (estética 4 · Pista, en claro y en oscuro): recorre las pestañas, un partido en directo y un resumen. Nada cortado, apretado ni solapado (en tablet, nada estirado). Las sombras de las tarjetas se ven suaves (en Android son algo distintas).
 2. [ ] **Campo del partido en directo**:
    - toca el campo y comprueba que el punto naranja sale **justo donde tocas** y que la etiqueta 2/3 es correcta, también cerca de la línea de 3 y en la esquina;
    - en **tablet** la pantalla se pone **en horizontal**; en el **móvil**, en vertical con el campo en vertical;

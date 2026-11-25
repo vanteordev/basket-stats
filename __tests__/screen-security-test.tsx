@@ -85,7 +85,7 @@ describe('Copia de seguridad (pantalla)', () => {
     await seedTeam(db);
     await renderScreen(<CopiaSeguridad />);
     expect(await screen.findByText('Nunca')).toBeTruthy();
-    await press(screen.getByText('☁️  Crear copia ahora'));
+    await press(screen.getByText('Crear copia ahora'));
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
     expect((Sharing.shareAsync as jest.Mock).mock.calls[0][0]).toMatch(/BasketStats-copia-.*\.basketstats$/);
     await waitFor(() => expect(screen.queryByText('Nunca')).toBeNull());
@@ -114,7 +114,7 @@ describe('Restaurar copia (pantalla)', () => {
 
     await renderScreen(<Restaurar />);
     expect(await screen.findByText(/Ya tienes 1 equipo en este móvil/)).toBeTruthy();
-    await press(screen.getByText('📂  Elegir archivo de copia'));
+    await press(screen.getByText('Elegir archivo de copia'));
     expect(await screen.findByText('Copia del 20/11/2026')).toBeTruthy();
     expect(screen.getByText('CB Pruebas')).toBeTruthy();
     expect(screen.getByText(/8 jugadores/)).toBeTruthy();
@@ -132,7 +132,7 @@ describe('Restaurar copia (pantalla)', () => {
     const uri = await backupOfCbPruebas();
     (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValueOnce({ canceled: false, assets: [{ uri, name: 'c.basketstats' }] });
     await renderScreen(<Restaurar />);
-    await press(await screen.findByText('📂  Elegir archivo de copia'));
+    await press(await screen.findByText('Elegir archivo de copia'));
     await press(await screen.findByText('Restaurar estos datos'));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
     expect(await listTeams(db)).toHaveLength(1);
@@ -146,7 +146,7 @@ describe('Restaurar copia (pantalla)', () => {
       assets: [{ uri: 'file:///cache/foto.jpg', name: 'foto.jpg' }],
     });
     await renderScreen(<Restaurar />);
-    await press(await screen.findByText('📂  Elegir archivo de copia'));
+    await press(await screen.findByText('Elegir archivo de copia'));
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('No es una copia de Basket Stats', expect.any(String)));
     expect((await listTeams(db)).map((t) => t.name)).toEqual(['CD Otro']);
   });
@@ -168,7 +168,7 @@ describe('Aviso de copia en Inicio', () => {
   it('con una copia reciente no avisa', async () => {
     await seedTeam(db);
     await renderScreen(<Inicio />);
-    expect(await screen.findByText('🏀  Nuevo partido')).toBeTruthy();
+    expect(await screen.findByText('Nuevo partido')).toBeTruthy();
     expect(screen.queryByText(/copia de seguridad/)).toBeNull();
   });
 });

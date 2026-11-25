@@ -111,7 +111,8 @@ export default function Plantilla() {
 
         {roster && roster.length > 0 && (
           <SmallButton
-            label="📄 Exportar plantilla (PDF)"
+            label="Exportar plantilla en PDF"
+            icon="document-text-outline"
             onPress={() =>
               shareRosterPdf({
                 teamData: team,

@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import TeamHeader from '@/components/TeamHeader';
-import { APPLE_UI, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
+import { MODERN, COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -39,7 +39,7 @@ const styles = createStyles({
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
     // Apple: sin raya; la cabecera y el contenido se separan por el espacio
-    borderBottomWidth: APPLE_UI ? 0 : 1,
+    borderBottomWidth: MODERN ? 0 : 1,
     borderBottomColor: COLORS.border,
   },
   inner: {

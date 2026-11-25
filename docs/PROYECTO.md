@@ -204,14 +204,44 @@ Se van **probando combinaciones** con el usuario, pantalla a pantalla, hasta dar
 - El botón flota abajo a la izquierda (`components/dev/DesignSwitcher.tsx`, montado en `_layout.tsx`). Al aplicar, guarda la elección en `expo-sqlite/kv-store` (clave `dev_design`) y **reinicia la app**, porque los estilos se calculan al arrancar. `theme.ts` lee esa elección al arrancar, solo con `__DEV__`.
 - **Cada cosa nueva que se pruebe se añade como opción** (no se sustituye la anterior), para poder comparar.
 - Antes de publicar se fija `DEFAULT_DESIGN` y se pueden borrar las opciones descartadas.
-- Ahora hay **estéticas completas** de un toque: **1 · Oscuro original**, **2 · Blanco** (la elegida hoy) y **3 · Apple**. Los aspectos combinables son:
-  - Colores (`oscuro`/`claro`/`apple`);
-  - Apariencia (clara/oscura/automática, solo con Apple);
+- Hay **estéticas completas** de un toque: **1 · Oscuro original**, **2 · Blanco**, **3 · Apple** y **4 · Pista** (la elegida). Los aspectos combinables son:
+  - Colores (`oscuro`/`claro`/`apple`/`pista`);
+  - Apariencia (clara/oscura/automática, con Apple y Pista);
   - Color de acento (naranja/azul, solo con Apple);
-  - Letra y formas (`original`/`apple`);
+  - Letra y formas (`original`/`apple`/`pista`);
   - Pantalla de carga (balón 1,8 s / corta 0,9 s / ninguna);
   - Paso de la carga a «Elige equipo» (fundido/lateral).
 - `TEST_DESIGN='<json>' npx jest` pasa todas las pruebas con otro diseño.
+
+#### Estética 4 · Pista: la elegida (2026-11-25, sesión 5)
+
+El usuario dejó el estilo en manos de Claude: "moderno y visualmente ameno, sin que nada se vea apretado ni puesto porque sí; que no parezca hecho por IA". Es **`DEFAULT_DESIGN`** (lo que lleva la app). Las estéticas 1–3 siguen en el botón 🎨 para comparar.
+- **Colores** (`PISTA` en `src/design/options.ts`), con modo claro y oscuro según el móvil:
+  - claro:
+    - fondo blanco roto cálido `#F6F5F2`, tarjetas blancas;
+    - tinta `#1C1E21`, texto secundario `#686C73`;
+    - un único acento **color cuero de balón `#C84B1A`**, oscurecido para leerse (4,8:1 con texto blanco);
+    - rojo `#C2362F`, verde `#2E7D4F`, relleno gris cálido `#EEECE6`;
+  - oscuro: grafito cálido `#121315` / `#1D1F22` y acento `#F07A45`.
+- **Letra y formas (`ui: 'pista'`):**
+  - escala corta y bien separada (11 / 12 / 13 / 15 / 17 / 20 / 24 / 28), máximo Bold;
+  - **sin MAYÚSCULAS espaciadas**: los títulos de sección van en minúscula normal;
+  - más aire (`SPACING.lg` 24, `xl` 36) y radios de 14 y 20;
+  - **tarjetas sin borde y con sombra suave** (`CARD_SHADOW`). `createStyles` lo aplica solo a cualquier "tarjeta" (fondo de tarjeta con borde fino); en oscuro no lleva sombra.
+- **Componentes:**
+  - filas con el icono de color dentro de un **círculo teñido** y filas de 52 pt;
+  - avisos con **fondo teñido** en vez de marco;
+  - botones cápsula, el secundario gris cálido con texto en tinta;
+  - pestañas blancas y "atrás" solo con la flecha.
+
+#### Estilo de los textos (para que no parezca hecho por IA, 2026-11-25)
+- **Sin emojis** en la interfaz. Donde un símbolo ayuda, un **icono de línea** (Ionicons) en el botón (`icon` en `PrimaryButton` / `SmallButton`): añadir, cámara, galería, borrar, compartir, PDF, carpeta, nube. Las diapositivas de bienvenida, "¿Cómo quieres empezar?" y la suscripción usan iconos, no emojis.
+- **Sin flechas en los textos** ("Ajustes → Temporadas" pasa a "en Ajustes, Temporadas") y **sin exclamaciones** ("Equipo creado").
+- **Listas con comas**, no con "·". El "·" se reserva para separar datos en una línea (fecha · hora, categoría · temporada).
+- **Sin avisos de "en construcción"** a la vista: fuera las notas de capturas pendientes y de ejercicios por revisar. Se borran `proximamente.tsx` y `ComingSoon.tsx`, que ya no se usaban.
+- Directo: "TL" con un icono de acierto o fallo (antes "TL ✓ / ✗"), "Rival" en vez de "RIVAL", y el menú sin emojis.
+- Leyenda del mapa de tiro dibujada (punto verde "Anotado", aspa roja "Fallado").
+- Las notas de desarrollo ("versión (en desarrollo)") fuera de la interfaz.
 
 #### Estética 3 · Apple (2026-11-25, sesión 5)
 

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import PrimaryButton from '@/components/PrimaryButton';
 import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
@@ -21,17 +22,17 @@ import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/them
  */
 const SLIDES = [
   {
-    icon: '🏀',
+    icon: 'basketball-outline' as const,
     title: 'Tu estadística desde el banquillo',
     text: 'Apunta cada acción del partido en directo: tiros, rebotes, faltas, cambios… con mapa de tiro, +/- y quintetos.',
   },
   {
-    icon: '📊',
+    icon: 'stats-chart-outline' as const,
     title: 'Análisis que se entiende',
     text: 'Estadística avanzada, resumen después de cada partido y la evolución de cada jugador a lo largo de la temporada.',
   },
   {
-    icon: '📱',
+    icon: 'lock-closed-outline' as const,
     title: 'Todo en tu móvil',
     text: 'Sin cuentas ni registros: tus datos se guardan solo en tu dispositivo. Haz copias de seguridad cuando quieras.',
   },
@@ -84,7 +85,7 @@ export default function Bienvenida() {
           <View key={slide.title} style={[styles.slide, { width }]}>
             <View style={styles.slideContent}>
               <View style={styles.iconCircle}>
-                <Text style={styles.icon}>{slide.icon}</Text>
+                <Ionicons name={slide.icon} size={56} color={COLORS.primary} />
               </View>
               <Text style={styles.title}>{slide.title}</Text>
               <Text style={styles.text}>{slide.text}</Text>
@@ -147,9 +148,6 @@ const styles = createStyles({
     borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  icon: {
-    fontSize: 64,
   },
   title: {
     color: COLORS.text,

@@ -141,7 +141,7 @@ describe('Nuevo jugador (pantalla)', () => {
 
     await type(screen.getByPlaceholderText('7'), '23');
     await press(screen.getByText('Guardar y añadir otro'));
-    await screen.findByText('✅ Añadidos: Iker (23)');
+    await screen.findByText('Añadidos: Iker (23)');
     expect((await listRoster(db, seasonId)).length).toBe(9);
     // El formulario queda vacío para el siguiente
     expect(screen.getByPlaceholderText('Ej.: Juan').props.value).toBe('');
@@ -255,7 +255,7 @@ describe('Imagen del resultado (pantalla)', () => {
     await renderScreen(<ImagenResultado />);
     await screen.findByText('¡VICTORIA!');
     expect(screen.getByText('5-4')).toBeTruthy();
-    await press(screen.getByText('📤  Compartir imagen'));
+    await press(screen.getByText('Compartir imagen'));
     await waitFor(() => expect(captureRef).toHaveBeenCalled());
     expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/resultado.png', expect.objectContaining({ mimeType: 'image/png' }));
   });
@@ -268,7 +268,7 @@ describe('Ficha del jugador (pantalla)', () => {
     await renderScreen(<FichaJugador />);
     await screen.findByText('Partido a partido');
     expect(screen.getByText('CB Rival')).toBeTruthy();
-    await press(screen.getByText('📄 Ficha PDF / compartir'));
+    await press(screen.getByText('Ficha en PDF'));
     await waitFor(() => expect(Print.printToFileAsync).toHaveBeenCalled());
     expect((Print.printToFileAsync as jest.Mock).mock.calls[0][0].html).toContain('#4 Ana');
   });

@@ -130,7 +130,7 @@ export default function Estadisticas() {
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>Estadísticas {season.name}</Text>
-          <SmallButton label={exporting ? '…' : '📄 Informe'} onPress={exportPdf} />
+          <SmallButton label={exporting ? 'Preparando…' : 'Informe'} icon="document-text-outline" onPress={exportPdf} />
         </View>
 
         {seasons.length > 1 && (
@@ -230,7 +230,7 @@ export default function Estadisticas() {
             <InsightList insights={insights} empty="Cuando haya partidos terminados verás aquí el análisis de la temporada." />
             {topics.length > 0 && (
               <Block title="Para trabajar">
-                <Text style={styles.text}>{topics.map((x) => TOPIC_LABELS[x]).join(' · ')}</Text>
+                <Text style={styles.text}>{topics.map((x) => TOPIC_LABELS[x]).join(', ')}</Text>
               </Block>
             )}
             <Section>
