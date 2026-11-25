@@ -800,3 +800,55 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
 - **Pruebas:** `charts-test.ts` (9, nuevo); `features-test` +7 (calentamientos y material); `screen-flows-test` +1 (planificador con material) y el resumen comprueba las gráficas. **300, todas en verde.**
 - **Verificación:** `tsc` OK; `eslint` 0 problemas (se cambió `useRef(...).current` por `useState` en la animación); `expo export` iOS 1437 / Android 1470 OK.
 - **Siguiente paso:** el usuario prueba las gráficas y los entrenamientos (PRUEBAS.md §3, 13 y 14) y decide lo siguiente (lista "Qué falta" en PROYECTO.md §14).
+
+### Sesión 5 (cont.) — Ayuda, contacto, valorar, textos legales, pestañas de cristal, títulos grandes e imagen de derrota
+- **Petición del usuario:**
+  - dejar hechos Ayuda y preguntas frecuentes, Contactar y Valorar;
+  - la **política de privacidad y las condiciones de uso**, "muy concienzudo", con fuentes legales y oficiales;
+  - los detalles finos: **títulos grandes** y **barra de pestañas de cristal de iOS 26**;
+  - en la imagen para redes, "¡VICTORIA!" se queda, pero la derrota con **colores neutros, nada de rojo**;
+  - **un jugador destacado por valoración de cada equipo** (solo el nuestro si el rival no va jugador a jugador).
+- **Investigación** (resumen en PROYECTO.md §7):
+  - textos oficiales del RGPD (EUR-Lex) y de la LOPDGDD, LSSI, TRLGDCU, LO 1/1982 y LO 1/1996 (BOE);
+  - Apple: guías 3.1.2 y 5.1.1, App Privacy Details, EULA estándar y términos mínimos de un EULA propio;
+  - Google Play: Datos de usuario, Seguridad de los datos y Suscripciones;
+  - YouTube API Services: obligaciones de privacidad y de aceptar sus condiciones; Required Minimum Functionality;
+  - AEPD: criterios sobre clubes y fotos de menores;
+  - Reglamento UE 2024/3228: fin de la plataforma ODR;
+  - documentación de Expo SDK 58: native tabs, títulos grandes y store review.
+- **Textos legales:**
+  - `src/lib/legal/owner.ts`: datos del titular **vacíos** (los rellena el usuario), `ownerField` y `missingOwnerFields`;
+  - `src/lib/legal/documents.ts`: `privacyPolicy`, `termsOfUse` y `legalToMarkdown`;
+  - pantalla `src/app/legal/[doc].tsx`;
+  - enlaces desde Privacidad, Suscripción ("Condiciones de uso" y "Política de privacidad"), Ayuda y "¿Cómo quieres empezar?" ("Al continuar aceptas…");
+  - aviso de YouTube y Drive en el vídeo.
+- **Ayuda:**
+  - `src/lib/help/faq.ts`: 30 preguntas en 8 grupos, con las etiquetas reales de la app comprobadas, y `searchFaq`;
+  - `src/app/ayuda.tsx`: buscador, preguntas desplegables, "Escríbenos" y documentos.
+- **Contactar y valorar** (`src/lib/support.ts`):
+  - `contactMailto` (asunto, y versión de la app y del sistema al final) y `contactUs`;
+  - `reviewUrl` (App Store con `action=write-review`, que es lo que recomienda Apple para un botón; Google Play) y `rateApp`;
+  - `openLink` con el bloqueo en pausa.
+  - No se instaló `expo-store-review`: su `requestReview()` no debe llamarse desde un botón, y para el enlace basta con `app.json`.
+- **Pestañas nativas:**
+  - `(tabs)/_layout.tsx` con `NativeTabs` de `expo-router/native-tabs`: cristal líquido en iOS 26, símbolos SF, y Material en Android;
+  - instalado `expo-symbols` (`npx expo install`), que hace falta para los iconos `md` de Android.
+- **Títulos grandes:**
+  - `TeamHeader` reescrito: título de 34 pt, equipo y temporada debajo, y el escudo a la derecha con un indicador de cambiar;
+  - `TabScreen` recibe `title`, y su ScrollView lleva `contentInsetAdjustmentBehavior="automatic"` para no quedar debajo de la barra de cristal.
+- **Imagen del resultado:**
+  - `resultCard.ts`: `outcome`, `standouts`, `cardStyleOptions`, `defaultCardStyle` y `cardPalette`. En una derrota, gris `#F2F2F7` o `#2C2C2E` e iniciales en gris.
+  - Pantalla reescrita:
+    - selector "Estilo";
+    - interruptor "Jugador destacado";
+    - los anotadores en una línea, para que quepa todo.
+- **Jugador destacado** también en el resumen del partido y en su PDF.
+- **Pruebas:**
+  - `legal-test.ts` (15, nuevo). La prueba del destacado comprueba que manda la valoración y no los puntos: en el primer intento me equivoqué yo en la cuenta y la función acertó;
+  - `screen-flows-test` +4: imagen de derrota; Ajustes lleva a Ayuda, y contactar y valorar avisan; buscador; textos legales.
+  - **319, todas en verde.**
+- **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1494 / Android 1496 OK; `expo-doctor` 20/20.
+- **Siguiente paso:**
+  - el usuario rellena los datos del titular en `src/lib/legal/owner.ts`;
+  - prueba en el móvil (PRUEBAS.md §3, 15 a 17);
+  - después: pago real (12) y publicación (13).

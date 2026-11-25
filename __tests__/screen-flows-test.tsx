@@ -4,6 +4,7 @@
  * entrenamientos, imagen del resultado y ficha del jugador.
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert, StyleSheet } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
@@ -29,6 +30,9 @@ import NuevoEntrenamiento from '@/app/entrenamientos/nuevo';
 import ImagenResultado from '@/app/partido/imagen/[id]';
 import FichaJugador from '@/app/jugador/[id]';
 import Equipos from '@/app/equipos';
+import Ayuda from '@/app/ayuda';
+import LegalScreen from '@/app/legal/[doc]';
+import Ajustes from '@/app/(tabs)/ajustes';
 
 const router = jest.requireMock<{ router: Record<string, jest.Mock> }>('expo-router').router;
 let db: TestDb;
@@ -158,6 +162,7 @@ describe('Resumen del partido (pantalla)', () => {
     await screen.findByText('Victoria');
     expect(screen.getAllByText('5').length).toBeGreaterThan(0);
     expect(screen.getByText('Máximo anotador: Ana con 5 puntos.')).toBeTruthy();
+    expect(screen.getByText('Jugador destacado (valoración)')).toBeTruthy();
     // Gráficas: anillos de tiro, reparto de puntos, comparativa y anotadores
     expect(screen.getByLabelText('Tiros de 2: 50%, 1 de 2')).toBeTruthy();
     expect(screen.getByLabelText('Triples: 100%, 1 de 1')).toBeTruthy();
@@ -288,9 +293,66 @@ describe('Imagen del resultado (pantalla)', () => {
     await renderScreen(<ImagenResultado />);
     await screen.findByText('¡VICTORIA!');
     expect(screen.getByText('5-4')).toBeTruthy();
+    expect(screen.getByText('Color del equipo')).toBeTruthy();
+    expect(screen.getByText('JUGADOR DESTACADO (VALORACIÓN)')).toBeTruthy();
     await press(screen.getByText('Compartir imagen'));
     await waitFor(() => expect(captureRef).toHaveBeenCalled());
     expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/resultado.png', expect.objectContaining({ mimeType: 'image/png' }));
+  });
+  it('derrota: en grises neutros (sin el color del equipo) y destacado de cada equipo si el rival va por dorsal', async () => {
+    const ids = await seedMatch(db, { statsConfig: TEMPLATE_KEYS.completo, opponentMode: 'jugadores' });
+    await startMatch(db, ids.matchId);
+    const add = (e: Parameters<typeof addEvent>[2]) => addEvent(db, ids.matchId, e);
+    await add({ period: 1, clockMs: 550_000, team: 'us', type: 'fg2', playerId: ids.players[0], made: true });
+    await add({ period: 1, clockMs: 500_000, team: 'them', type: 'fg3', oppNumber: '12', made: true });
+    await endPeriod(db, ids.matchId, 1, 0);
+    await finishMatch(db, ids.matchId);
+    setTestParams({ id: ids.matchId });
+    await renderScreen(<ImagenResultado />);
+    await screen.findByText('DERROTA');
+    expect(screen.queryByText('Color del equipo')).toBeNull();
+    expect(screen.getByText('Claro')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('result-card').props.style).backgroundColor).toBe('#F2F2F7');
+    await press(screen.getByText('Oscuro'));
+    expect(StyleSheet.flatten(screen.getByTestId('result-card').props.style).backgroundColor).toBe('#2C2C2E');
+    expect(screen.getByText('CB Rival #12')).toBeTruthy();
+    expect(screen.getByText('En las derrotas, la imagen va en grises neutros')).toBeTruthy();
+  });
+});
+
+describe('Ayuda, contacto y textos legales (pantallas)', () => {
+  it('Ajustes lleva a la ayuda; contactar sin correo configurado lo avisa; valorar antes de publicar también', async () => {
+    await seedTeam(db);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderScreen(<Ajustes />);
+    await press(await screen.findByText('Ayuda y preguntas frecuentes'));
+    expect(router.push).toHaveBeenCalledWith('/ayuda');
+    await press(screen.getByText('Contactar / sugerencias'));
+    expect(alert).toHaveBeenCalledWith('Contactar', 'El correo de contacto todavía no está configurado.');
+    await press(screen.getByText('Valorar la app'));
+    expect(alert).toHaveBeenLastCalledWith('Valorar la app', expect.stringContaining('en cuanto esté publicada'));
+    alert.mockRestore();
+  });
+  it('ayuda: buscar y desplegar una respuesta', async () => {
+    await renderScreen(<Ayuda />);
+    expect(screen.queryByText(/con el código de desbloqueo de tu móvil/)).toBeNull();
+    await press(screen.getByText('He olvidado el PIN'));
+    expect(screen.getByText(/con el código de desbloqueo de tu móvil/)).toBeTruthy();
+    await type(screen.getByLabelText('Buscar en la ayuda'), 'copia');
+    expect(screen.getByText('¿Cómo paso mis datos a otro móvil?')).toBeTruthy();
+    expect(screen.queryByText('He olvidado el PIN')).toBeNull();
+    await press(screen.getByText('Condiciones de uso'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/legal/[doc]', params: { doc: 'condiciones' } });
+  });
+  it('política de privacidad y condiciones: se ven enteras, con el aviso de datos del titular pendientes', async () => {
+    setTestParams({ doc: 'privacidad' });
+    await renderScreen(<LegalScreen />);
+    expect(screen.getByText('Información básica')).toBeTruthy();
+    expect(screen.getByText('11. Tus derechos')).toBeTruthy();
+    expect(screen.getByText('Faltan datos del titular. Se rellenan antes de publicar la app.')).toBeTruthy();
+    setTestParams({ doc: 'condiciones' });
+    await renderScreen(<LegalScreen />);
+    expect(screen.getByText('5. Suscripción y prueba gratuita')).toBeTruthy();
   });
 });
 

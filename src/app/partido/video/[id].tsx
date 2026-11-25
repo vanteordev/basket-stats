@@ -15,6 +15,8 @@ import { listEvents, saveVideo } from '@/db/events';
 import { getMatch, getMatchSquad, type Match } from '@/db/matches';
 import { eventLabel, eventPoints, formatClock, periodLabel, type GameEvent } from '@/lib/stats/events';
 import { playerShortName } from '@/lib/text';
+import { LINKS } from '@/lib/legal/documents';
+import { openLink } from '@/lib/support';
 import { computeOffset, drivePreviewUrl, formatVideoTime, parseVideoUrl, videoSecondsFor, youtubePlayerHtml, type VideoSource } from '@/lib/video';
 import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 import { withLockPaused } from '@/lib/lock/pause';
@@ -179,6 +181,23 @@ export default function VideoPartido() {
           />
         </View>
       )}
+      {(source?.kind === 'youtube' || source?.kind === 'drive') && (
+        <Text style={styles.thirdParty}>
+          {source.kind === 'youtube'
+            ? 'El vídeo se reproduce con YouTube. Al usarlo aceptas las '
+            : 'El vídeo se abre con Google Drive. '}
+          {source.kind === 'youtube' && (
+            <Text style={styles.thirdPartyLink} accessibilityRole="link" onPress={() => openLink(LINKS.youtubeTerms.url)}>
+              Condiciones de servicio de YouTube
+            </Text>
+          )}
+          {source.kind === 'youtube' ? ', y se aplica la ' : 'Se aplica la '}
+          <Text style={styles.thirdPartyLink} accessibilityRole="link" onPress={() => openLink(LINKS.googlePrivacy.url)}>
+            Política de privacidad de Google
+          </Text>
+          .
+        </Text>
+      )}
       {source?.kind === 'drive' && (
         <>
           <View style={[styles.player, { width: videoWidth, height: videoHeight }]}>
@@ -324,5 +343,14 @@ const styles = createStyles({
   play: {
     color: COLORS.primary,
     fontSize: 16,
+  },
+  thirdParty: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  thirdPartyLink: {
+    color: COLORS.primary,
+    fontWeight: '600',
   },
 });

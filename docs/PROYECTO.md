@@ -84,7 +84,7 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 6. **Editar equipo** ✅ — mismo formulario (sin temporada) + "Zona peligrosa" → **Borrar equipo** con **confirmación segura: escribir el nombre del equipo** (no distingue mayúsculas ni tildes). Borra también todo lo que cuelga del equipo y su escudo.
 7. **Pestañas del equipo** ✅ (barra inferior): **Inicio · Plantilla · Partidos · Estadísticas · Ajustes**. Cabecera común con escudo, nombre, categoría · temporada y botón **"Cambiar"** (vuelve a elegir equipo).
    - **Inicio:** "Nuevo partido", aviso si no hay jugadores, **Próximo partido** (pendiente), **Último partido**, accesos rápidos.
-   - **Ajustes:** Equipo (editar, **Temporadas**, cambiar equipos) · Datos (Copia de seguridad) · App (Bloqueo, Suscripción, Privacidad) · Ayuda (ayuda, contacto, valorar → próximamente; ver otra vez la bienvenida) · versión.
+   - **Ajustes:** Equipo (editar, **Temporadas**, cambiar equipos) · Datos (Copia de seguridad) · App (Bloqueo, Suscripción, Privacidad) · Ayuda (**ayuda y preguntas frecuentes**, **contactar** por correo, **valorar la app**, ver otra vez la bienvenida) · versión.
 
 **Bloque de pantallas MVP (hecho el 2026-11-25, sesión 2).** Todas existen con sus botones y opciones; lo que aún no funciona muestra un aviso "Próximamente" (función `comingSoon()` de `src/lib/soon.ts`, buscarla para ver lo pendiente):
 
@@ -99,7 +99,7 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 | 7 | Copia de seguridad | `copia-seguridad` | ✅ **Crear copia** (archivo `.basketstats` → Compartir), fecha de la última copia, recordatorio (aviso en Inicio), guía de la copia automática de iCloud/Google | Capturas de la guía |
 | 8 | Restaurar copia | `restaurar` | ✅ Elegir el archivo, ver qué contiene, confirmar escribiendo RESTAURAR si ya hay datos, sustituir y volver al inicio | — |
 | 9 | Bloqueo + PIN | `bloqueo`, `pin` (`?modo=crear`, `cambiar` o `desactivar`) | ✅ PIN cifrado, Face ID/huella, tiempo para volver a pedirlo, bloquear ahora, pantalla de bloqueo (`components/lock/LockScreen.tsx`), PIN olvidado | — |
-| 10 | Privacidad | `privacidad` | Abrir ajustes del móvil, **Borrar todos los datos** (escribiendo BORRAR) | Política de privacidad, condiciones |
+| 10 | Privacidad | `privacidad` | Abrir ajustes del móvil, **Borrar todos los datos** (escribiendo BORRAR), ✅ **Política de privacidad y Condiciones de uso** (`legal/[doc]`, §7) | — |
 | 11 | Suscripción / paywall | `suscripcion` (`?paywall=1`) | Paywall al primer "Nuevo partido" con **suscripción SIMULADA** (`src/lib/subscription.ts`) | Pagos reales, precio, restaurar compras, gestionar |
 | 12 | Estadísticas (pestaña) | `(tabs)/estadisticas` | Vistas Equipo / Jugadores / Quintetos / Análisis, selector de temporada, tabla de jugadores → ficha | Todos los cálculos (salen "—"), informe PDF, gráficas, comparar temporadas, ejercicios (v2) |
 
@@ -185,6 +185,11 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 - **Vídeo**:
   - YouTube se puede sincronizar y saltar a cada jugada. Google Drive solo se puede ver: su reproductor no permite saltar.
   - Del móvil (galería) se elige el vídeo y se guarda solo la referencia. En iOS es una copia temporal: si se borra, se vuelve a elegir.
+- **Imagen del resultado** (2026-11-25):
+  - victoria o empate: en el color del equipo o en oscuro;
+  - **derrota: siempre en grises neutros** (claro u oscuro), sin el color del equipo ni rojo (el escudo, si tiene foto, se mantiene);
+  - "¡VICTORIA!" se deja con exclamación (decisión del usuario).
+- **Jugador destacado por valoración** (valoración FEB, a igualdad más puntos) de cada equipo; del rival solo si se registra jugador a jugador (por dorsal). Sale en la imagen (se puede ocultar), en el resumen del partido y en su PDF.
 
 ### 4.1.4 Calentamientos y material (pedido por el usuario el 2026-11-25)
 
@@ -238,6 +243,8 @@ Tras probar cuatro estéticas con un botón de desarrollo, el usuario eligió es
   - interruptores verdes de serie;
   - pestañas monocromas con el icono relleno en la elegida;
   - cabecera con la flecha de atrás sin texto.
+- **Barra de pestañas nativa** (`expo-router/native-tabs`, desde el 2026-11-25): en **iOS 26 es la de cristal líquido** ("Liquid Glass") con símbolos SF (casa, personas, balón, gráfica, engranaje; rellenos en la elegida); en Android, la barra de Material con sus iconos (necesita `expo-symbols`). Color activo: el naranja.
+- **Títulos grandes** (HIG → Large Title, 34 pt en negrita) en las cinco pestañas: el título de la pestaña (en Inicio, el nombre del equipo) y debajo el equipo y la temporada; a la derecha el escudo, que al tocarlo lleva a elegir otro equipo (`TeamHeader`). Las pantallas de la pila mantienen el título normal de la cabecera, como hace Apple en las pantallas de detalle.
 - **Pantalla de carga corta (0,9 s, un bote del balón)** y **paso lateral a «Elige equipo»**, "como pasar una foto": 420 ms; fundido si el móvil tiene "Reducir movimiento".
 
 #### 4.3.1 Gráficas (pedidas por el usuario el 2026-11-25)
@@ -318,10 +325,29 @@ Tras probar cuatro estéticas con un botón de desarrollo, el usuario eligió es
 
 ---
 
-## 7. RGPD / privacidad
+## 7. RGPD, privacidad y textos legales (redactados el 2026-11-25)
 
-- Se tratará **casi al final**, pero hay que tenerlo en cuenta durante el diseño.
-- Hay datos de **menores** (fotos, datos físicos). Ser 100% local facilita mucho (el desarrollador no trata datos), pero hará falta **política de privacidad** y rellenar las **etiquetas de privacidad** de las tiendas.
+**Hecho** (`src/lib/legal/`, pantalla `legal/[doc]`, enlazados desde Privacidad, Suscripción, Ayuda y "¿Cómo quieres empezar?"):
+- **Política de privacidad**, por capas como pide la LOPDGDD (art. 11): primero una tabla de "Información básica" (responsable, finalidad, legitimación, destinatarios, derechos) y después el detalle del art. 13 del RGPD. Explica:
+  - que todo se guarda en el dispositivo y que el titular no tiene acceso;
+  - que **del dato de los jugadores responde el entrenador o su club** (RGPD art. 4.7), no el desarrollador, que tampoco es encargado (no trata datos por cuenta de nadie). La excepción doméstica (art. 2.2 c y considerando 18) normalmente no cubre llevar un equipo de un club;
+  - recomendaciones con **menores**: consentimiento de padres o tutores por debajo de 14 años (LOPDGDD art. 7; LO 1/1982 art. 3), no publicar sin permiso (la AEPD ha multado a clubes por publicar fotos de menores), minimizar, bloqueo;
+  - permisos (cámara, selector de fotos, biometría que hace el sistema), PIN cifrado, copias (la manual va sin cifrar);
+  - **cuándo salen datos**: Compartir, **YouTube** (la política de YouTube API Services obliga a decir que se usa, a enlazar sus Condiciones y la Política de privacidad de Google, y a avisar de las cookies), Google Drive, correo, valorar, compras (Apple/Google);
+  - qué datos trata el titular (correos y datos de pedidos), bases legales, plazos, derechos y reclamación ante la AEPD (calle Jorge Juan 6, 28001 Madrid).
+- **Condiciones de uso** (EULA propio): titular (LSSI art. 10), licencia, **suscripción** (prueba de un mes, renovación automática, cancelar 24 h antes, qué se puede hacer sin pagar; lo que piden Apple 3.1.2 y la política de Suscripciones de Google), desistimiento (14 días, TRLGDCU arts. 102 y ss.; lo gestionan Apple y Google), datos y responsabilidad del usuario, ejercicios orientativos (no son consejo médico), servicios de terceros (**"aceptas quedar vinculado por las Condiciones de servicio de YouTube"**, frase que exige YouTube), propiedad intelectual, garantía legal (arts. 114 y ss.), responsabilidad sin limitar derechos del consumidor (art. 86), **términos mínimos que exige Apple** para un EULA propio (Apple no es parte, sin mantenimiento, reembolso por Apple, reclamaciones, embargo, Apple como tercero beneficiario), Google Play, y tribunales del domicilio del consumidor (art. 90.2).
+  - La plataforma europea ODR ya no se enlaza: se suprimió el 20/07/2025 (Reglamento UE 2024/3228).
+- En "¿Cómo quieres empezar?" (primer uso): "Al continuar aceptas las Condiciones de uso y la Política de privacidad" (YouTube exige que el usuario acepte la política antes de usar la app). En el vídeo de YouTube o Drive, aviso con enlaces a sus condiciones y a la privacidad de Google.
+- `legalToMarkdown()` saca los textos en Markdown para publicarlos en una web.
+
+**Fuentes consultadas:** RGPD (EUR-Lex), LOPDGDD, LSSI, TRLGDCU, LO 1/1982 y LO 1/1996 (BOE); App Review Guidelines (3.1.2, 5.1.1), App Privacy Details y "Instructions for Minimum Terms of Developer's EULA" de Apple; políticas de Google Play (Datos de usuario, Seguridad de los datos, Suscripciones); YouTube API Services Developer Policies y Required Minimum Functionality; resoluciones y criterios de la AEPD sobre clubes e imágenes de menores; Reglamento UE 2024/3228 (fin de la ODR).
+
+**Pendiente antes de publicar:**
+1. **Datos del titular** en `src/lib/legal/owner.ts`: nombre o razón social, NIF, domicilio y correo de contacto. Mientras falten, los textos dicen "[… pendiente]", sale un aviso arriba y "Contactar" avisa de que no hay correo. Deben coincidir con el vendedor que figure en las tiendas. Para no publicar la dirección de casa, sirve un domicilio que admita notificaciones (oficina virtual o apartado; ver §8).
+2. **Publicar los dos textos en una URL pública** (las tiendas no aceptan PDF): por ejemplo una página sencilla, generada con `legalToMarkdown`. Poner esas URL en App Store Connect y Play Console.
+3. **Etiquetas de privacidad de las tiendas.** Lo que solo se procesa en el dispositivo no cuenta como "recogido" ni para Apple ni para Google. Hay que decidir con cuidado cómo declarar el **reproductor de YouTube**: es código web que carga la app y Google recibe datos.
+4. **Reproductor de YouTube:** la norma "Required Minimum Functionality" pide que el `Referer` (el `baseUrl` del WebView en `partido/video/[id].tsx`, hoy `https://basketstats.app`) sea el **identificador de la app** en la tienda. Cambiarlo cuando se decida el identificador (bundle ID / package).
+5. Revisión por un profesional (abogado o gestoría) antes de la primera venta: recomendable, sobre todo por los datos de menores y la parte fiscal.
 
 ---
 
@@ -343,7 +369,7 @@ Tras probar cuatro estéticas con un botón de desarrollo, el usuario eligió es
 | Framework | **React Native + Expo** (SDK **58**), **TypeScript**. Elegido por poder desarrollar desde Windows y compilar iOS en la nube. |
 | Gráficos | `react-native-svg` (balón, escudo, futuro mapa de tiro). |
 | Web (previsualización en portátil) | `react-dom`, `react-native-web`, `@expo/metro-runtime`. |
-| Navegación | **Expo Router** (rutas en `src/app/`, cada archivo es una pantalla; `package.json` → `"main": "expo-router/entry"`). Alias de imports `@/` → `src/`. |
+| Navegación | **Expo Router** (rutas en `src/app/`, cada archivo es una pantalla; `package.json` → `"main": "expo-router/entry"`). Alias de imports `@/` → `src/`. Pestañas **nativas** (`expo-router/native-tabs` + `expo-symbols` para los iconos de Android). |
 | Estilos | Provisionales, centralizados en `src/theme.ts` (colores, espaciados, radios, ancho máximo en tablet). |
 | Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts` (**versión 3**). IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings` (v1) · `players`, `season_players`, `matches`, `match_players` (v2) · `events` (jugada a jugada), `trainings` y columnas de reloj/vídeo/estadísticas en `matches` y `season_players.active` (v3). Todo cuelga del equipo con `ON DELETE CASCADE`. |
 | Pruebas | **Jest 30 + `jest-expo`** (`npm test`), **sql.js** (SQLite real en el portátil) y **@testing-library/react-native 14** (pantallas). Pruebas en `__tests__/*-test.ts(x)`; simulacros de lo nativo en `jest.setup.tsx`; utilidades en `test-utils/`. Detalle en [PRUEBAS.md](PRUEBAS.md). |
@@ -403,7 +429,7 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 
 ```
 basket-stats/
-├─ __tests__/              ← 300 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
+├─ __tests__/              ← 319 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
 ├─ test-utils/             ← sql.js como BD de prueba, datos de ejemplo, generador de jugadas
 ├─ jest.setup.tsx          ← simulacros de lo nativo para las pruebas
 ├─ src/
@@ -427,6 +453,8 @@ basket-stats/
 │  │  ├─ bloqueo.tsx, pin.tsx    ← 9 (pin: crear / cambiar / desactivar)
 │  │  ├─ privacidad.tsx          ← 10 (incluye Borrar todos los datos)
 │  │  ├─ suscripcion.tsx         ← 11 (?paywall=1 al primer "Nuevo partido")
+│  │  ├─ ayuda.tsx               ← ayuda y preguntas frecuentes (buscador) + Escríbenos
+│  │  ├─ legal/[doc].tsx         ← política de privacidad (`privacidad`) y condiciones de uso (`condiciones`)
 │  │  ├─ (tabs)/           ← pestañas del equipo elegido
 │  │  │  ├─ _layout.tsx    ← barra de pestañas; sin equipo → Redirect a /equipos
 │  │  │  ├─ inicio.tsx     ← Nuevo partido, próximo/último partido, accesos rápidos
@@ -466,6 +494,9 @@ basket-stats/
 │  ├─ lib/pdf/             ← html.ts (plantillas) + charts.ts (gráficas en SVG), puras, + share.ts (PDF y Compartir)
 │  ├─ lib/training/        ← drills (biblioteca) + warmups (calentamientos con fuente) + equipment (material) + planner (puro)
 │  ├─ lib/video.ts         ← enlaces y sincronización de vídeo (puro)
+│  ├─ lib/legal/           ← owner.ts (DATOS DEL TITULAR, pendientes) + documents.ts (privacidad y condiciones; PUROS)
+│  ├─ lib/help/faq.ts      ← preguntas frecuentes y buscador (PURO)
+│  ├─ lib/support.ts       ← contactar (correo), valorar, abrir enlaces
 │  ├─ lib/backup/          ← format.ts (archivo de copia, recordatorio; PURO) + files.ts (crear, compartir, elegir, restaurar)
 │  ├─ lib/lock/            ← logic.ts (PURO), pause.ts (cámara/Compartir no bloquean), store.ts (PIN en el llavero, biometría)
 │  ├─ lib/imagePaths.ts, imageUri.ts ← rutas de las fotos válidas aunque cambie la carpeta de la app
@@ -549,15 +580,17 @@ Ayuda/preguntas frecuentes, contacto (email), valorar la app, textos legales, en
   - en la pantalla de carga, la bienvenida y la ficha de la tienda.
 
 ### Qué falta (revisión del 2026-11-25, además del pago y la publicación)
-- **Ayuda y preguntas frecuentes**, **Contactar / sugerencias** (correo) y **Valorar la app** (Ajustes, Ayuda): siguen con "Próximamente".
-- **Política de privacidad** y **condiciones de uso**: los textos y dónde se publican (Privacidad y Suscripción). Van con la publicación.
-- **Suscripción**: "Restaurar compras" y "Gestionar suscripción" van con los pagos reales (12).
+- ✅ **Ayuda y preguntas frecuentes**, **Contactar** y **Valorar la app** (hechos el 2026-11-25):
+  - Ayuda: 30 preguntas en 8 grupos, con buscador (`lib/help/faq.ts`);
+  - Contactar: abre el correo con el asunto y la versión de la app y del sistema;
+  - Valorar: abre la ficha de la tienda para escribir una reseña (`ios.appStoreUrl` / `android.playStoreUrl` en `app.json`, que se ponen al publicar). Hasta entonces avisa de que podrá valorarse cuando esté publicada.
+- ✅ **Política de privacidad** y **condiciones de uso** redactadas (§7). Faltan los datos del titular y publicarlas en una web.
+- **Suscripción**: "Restaurar compras" y "Gestionar suscripción" van con los pagos reales (12). Son los únicos botones que quedan con "Próximamente".
 - **Capturas de la guía de copia automática** (iCloud / Google): pendientes desde la copia de seguridad.
-- **Detalles finos de estilo** que quedaron anotados:
-  - avisos que solo informan como alertas;
-  - títulos grandes en las pantallas principales;
-  - barra de pestañas de cristal de iOS 26;
-  - la imagen del resultado aún dice "¡VICTORIA!" con exclamación.
+- **Detalles finos de estilo**:
+  - ✅ títulos grandes y barra de pestañas de cristal de iOS 26 (§4.3);
+  - ✅ imagen del resultado: "¡VICTORIA!" se queda así (decisión del usuario); en una derrota, grises neutros y nada de rojo; jugador destacado por valoración;
+  - queda: avisos que solo informan como alertas.
 - **Color del equipo en la app**: el escudo y el color ya salen en la carga, los PDF y la imagen. El resto de la app usa el naranja (decisión del diseño definitivo). Queda por decidir si se usa en más sitios.
 - **Validar contenidos con el entrenador**: ejercicios (50) y umbrales del análisis (`RULES`).
 - **Pruebas manuales en el móvil** (PRUEBAS.md §3) y **development build** para Face ID y pagos.

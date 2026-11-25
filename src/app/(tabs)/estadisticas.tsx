@@ -126,7 +126,7 @@ export default function Estadisticas() {
   const pgThem = perGame(t.them, g);
 
   return (
-    <TabScreen>
+    <TabScreen title="Estadísticas">
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>Estadísticas {season.name}</Text>

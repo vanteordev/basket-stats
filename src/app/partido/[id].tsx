@@ -18,6 +18,7 @@ import { matchOutcome } from '@/lib/matchRules';
 import { shareMatchPdf } from '@/lib/pdf/share';
 import { analyzeMatch, TOPIC_LABELS, topicsToWork, type Insight } from '@/lib/stats/analysis';
 import { compareRows, topScorers } from '@/lib/stats/charts';
+import { standouts } from '@/lib/stats/resultCard';
 import { computeAdvanced, emptyBox, pct, fga, fgm, reb } from '@/lib/stats/engine';
 import { periodLabel } from '@/lib/stats/events';
 import type { PlayedMatch } from '@/lib/stats/season';
@@ -99,6 +100,7 @@ export default function ResumenPartido() {
   });
   const adv = computeAdvanced(stats.us, stats.them, enabled, match.opponent_mode);
   const topics = topicsToWork(insights);
+  const best = standouts(stats, names, match.opponent_mode);
 
   const playerRows: BoxRow[] = squad.map((p) => ({
     key: p.player_id,
@@ -193,6 +195,14 @@ export default function ResumenPartido() {
             <Block title="Para trabajar en los entrenamientos">
               <Text style={styles.text}>{topics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>
               <Row icon="barbell-outline" label="Ver ejercicios recomendados" onPress={() => router.push({ pathname: '/entrenamientos/ejercicios', params: { temas: topics.join(',') } })} />
+            </Block>
+          )}
+          {(best.us || best.them) && (
+            <Block title="Jugador destacado (valoración)">
+              <StatGrid>
+                {best.us && <StatTile label={`${best.us.name} · ${best.us.pts} pts`} value={best.us.val} />}
+                {best.them && <StatTile label={`${match.opponent} ${best.them.name} · ${best.them.pts} pts`} value={best.them.val} />}
+              </StatGrid>
             </Block>
           )}
           <Block title="Porcentajes de tiro">

@@ -35,6 +35,18 @@ export default function Empezar() {
             description="¿Has cambiado de móvil? Recupera tus equipos, jugadores y partidos desde un archivo de copia."
             onPress={() => router.push('/restaurar')}
           />
+
+          <Text style={styles.legal}>
+            Al continuar aceptas las{' '}
+            <Text style={styles.legalLink} accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'condiciones' } })}>
+              Condiciones de uso
+            </Text>{' '}
+            y la{' '}
+            <Text style={styles.legalLink} accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } })}>
+              Política de privacidad
+            </Text>
+            .
+          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -131,5 +143,15 @@ const styles = createStyles({
     color: COLORS.textMuted,
     fontSize: 32,
     fontWeight: '300',
+  },
+  legal: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  legalLink: {
+    color: COLORS.primary,
+    fontWeight: '600',
   },
 });

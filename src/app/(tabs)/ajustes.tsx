@@ -5,7 +5,7 @@ import { Row, Section } from '@/components/SettingsList';
 import TabScreen from '@/components/TabScreen';
 import { goToTeamSelection } from '@/components/TeamHeader';
 import { useCurrentTeam } from '@/context/CurrentTeam';
-import { soon } from '@/lib/soon';
+import { contactUs, rateApp } from '@/lib/support';
 import { COLORS, createStyles, SPACING } from '@/theme';
 
 /** Pestaña Ajustes: equipo, temporadas, datos (copia), app (bloqueo, suscripción, privacidad). */
@@ -14,7 +14,7 @@ export default function Ajustes() {
   const version = Constants.expoConfig?.version ?? '';
 
   return (
-    <TabScreen>
+    <TabScreen title="Ajustes">
       <View style={styles.content}>
         <Section title="Equipo">
           <Row
@@ -42,9 +42,9 @@ export default function Ajustes() {
         </Section>
 
         <Section title="Ayuda">
-          <Row icon="help-circle-outline" label="Ayuda y preguntas frecuentes" onPress={soon('Ayuda')} />
-          <Row icon="mail-outline" label="Contactar / sugerencias" onPress={soon('Contacto')} />
-          <Row icon="star-outline" label="Valorar la app" onPress={soon('Valorar la app')} />
+          <Row icon="help-circle-outline" label="Ayuda y preguntas frecuentes" onPress={() => router.push('/ayuda')} />
+          <Row icon="mail-outline" label="Contactar / sugerencias" onPress={() => contactUs()} />
+          <Row icon="star-outline" label="Valorar la app" onPress={() => rateApp()} />
           <Row icon="play-circle-outline" label="Ver otra vez la bienvenida" onPress={() => router.push({ pathname: '/bienvenida', params: { repaso: '1' } })} />
         </Section>
 

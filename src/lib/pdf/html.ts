@@ -10,7 +10,7 @@ import type { StatKey } from '@/lib/stats/catalog';
 import { visibleColumns } from '@/lib/stats/columns';
 import { shotsByZone, ZONE_LABELS, type Zone } from '@/lib/stats/court';
 import { compareRows, type RankItem } from '@/lib/stats/charts';
-import type { Box, ShotPoint } from '@/lib/stats/engine';
+import { valuation, type Box, type ShotPoint } from '@/lib/stats/engine';
 import { CHART_CSS, columnsHtml, compareHtml, leadSvgHtml, rankedHtml, ringsHtml, splitHtml } from './charts';
 
 /** Escapa texto para meterlo en HTML */
@@ -119,6 +119,19 @@ const rankFromRows = (rows: readonly TableRow[], limit = 6): RankItem[] =>
     .slice(0, limit)
     .map((r) => ({ key: r.label, label: r.label, value: r.box.pts }));
 
+/** El de más valoración de unas filas (a igualdad, más puntos) */
+const bestByValuation = (rows: readonly TableRow[]) =>
+  [...rows].filter((r) => r.box.pts || r.box.fg2a || r.box.fg3a || r.box.fta || r.box.oreb || r.box.dreb || r.box.ast || r.box.stl || r.box.tov || r.box.pf).sort((a, b) => valuation(b.box) - valuation(a.box) || b.box.pts - a.box.pts)[0];
+
+/** Jugador destacado por valoración de cada equipo (del rival, solo si se registró por dorsal) */
+function standoutsHtml(d: MatchReportData): string {
+  const us = bestByValuation(d.players);
+  const them = d.opponentMode === 'jugadores' ? bestByValuation(d.opponents) : undefined;
+  if (!us && !them) return '';
+  const tile = (team: string, r: TableRow) => `<div class="tile"><b>${valuation(r.box)}</b>${esc(team)}: ${esc(r.label)} · ${r.box.pts} pts</div>`;
+  return `<h2>Jugador destacado (valoración)</h2><div class="grid">${us ? tile(d.team.name, us) : ''}${them ? tile(d.opponent, them) : ''}</div>`;
+}
+
 /** ¿Hay estadística de tiro del rival? */
 const hasShots = (b: Box) => b.fg2a + b.fg3a + b.fta > 0;
 
@@ -136,6 +149,7 @@ export function matchReportHtml(d: MatchReportData): string {
 <p class="center sub">${esc(d.dateText)} · ${d.isHome ? 'Local' : 'Visitante'} · ${esc(d.matchTypeText)}</p>
 <div class="score">${esc(d.team.name)} ${d.us.pts} – ${d.them.pts} ${esc(d.opponent)}</div>
 <h2>Parciales</h2>${periodTable}
+${standoutsHtml(d)}
 <h2>Gráficas</h2>
 <div class="charts">${ringsHtml(d.us, d.opponentMode === 'marcador' ? null : d.them)}${splitHtml(d.us)}</div>
 <div class="charts" style="margin-top:12px">${compareHtml(compareRows(d.us, d.them, d.enabled, d.opponentMode), d.team.name, d.opponent)}${rankedHtml(rankFromRows(d.players), 'Anotadores')}</div>

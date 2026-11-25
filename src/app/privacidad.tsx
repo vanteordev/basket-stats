@@ -11,14 +11,13 @@ import { useLock } from '@/context/Lock';
 import { deleteAllData } from '@/db/teams';
 import { deleteAllImages, openAppSettings } from '@/lib/images';
 import { disableLock } from '@/lib/lock/store';
-import { soon } from '@/lib/soon';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const DELETE_ALL_WORD = 'BORRAR';
 
 /**
  * Pantalla 10 — Privacidad: explicación de que todo es local, datos de menores, permisos,
- * política de privacidad (pendiente de redactar) y borrar todos los datos.
+ * política de privacidad, condiciones de uso y borrar todos los datos.
  */
 export default function Privacidad() {
   const db = useSQLiteContext();
@@ -67,8 +66,8 @@ export default function Privacidad() {
       </Section>
 
       <Section title="Documentos">
-        <Row icon="document-text-outline" label="Política de privacidad" onPress={soon('Política de privacidad')} />
-        <Row icon="reader-outline" label="Condiciones de uso" onPress={soon('Condiciones de uso')} />
+        <Row icon="document-text-outline" label="Política de privacidad" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } })} />
+        <Row icon="reader-outline" label="Condiciones de uso" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'condiciones' } })} />
       </Section>
 
       <Section title="Zona peligrosa" footer="Borra todos los equipos, jugadores, partidos y fotos de este móvil. No se puede deshacer.">

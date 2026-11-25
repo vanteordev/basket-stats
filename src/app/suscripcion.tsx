@@ -126,11 +126,11 @@ export default function Suscripcion() {
             <Text style={styles.link}>Gestionar en {store}</Text>
           </Pressable>
         )}
-        <Pressable onPress={soon('Condiciones de uso')} accessibilityRole="button">
-          <Text style={styles.linkMuted}>Condiciones</Text>
+        <Pressable onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'condiciones' } })} accessibilityRole="link">
+          <Text style={styles.linkMuted}>Condiciones de uso</Text>
         </Pressable>
-        <Pressable onPress={() => router.push('/privacidad')} accessibilityRole="button">
-          <Text style={styles.linkMuted}>Privacidad</Text>
+        <Pressable onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } })} accessibilityRole="link">
+          <Text style={styles.linkMuted}>Política de privacidad</Text>
         </Pressable>
       </View>
     </Screen>

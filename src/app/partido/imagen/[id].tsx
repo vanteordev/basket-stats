@@ -8,20 +8,22 @@ import PrimaryButton from '@/components/PrimaryButton';
 import Screen from '@/components/Screen';
 import { SwitchRow, Section } from '@/components/SettingsList';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
+import { ChipGroup, Field } from '@/components/form';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { getMatchSquad, matchTypeLabel } from '@/db/matches';
 import { loadMatchStats, type LoadedMatch } from '@/db/stats';
 import { formatMatchDate } from '@/lib/dates';
 import { readableTextColor } from '@/lib/colors';
-import { resultCard } from '@/lib/stats/resultCard';
+import { cardPalette, cardStyleOptions, defaultCardStyle, resultCard, standouts, type CardStyle } from '@/lib/stats/resultCard';
 import { playerShortName } from '@/lib/text';
 import { COLORS, createStyles, SPACING } from '@/theme';
 import { withLockPaused } from '@/lib/lock/pause';
 
 /**
  * Funcionalidad 9 — Imagen del resultado para redes sociales o WhatsApp: tarjeta cuadrada con
- * el escudo, el marcador, los parciales y los máximos anotadores, en el color del equipo.
- * Se captura como PNG y se comparte con el menú del móvil.
+ * el escudo, el marcador, los parciales, el jugador destacado por valoración de cada equipo y los
+ * máximos anotadores. En una victoria o empate, en el color del equipo (u oscuro); en una
+ * derrota, siempre en grises neutros, sin rojo. Se captura como PNG y se comparte.
  */
 export default function ImagenResultado() {
   const db = useSQLiteContext();
@@ -33,7 +35,8 @@ export default function ImagenResultado() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [showScorers, setShowScorers] = useState(true);
   const [showPeriods, setShowPeriods] = useState(true);
-  const [darkStyle, setDarkStyle] = useState(false);
+  const [showStandouts, setShowStandouts] = useState(true);
+  const [style, setStyle] = useState<CardStyle | null>(null);
   const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
@@ -54,10 +57,14 @@ export default function ImagenResultado() {
 
   const { match, stats } = data;
   const card = resultCard(stats, match.periods, names);
+  const best = standouts(stats, names, match.opponent_mode);
+  const styleOptions = cardStyleOptions(card.outcome);
+  const currentStyle = style && styleOptions.some((o) => o.value === style) ? style : defaultCardStyle(card.outcome);
+  const palette = cardPalette(currentStyle, card.outcome, team.color, readableTextColor(team.color));
+  const fg = palette.fg;
   const size = Math.min(width - SPACING.lg * 2, 520);
-  const bg = darkStyle ? '#0F1B2D' : team.color;
-  const fg = darkStyle ? '#FFFFFF' : readableTextColor(team.color);
   const k = size / 360; // escala de los textos
+  const hasStandouts = showStandouts && (best.us || best.them);
 
   const share = async () => {
     setSharing(true);
@@ -78,23 +85,28 @@ export default function ImagenResultado() {
     <Screen footer={<PrimaryButton label="Compartir imagen" icon="share-outline" onPress={share} loading={sharing} />}>
       <View style={styles.center}>
         {/* collapsable={false}: necesario en Android para poder capturar la vista */}
-        <View ref={cardRef} collapsable={false} style={[styles.card, { width: size, height: size, backgroundColor: bg, padding: 20 * k }]}>
+        <View
+          ref={cardRef}
+          collapsable={false}
+          testID="result-card"
+          style={[styles.card, { width: size, height: size, backgroundColor: palette.bg, padding: 18 * k }]}
+        >
           <Text style={[styles.meta, { color: fg, fontSize: 12 * k }]}>
             {formatMatchDate(match.date)} · {matchTypeLabel(match.match_type)}
           </Text>
           <Text style={[styles.headline, { color: fg, fontSize: 26 * k }]}>{card.headline}</Text>
           <View style={styles.row}>
             <View style={styles.teamCol}>
-              <TeamBadge size={64 * k} logoUri={team.logo_path} color={darkStyle ? team.color : fg} initials={teamInitials(team.name)} />
+              <TeamBadge size={60 * k} logoUri={team.logo_path} color={palette.badge} initials={teamInitials(team.name)} />
               <Text style={[styles.teamName, { color: fg, fontSize: 13 * k }]} numberOfLines={2}>
                 {team.name}
               </Text>
             </View>
-            <Text style={[styles.score, { color: fg, fontSize: 54 * k }]}>
+            <Text style={[styles.score, { color: fg, fontSize: 52 * k }]}>
               {card.usScore}-{card.themScore}
             </Text>
             <View style={styles.teamCol}>
-              <View style={[styles.oppBadge, { width: 64 * k, height: 64 * k, borderRadius: 32 * k, borderColor: fg }]}>
+              <View style={[styles.oppBadge, { width: 60 * k, height: 60 * k, borderRadius: 30 * k, borderColor: fg }]}>
                 <Text style={{ color: fg, fontSize: 18 * k, fontWeight: '900' }}>{teamInitials(match.opponent)}</Text>
               </View>
               <Text style={[styles.teamName, { color: fg, fontSize: 13 * k }]} numberOfLines={2}>
@@ -103,24 +115,57 @@ export default function ImagenResultado() {
             </View>
           </View>
           {showPeriods && card.periodLine !== '' && <Text style={[styles.periods, { color: fg, fontSize: 11 * k }]}>{card.periodLine}</Text>}
+          {hasStandouts && (
+            <View style={styles.block}>
+              <Text style={[styles.blockTitle, { color: fg, fontSize: 10 * k }]}>JUGADOR DESTACADO (VALORACIÓN)</Text>
+              <View style={styles.standouts}>
+                {best.us && (
+                  <View style={styles.standout}>
+                    <Text style={{ color: fg, fontSize: 13 * k, fontWeight: '800' }} numberOfLines={1}>
+                      {best.us.name}
+                    </Text>
+                    <Text style={{ color: fg, fontSize: 11 * k, opacity: 0.85 }}>
+                      {best.us.val} val. · {best.us.pts} pts
+                    </Text>
+                  </View>
+                )}
+                {best.them && (
+                  <View style={styles.standout}>
+                    <Text style={{ color: fg, fontSize: 13 * k, fontWeight: '800' }} numberOfLines={1}>
+                      {match.opponent} {best.them.name}
+                    </Text>
+                    <Text style={{ color: fg, fontSize: 11 * k, opacity: 0.85 }}>
+                      {best.them.val} val. · {best.them.pts} pts
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          )}
           {showScorers && card.topScorers.length > 0 && (
-            <View style={styles.scorers}>
-              <Text style={[styles.scorersTitle, { color: fg, fontSize: 11 * k }]}>MÁXIMOS ANOTADORES</Text>
-              {card.topScorers.map((s) => (
-                <Text key={s.name} style={{ color: fg, fontSize: 13 * k, fontWeight: '700' }}>
-                  {s.name} · {s.pts} pts
-                </Text>
-              ))}
+            <View style={styles.block}>
+              <Text style={[styles.blockTitle, { color: fg, fontSize: 10 * k }]}>MÁXIMOS ANOTADORES</Text>
+              <Text style={{ color: fg, fontSize: 12 * k, fontWeight: '700', textAlign: 'center' }}>
+                {card.topScorers.map((s) => `${s.name} ${s.pts}`).join(' · ')}
+              </Text>
             </View>
           )}
           <Text style={[styles.brand, { color: fg, fontSize: 9 * k }]}>{match.is_home ? 'En casa' : 'Fuera'} · Basket Stats</Text>
         </View>
       </View>
 
-      <Section title="Opciones">
+      <Field label="Estilo" hint={card.outcome === 'derrota' ? 'En las derrotas, la imagen va en grises neutros' : undefined}>
+        <ChipGroup options={styleOptions} value={currentStyle} onChange={(v) => v && setStyle(v)} />
+      </Field>
+      <Section title="Qué mostrar">
+        <SwitchRow
+          label="Jugador destacado"
+          description={match.opponent_mode === 'jugadores' ? 'El de más valoración de cada equipo' : 'El de más valoración (del rival no hay datos por jugador)'}
+          value={showStandouts}
+          onValueChange={setShowStandouts}
+        />
         <SwitchRow label="Máximos anotadores" value={showScorers} onValueChange={setShowScorers} />
         <SwitchRow label="Parciales por cuarto" value={showPeriods} onValueChange={setShowPeriods} />
-        <SwitchRow label="Fondo oscuro" description="Si no, se usa el color del equipo" value={darkStyle} onValueChange={setDarkStyle} />
       </Section>
     </Screen>
   );
@@ -178,14 +223,25 @@ const styles = createStyles({
     opacity: 0.9,
     textAlign: 'center',
   },
-  scorers: {
+  block: {
     alignItems: 'center',
     gap: 2,
+    width: '100%',
   },
-  scorersTitle: {
+  blockTitle: {
     fontWeight: '800',
     letterSpacing: 1,
     opacity: 0.8,
+  },
+  standouts: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
+    width: '100%',
+  },
+  standout: {
+    alignItems: 'center',
+    flexShrink: 1,
   },
   brand: {
     opacity: 0.7,

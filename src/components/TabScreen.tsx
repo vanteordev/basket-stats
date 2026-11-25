@@ -5,21 +5,26 @@ import { COLORS, createStyles, MAX_CONTENT_WIDTH, SPACING } from '@/theme';
 
 type Props = {
   children: React.ReactNode;
+  /** Título grande de la pestaña (sin él, el nombre del equipo: Inicio) */
+  title?: string;
   /** false si el contenido gestiona su propio scroll o debe ocupar todo el alto */
   scroll?: boolean;
 };
 
-/** Contenedor común de las pestañas: zona segura + cabecera del equipo + contenido centrado. */
-export default function TabScreen({ children, scroll = true }: Props) {
+/**
+ * Contenedor común de las pestañas: zona segura + título grande con el equipo + contenido centrado.
+ * El scroll ajusta solo su margen inferior a la barra de pestañas nativa (de cristal en iOS 26).
+ */
+export default function TabScreen({ children, title, scroll = true }: Props) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <View style={styles.inner}>
-          <TeamHeader />
+          <TeamHeader title={title} />
         </View>
       </View>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={styles.scrollContent} contentInsetAdjustmentBehavior="automatic">
           <View style={styles.inner}>{children}</View>
         </ScrollView>
       ) : (
@@ -36,8 +41,8 @@ const styles = createStyles({
   },
   header: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.xs,
   },
   inner: {
     width: '100%',

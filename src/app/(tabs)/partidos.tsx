@@ -66,7 +66,7 @@ export default function Partidos() {
   };
 
   return (
-    <TabScreen>
+    <TabScreen title="Partidos">
       <View style={styles.content}>
         <View>
           <Text style={styles.title}>Partidos {season.name}</Text>

@@ -73,7 +73,7 @@ export default function Plantilla() {
   };
 
   return (
-    <TabScreen>
+    <TabScreen title="Plantilla">
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <View style={styles.flex}>
