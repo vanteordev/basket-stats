@@ -177,12 +177,21 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 
 Se van **probando combinaciones** con el usuario, pantalla a pantalla, hasta dar con la que convence. Cada decisión se apunta aquí.
 
+**Botón 🎨 (solo durante el desarrollo, decidido 2026-11-25):** para cambiar al instante entre las opciones ya probadas, sin pedírselo a Claude (no gasta tokens).
+- Las opciones están en **`src/design/options.ts`**, organizadas por **aspectos combinables**:
+  - "Colores": `oscuro` (original) / `claro`;
+  - "Paso de la carga a Elige equipo": `fundido` (original) / `lateral`.
+- **`DEFAULT_DESIGN`** es el diseño elegido: el que lleva la app publicada y el que hay si no se toca el botón. Hoy es `claro` + `lateral`.
+- El botón flota abajo a la izquierda (`components/dev/DesignSwitcher.tsx`, montado en `_layout.tsx`). Al aplicar, guarda la elección en `expo-sqlite/kv-store` (clave `dev_design`) y **reinicia la app**, porque los estilos se calculan al arrancar. `theme.ts` lee esa elección al arrancar, solo con `__DEV__`.
+- **Cada cosa nueva que se pruebe se añade como opción** (no se sustituye la anterior), para poder comparar.
+- Antes de publicar se fija `DEFAULT_DESIGN` y se pueden borrar las opciones descartadas.
+
 - **Fondo blanco** en toda la app, en vez del azul oscuro (petición del usuario). Paleta clara en `src/theme.ts`:
   - fondo `#FFFFFF`; tarjetas `#F2F4F8`; bordes `#DCE2EA`;
   - texto `#16233A` y texto secundario `#5E6B7E`;
   - naranja principal `#E8772E` con texto blanco encima (el `#F2A65A` anterior apenas se leía sobre blanco);
   - rojo `#D64545` y verde `COLORS.success` `#2E9E4F`, que sustituye los verdes fijos que había repartidos.
-  - La paleta oscura anterior queda anotada en un comentario de `theme.ts` por si se quiere volver.
+  - La paleta oscura anterior sigue disponible como opción `oscuro` (botón 🎨).
   - Barra de estado con texto oscuro; barra de pestañas blanca; interruptores con el círculo blanco.
   - La cancha (mapa de tiro) se mantiene oscura, como un parqué.
 - **Transición de la carga a "Elige equipo"**: movimiento lateral hacia la izquierda, "como pasar una foto" (petición del usuario).
@@ -191,6 +200,7 @@ Se van **probando combinaciones** con el usuario, pantalla a pantalla, hasta dar
   - Se hace en JS (`equipos.tsx`) para que sea igual en iPhone y Android. La animación nativa de iOS solo desplaza la pantalla de atrás un 30 % y no deja elegir la duración.
   - La carga espera a que el balón toque el suelo (múltiplo de un bote, mínimo 2 botes = 1,8 s). Mientras sale, el balón sigue girando desde donde estaba (`LoadingScreen startAtMs`).
   - Al llegar a "Elige equipo" desde otro sitio, la pantalla aparece con un fundido de 200 ms.
+  - Con la opción `fundido` (la original), la carga se desvanece mientras aparece "Elige equipo" (350 ms).
 
 ---
 
@@ -398,7 +408,9 @@ basket-stats/
 │  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar/borrar imágenes
 │  │  ├─ soon.ts           ← comingSoon(): aviso "Próximamente" de botones aún sin función
 │  │  └─ subscription.ts   ← suscripción SIMULADA + goToNewMatch() (paywall)
-│  └─ theme.ts
+│  ├─ design/options.ts    ← opciones de diseño probadas (paletas, transiciones) y DEFAULT_DESIGN
+│  ├─ components/dev/DesignSwitcher.tsx ← botón 🎨 (solo desarrollo)
+│  └─ theme.ts             ← COLORS según el diseño elegido + medidas
 ├─ docs/                   ← PROYECTO.md, BITACORA.md, PRUEBAS.md
 ├─ eslint.config.js, app.json, package.json, tsconfig.json
 └─ CLAUDE.md, AGENTS.md

@@ -19,17 +19,20 @@ import PrimaryButton from '@/components/PrimaryButton';
 import TeamBadge, { teamInitials } from '@/components/TeamBadge';
 import { useCurrentTeam } from '@/context/CurrentTeam';
 import { categoryLabel, listTeams, type TeamListItem } from '@/db/teams';
-import { COLORS, RADIUS, SPACING } from '@/theme';
+import { COLORS, DESIGN, RADIUS, SPACING } from '@/theme';
 
 /** A partir de este ancho (tablets) las tarjetas se muestran en 2 columnas */
 const TWO_COLUMNS_MIN_WIDTH = 700;
 
 /**
- * Transición desde la carga: "pasar una foto". La carga sale por la izquierda mientras esta
- * pantalla entra por la derecha, a la vez. Rápida al principio y suave al final.
+ * Transición desde la carga (según el diseño elegido, src/design/options.ts):
+ * - "lateral": pasar una foto. La carga sale por la izquierda mientras esta pantalla entra por la
+ *   derecha, a la vez. Rápida al principio y suave al final.
+ * - "fundido": la carga se desvanece mientras aparece esta pantalla (la animación original).
  */
 const SLIDE_MS = 420;
 const SLIDE_EASING = Easing.bezier(0.22, 1, 0.36, 1);
+const CROSSFADE_MS = 350;
 /** Al llegar desde otro sitio (crear equipo, cambiar de equipo…), aparece con un fundido corto */
 const FADE_MS = 200;
 
@@ -49,19 +52,30 @@ export default function Equipos() {
   // --- Entrada animada (la navegación nativa de esta pantalla va sin animación: ver _layout) ---
   const params = useLocalSearchParams<{ entrada?: string; t?: string; logo?: string; color?: string; initials?: string }>();
   const fromLoading = params.entrada === 'carga';
-  const [slide] = useState(() => new Animated.Value(fromLoading ? 0 : 1));
-  const [fade] = useState(() => new Animated.Value(fromLoading ? 1 : 0));
+  const lateral = fromLoading && DESIGN.loadingExit === 'lateral';
+  // 0 → 1: de la pantalla anterior a esta
+  const [progress] = useState(() => new Animated.Value(0));
   const [showLoading, setShowLoading] = useState(fromLoading);
 
   useEffect(() => {
-    const anim = fromLoading
-      ? Animated.timing(slide, { toValue: 1, duration: SLIDE_MS, easing: SLIDE_EASING, useNativeDriver: true })
-      : Animated.timing(fade, { toValue: 1, duration: FADE_MS, useNativeDriver: true });
+    const anim = Animated.timing(progress, {
+      toValue: 1,
+      duration: lateral ? SLIDE_MS : fromLoading ? CROSSFADE_MS : FADE_MS,
+      easing: lateral ? SLIDE_EASING : Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    });
     anim.start(({ finished }) => {
       if (finished) setShowLoading(false);
     });
     return () => anim.stop();
-  }, [fromLoading, slide, fade]);
+  }, [fromLoading, lateral, progress]);
+
+  const contentStyle = lateral
+    ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }
+    : { opacity: progress };
+  const loadingStyle = lateral
+    ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -width] }) }] }
+    : { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) };
 
   // Recargar cada vez que se vuelve a esta pantalla (tras crear, editar o borrar)
   useFocusEffect(
@@ -94,12 +108,7 @@ export default function Equipos() {
 
   return (
     <View style={styles.stage}>
-      <Animated.View
-        style={[
-          styles.stage,
-          { opacity: fade, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] },
-        ]}
-      >
+      <Animated.View style={[styles.stage, contentStyle]}>
         <SafeAreaView style={styles.safe}>
           <View style={styles.header}>
             <Text style={styles.title}>Elige equipo</Text>
@@ -139,7 +148,7 @@ export default function Equipos() {
       {showLoading && (
         <Animated.View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, -width] }) }] }]}
+          style={[StyleSheet.absoluteFill, loadingStyle]}
         >
           <LoadingScreen
             startAtMs={Number(params.t) || 0}

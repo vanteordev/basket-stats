@@ -641,3 +641,16 @@ Puntos clave:
 
 ### Siguiente paso
 El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start --clear`) y decide si convencen. Después se sigue ajustando pantalla a pantalla.
+
+### Sesión 5 (cont.) — Botón 🎨 para cambiar de diseño durante el desarrollo
+- **Petición:** poder cambiar al instante entre las estéticas probadas (ahora: fondo azul o blanco) y entre todas las que se prueben. El usuario preguntó qué gasta menos tokens: pedírselo a Claude o un botón en la app solo durante el desarrollo.
+- **Decisión (Claude):** **el botón**. Cuesta una sola vez; después cambiar no gasta tokens y se compara en el propio móvil al momento.
+- **Cómo:**
+  - `src/design/options.ts`: aspectos combinables `PALETTES` (`oscuro`/`claro`, con el color de la barra de estado) y `LOADING_EXITS` (`fundido`/`lateral`); `DEFAULT_DESIGN = { palette: 'claro', loadingExit: 'lateral' }`; `resolveDesign()`.
+  - `src/theme.ts`: con `__DEV__`, lee la elección guardada (`expo-sqlite/kv-store`, `getItemSync('dev_design')`); en producción, siempre `DEFAULT_DESIGN`. Exporta `DESIGN`, `COLORS` y `STATUS_BAR_STYLE`.
+  - `src/components/dev/DesignSwitcher.tsx`: botón flotante abajo a la izquierda. Abre una ventana con cada aspecto y sus opciones (marcando cuál es la "elegida"), "Aplicar (la app se reinicia)" (`DevSettings.reload`) y "Volver al diseño elegido".
+  - `_layout.tsx`: `StatusBar style={STATUS_BAR_STYLE}` y `<DesignSwitcher />`.
+  - `equipos.tsx`: la entrada desde la carga sigue `DESIGN.loadingExit` (`lateral` 420 ms, o `fundido` cruzado 350 ms).
+  - `jest.setup.tsx`: simulacro de `expo-sqlite/kv-store`.
+- **Pruebas:** +4 (`design-test.ts`). **Total: 273, todas en verde.** `tsc` OK, `eslint` 0 problemas, `expo export` iOS/Android OK.
+- **Cómo usarlo:** en el móvil, el botón 🎨 abajo a la izquierda → elegir opciones → Aplicar. La app se reinicia desde la carga, así que se ve también la transición.
