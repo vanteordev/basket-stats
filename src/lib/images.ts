@@ -3,6 +3,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
+import { imageUri } from './imageUri';
+import { withLockPaused } from './lock/pause';
 
 /**
  * Tamaño máximo (lado mayor) de las imágenes guardadas. Escudos y fotos de jugador se ven
@@ -38,9 +40,9 @@ export async function pickSquareImage(source: PickSource): Promise<PickResult> {
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return { status: 'denied' };
-    result = await ImagePicker.launchCameraAsync(options);
+    result = await withLockPaused(() => ImagePicker.launchCameraAsync(options));
   } else {
-    result = await ImagePicker.launchImageLibraryAsync(options);
+    result = await withLockPaused(() => ImagePicker.launchImageLibraryAsync(options));
   }
 
   if (result.canceled || !result.assets?.[0]) return { status: 'canceled' };
@@ -72,7 +74,7 @@ export async function persistImage(tempUri: string, folder: 'logos' | 'players')
 export function deleteImage(uri: string | null | undefined) {
   if (!uri) return;
   try {
-    const file = new File(uri);
+    const file = new File(imageUri(uri)!);
     if (file.exists) file.delete();
   } catch {
     // Ignorar: borrar una imagen que no está no es un error para el usuario

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import BackupReminder from '@/components/BackupReminder';
 import MatchCard from '@/components/MatchCard';
 import PrimaryButton from '@/components/PrimaryButton';
 import type { IconName } from '@/components/SettingsList';
@@ -16,6 +17,7 @@ import { COLORS, RADIUS, SPACING } from '@/theme';
 /**
  * Pestaña Inicio del equipo elegido.
  * - Botón grande "Nuevo partido" (lo más usado).
+ * - Aviso si hace 15 días o más que no se hace copia de seguridad.
  * - Próximo partido (pendiente) y último partido jugado.
  * - Accesos rápidos al resto de secciones.
  */
@@ -48,6 +50,8 @@ export default function Inicio() {
     <TabScreen>
       <View style={styles.content}>
         <PrimaryButton label="🏀  Nuevo partido" onPress={() => goToNewMatch(db)} />
+
+        <BackupReminder />
 
         {players === 0 && (
           <Pressable

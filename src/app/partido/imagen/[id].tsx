@@ -16,6 +16,7 @@ import { readableTextColor } from '@/lib/colors';
 import { resultCard } from '@/lib/stats/resultCard';
 import { playerShortName } from '@/lib/text';
 import { COLORS, SPACING } from '@/theme';
+import { withLockPaused } from '@/lib/lock/pause';
 
 /**
  * Funcionalidad 9 — Imagen del resultado para redes sociales o WhatsApp: tarjeta cuadrada con
@@ -63,7 +64,7 @@ export default function ImagenResultado() {
     try {
       const uri = await captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile' });
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartir resultado' });
+        await withLockPaused(() => Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Compartir resultado' }));
       }
     } catch (e) {
       console.error('[Imagen] Error al compartir', e);

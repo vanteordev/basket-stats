@@ -7,8 +7,10 @@ import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
 import Screen from '@/components/Screen';
 import { Row, Section } from '@/components/SettingsList';
 import { useCurrentTeam } from '@/context/CurrentTeam';
+import { useLock } from '@/context/Lock';
 import { deleteAllData } from '@/db/teams';
 import { deleteAllImages, openAppSettings } from '@/lib/images';
+import { disableLock } from '@/lib/lock/store';
 import { soon } from '@/lib/soon';
 import { COLORS, RADIUS, SPACING } from '@/theme';
 
@@ -21,11 +23,15 @@ const DELETE_ALL_WORD = 'BORRAR';
 export default function Privacidad() {
   const db = useSQLiteContext();
   const { clear } = useCurrentTeam();
+  const { reload } = useLock();
   const [confirmVisible, setConfirmVisible] = useState(false);
 
   const deleteEverything = async () => {
     await deleteAllData(db);
     deleteAllImages();
+    // El PIN también se borra (es parte de los datos de la app)
+    await disableLock(db);
+    await reload();
     setConfirmVisible(false);
     // Vuelta al primer uso, sin poder volver atrás. Primero se navega y después se olvida el
     // equipo actual (si no, la barra de pestañas redirigiría por su cuenta a "Elegir equipo").

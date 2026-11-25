@@ -6,9 +6,15 @@
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { CurrentTeamProvider } from '@/context/CurrentTeam';
+import { LockProvider } from '@/context/Lock';
 import type { TestDb } from './sqlite';
 
-type Globals = { __testDb?: TestDb; __testParams?: Record<string, string> };
+type Globals = {
+  __testDb?: TestDb;
+  __testParams?: Record<string, string>;
+  __files?: Map<string, string>;
+  __secureStore?: Map<string, string>;
+};
 const g = globalThis as unknown as Globals;
 
 export const setTestDb = (db: TestDb) => {
@@ -20,7 +26,19 @@ export const setTestParams = (params: Record<string, string>) => {
 export const getTestDb = () => g.__testDb!;
 export const getTestParams = () => g.__testParams ?? {};
 
-/** Dibuja una pantalla dentro del proveedor del equipo actual (que lee el último equipo usado) */
+/** Archivos y llavero simulados (en memoria; ver jest.setup.tsx) */
+export const testFiles = () => (g.__files ??= new Map());
+export const testSecureStore = () => (g.__secureStore ??= new Map());
+export const resetNativeMocks = () => {
+  testFiles().clear();
+  testSecureStore().clear();
+};
+
+/** Dibuja una pantalla dentro de los proveedores de la app: equipo actual y bloqueo */
 export function renderScreen(ui: ReactElement) {
-  return render(<CurrentTeamProvider>{ui}</CurrentTeamProvider>);
+  return render(
+    <CurrentTeamProvider>
+      <LockProvider>{ui}</LockProvider>
+    </CurrentTeamProvider>,
+  );
 }

@@ -36,7 +36,19 @@
       ],
       "expo-font",
       "expo-sharing",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "La app usa Face ID para desbloquearse sin escribir el PIN."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "La app usa Face ID para desbloquearse sin escribir el PIN."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

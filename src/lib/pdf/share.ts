@@ -5,6 +5,8 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { File } from 'expo-file-system';
+import { imageUri } from '@/lib/imageUri';
+import { withLockPaused } from '@/lib/lock/pause';
 import type { Match, SquadPlayer } from '@/db/matches';
 import type { Team } from '@/db/teams';
 import { categoryLabel } from '@/db/teams';
@@ -30,7 +32,7 @@ import {
 export async function imageDataUri(uri: string | null | undefined): Promise<string | null> {
   if (!uri) return null;
   try {
-    const b64 = await new File(uri).base64();
+    const b64 = await new File(imageUri(uri)!).base64();
     return `data:image/jpeg;base64,${b64}`;
   } catch {
     return null;
@@ -52,7 +54,7 @@ export async function teamHeader(team: Team, seasonName?: string | null): Promis
 export async function sharePdf(html: string, title: string) {
   const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
+    await withLockPaused(() => Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title }));
   }
 }
 

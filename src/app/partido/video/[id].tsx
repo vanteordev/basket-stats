@@ -17,6 +17,7 @@ import { eventLabel, eventPoints, formatClock, periodLabel, type GameEvent } fro
 import { playerShortName } from '@/lib/text';
 import { computeOffset, drivePreviewUrl, formatVideoTime, parseVideoUrl, videoSecondsFor, youtubePlayerHtml, type VideoSource } from '@/lib/video';
 import { COLORS, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
+import { withLockPaused } from '@/lib/lock/pause';
 
 /**
  * Los tipos de react-native-webview no encajan con los de React 19 (las props salen como `never`).
@@ -115,7 +116,7 @@ export default function VideoPartido() {
   };
 
   const pickFromPhone = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1 });
+    const r = await withLockPaused(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1 }));
     if (!r.canceled && r.assets?.[0]) setVideo(r.assets[0].uri);
   };
 

@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { readableTextColor } from '@/lib/colors';
 import { COLORS } from '@/theme';
+import { imageUri } from '@/lib/imageUri';
 
 type Props = {
   size: number;
@@ -18,7 +19,7 @@ export default function PlayerAvatar({ size, photoUri, number, color }: Props) {
   if (photoUri) {
     return (
       <Image
-        source={{ uri: photoUri }}
+        source={{ uri: imageUri(photoUri)! }}
         style={[round, styles.photo]}
         resizeMode="cover"
         accessibilityLabel="Foto del jugador"

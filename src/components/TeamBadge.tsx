@@ -2,6 +2,7 @@ import { Image } from 'react-native';
 import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import { readableTextColor } from '@/lib/colors';
 import { COLORS } from '@/theme';
+import { imageUri } from '@/lib/imageUri';
 
 type Props = {
   size: number;
@@ -20,7 +21,7 @@ export default function TeamBadge({ size, logoUri, color, initials }: Props) {
   if (logoUri) {
     return (
       <Image
-        source={{ uri: logoUri }}
+        source={{ uri: imageUri(logoUri)! }}
         style={{
           width: size,
           height: size,

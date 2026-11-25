@@ -9,7 +9,7 @@ export const DATABASE_NAME = 'basketstats.db';
  *  2. Añadir un bloque `if (version < N)` en `migrateDbIfNeeded` con los cambios.
  * Así los usuarios que ya tienen datos se actualizan sin perderlos.
  */
-const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 3;
 
 /** Se ejecuta al abrir la app (SQLiteProvider → onInit), antes de mostrar ninguna pantalla. */
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {

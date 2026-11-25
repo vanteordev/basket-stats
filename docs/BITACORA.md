@@ -501,3 +501,108 @@ keep-awake, print, sharing, captureRef (react-native-view-shot), filesystem (`Fi
 1. Que el usuario haga las **9 pruebas manuales** de PRUEBAS.md §3 en iPhone y en Android.
 2. Validar con él la lista de estadísticas, los umbrales del análisis y los ejercicios.
 3. Pendiente de construir: **10 copia de seguridad real**, **11 bloqueo real**, **12 suscripción real** y **13 publicación**.
+
+---
+
+## 2026-11-25 — Sesión 4: copia de seguridad real (10) y bloqueo real (11)
+
+### Peticiones del usuario
+1. Vídeo: que el salto a cada jugada vaya 5–7 s antes.
+   - Ya se saltaba 4 s antes (`videoSecondsFor(..., leadIn = 4)` en `src/lib/video.ts`).
+   - Se empezó a subir a 6 s, pero el usuario lo paró y decidió **dejarlo en 4 s**. El cambio se deshizo (`git checkout`) y no hay nada modificado.
+2. "Cuáles serían las funcionalidades que quedarían": 10 copia, 11 bloqueo, 12 suscripción, 13 publicación, y los detalles pequeños (Ayuda, Contacto, Valorar, textos legales, Gestionar suscripción).
+3. **"Hagamos la 10 y la 11 y después ajustamos la app visualmente y hacemos los detalles más finos."**
+
+Las decisiones de diseño de la copia y del bloqueo las tomó Claude (siguiendo la línea de la sesión anterior). Están en **PROYECTO.md §5 y §5.1** para validarlas probándolas.
+
+### Documentación consultada (SDK 58)
+document-picker, securestore, local-authentication, filesystem y sharing. Además se comprobó en `node_modules/expo-file-system` que existen `File.text()` y `File.write(contenido, { encoding: 'base64' })`.
+
+Puntos clave:
+- Face ID **no** funciona en Expo Go en iOS: necesita development build.
+- En Android, el llavero se excluye de la copia automática.
+- En iOS, el llavero puede sobrevivir a desinstalar la app.
+
+### Librerías nuevas
+- `npx expo install expo-document-picker expo-secure-store expo-local-authentication`. Las tres vienen en Expo Go.
+- `app.json`: plugins `expo-secure-store` y `expo-local-authentication`, ambos con `faceIDPermission`: "La app usa Face ID para desbloquearse sin escribir el PIN."
+
+### Problema de fondo encontrado y corregido: rutas de las fotos
+- **Problema:** la BD guarda la ruta completa de cada foto (`file:///…/Application/<UUID>/Documents/images/…`). En iPhone esa carpeta cambia al actualizar la app o al restaurar el móvil desde iCloud, así que las fotos habrían "desaparecido".
+- **Solución:**
+  - `src/lib/imagePaths.ts` (puro): `imageRelPath()` y `resolveStoredImage()`.
+  - `src/lib/imageUri.ts`: `imageUri()`, que recalcula la ruta con la carpeta actual.
+  - Se usa en `PlayerAvatar`, `TeamBadge`, `deleteImage()` y en el PDF (`imageDataUri`).
+- No hace falta migrar la BD.
+
+### 10 · Copia de seguridad
+- **`src/lib/backup/format.ts`** (puro):
+  - formato `basketstats-backup` v1, tablas en orden de inserción y `DEVICE_SETTINGS` (lo que no viaja: `lock_id`, `last_backup_at`, `backup_snooze_until`, `dev_trial_started_at`);
+  - `buildBackup`, `summarize`, `backupFileName`;
+  - `parseBackup` (motivos: not_backup, too_new o corrupt) con los textos de `PARSE_ERROR_TEXT`;
+  - `backupReminderDays` (15 días; si nunca hubo copia, cuenta desde el primer equipo) y `snoozeUntil` (3 días).
+- **`src/db/backup.ts`:**
+  - `exportData`: todas las tablas, con las rutas de imagen en relativo;
+  - `listStoredImages`;
+  - `importData`: una transacción; borra los equipos (cascada) y los ajustes; inserta solo las columnas que existen en esta versión; conserva `lock_id`; la última copia pasa a ser la fecha de la copia;
+  - `getBackupStatus`.
+- **`src/lib/backup/files.ts`:**
+  - `createBackupFile`: JSON en la caché; las fotos que falten se quitan de la copia;
+  - `shareBackup`: Compartir; apunta la fecha y reinicia el "Ahora no";
+  - `pickBackupFile`: selector de archivos y comprobación;
+  - `restoreBackup`: escribe las fotos → importa → borra las fotos que sobran.
+- `src/db/database.ts`: `DATABASE_VERSION` ahora se exporta.
+- **Pantallas:**
+  - `copia-seguridad`: botón grande "Crear copia ahora", última copia (fecha local), restaurar, recordatorio, **guía de la copia automática** para iOS y Android (sustituye el "Próximamente") y guía manual. Las capturas siguen pendientes.
+  - `restaurar`: elegir archivo → tarjeta "Copia del dd/mm/aaaa" con equipos y recuentos → "Restaurar estos datos". Si ya hay datos, se escribe RESTAURAR en `ConfirmDeleteModal`. Después: `router.replace('/')`, `clear()` y aviso "Copia restaurada".
+  - `components/BackupReminder.tsx` en Inicio, con "Hacer copia" y "Ahora no".
+
+### 11 · Bloqueo
+- **`src/lib/lock/logic.ts`** (puro): `PIN_LENGTH`, `LOCK_AFTER_OPTIONS`, `shouldLockOnReturn`, `lockoutMs` (5 fallos → 30 s, 1 min, 5 min, 15 min) y `formatWait`.
+- **`src/lib/lock/pause.ts`:** `withLockPaused()` + `isLockPaused()`. La cámara, la galería, Compartir (PDF, imagen, copia), el selector de archivos, el vídeo del móvil y Face ID no bloquean, con 1,5 s de margen. `resetLockPause()` existe solo para las pruebas.
+- **`src/lib/lock/store.ts`:**
+  - el PIN, como SHA-256 con sal (expo-crypto), en `expo-secure-store`; las opciones y los fallos, también en el llavero;
+  - `lock_id` en la BD tiene que coincidir con el del llavero; si no, el bloqueo se desactiva y se limpia el llavero;
+  - `biometricSupport`, `deviceHasSecurity` y `authenticate(prompt, deviceCode)`.
+- **`src/context/Lock.tsx`** (`LockProvider` en `_layout.tsx`, dentro de `CurrentTeamProvider`):
+  - mientras comprueba, tapa la app;
+  - si hay PIN, muestra `LockScreen` en un Modal;
+  - escucha AppState: al pasar a `background` apunta la hora (salvo pausa) y al volver a `active` decide si bloquear;
+  - `useLock()` da `config`, `reload` y `lockNow`.
+- **`components/lock/PinPad.tsx`:** el teclado, reutilizado. **`components/lock/LockScreen.tsx`:**
+  - escudo del equipo, intentos restantes y espera con cuenta atrás;
+  - Face ID/huella que salta sola al aparecer;
+  - "¿Has olvidado el PIN?": con el código del móvil se crea un PIN nuevo en la misma pantalla; sin código, borrar todo (BORRAR).
+- **Pantallas:**
+  - `pin`: modos `crear`, `cambiar` y `desactivar`. El antiguo `desbloquear` de vista previa se quita.
+  - `bloqueo`: interruptor real; cambiar PIN; biometría (solo si el móvil la tiene; se confirma antes de activarla); tiempo; "Bloquear ahora"; nota sobre el PIN olvidado.
+  - `privacidad`: "Borrar todos los datos" también quita el PIN.
+
+### Pruebas: 267, todas en verde (+49)
+- `backup-test.ts` (15), `lock-test.ts` (11) y `screen-security-test.tsx` (23). Detalle en PRUEBAS.md.
+- `jest.setup.tsx` simula:
+  - expo-secure-store (Map en memoria), expo-local-authentication y expo-document-picker;
+  - `digestStringAsync` de expo-crypto;
+  - un **sistema de archivos en memoria** (`globalThis.__files`).
+- `test-utils/screen.tsx`: `renderScreen` envuelve también con `LockProvider`; se añaden `testFiles()`, `testSecureStore()` y `resetNativeMocks()`.
+- Fallos encontrados por el camino: todos eran de las propias pruebas. El código de la app ya estaba bien.
+  - Una pausa del bloqueo quedaba de una prueba a la siguiente → se añadió `resetLockPause()`.
+  - Algunas simulaciones de Face ID que fallaban seguían activas en las pruebas siguientes → se usa `mockResolvedValueOnce`.
+  - Con el PIN creado, la pantalla de bloqueo tapa a la del PIN → las pruebas desbloquean primero.
+- El temporizador de la pausa usa `unref()` cuando existe, para que Jest termine sin avisos.
+
+### Verificación
+- `tsc` → OK.
+- `eslint .` → 0 problemas.
+- `jest` → 267/267.
+- `expo export --platform android --platform ios` → iOS 1468 módulos, Android 1463, OK.
+- `expo-doctor` → 20/20.
+
+### Siguiente paso
+1. Que el usuario haga las pruebas manuales **10, 11 y 12** de PRUEBAS.md §3, además de las 9 anteriores.
+2. **Ajuste visual de la app y detalles finos** (petición del usuario). Según las reglas del proyecto, se comentan antes con él, pantalla a pantalla y en orden. Entra aquí también:
+   - capturas de la guía de copia;
+   - Ayuda, Contacto, Valorar;
+   - textos legales;
+   - borrar `proximamente.tsx`.
+3. Después: 12 suscripción real y 13 publicación.

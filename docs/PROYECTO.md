@@ -96,9 +96,9 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 | 4 | Lista de partidos (pestaña) | `(tabs)/partidos` | Lista, filtros, balance V-D, selector de temporada, abrir pendiente | Resumen de partido jugado |
 | 5 | Nuevo partido / preparación | `partido/preparar` (`?id=` edita) | 4 pasos (Datos, Convocatoria, Quinteto, Opciones), guardar pendiente, editar, borrar | Partido en directo (al pulsar "Empezar" va a "Próximamente"), estadísticas a la carta, vídeo (v2) |
 | 6 | Temporadas + Nueva temporada | `equipo/temporadas`, `equipo/temporada-nueva` | Ver/cambiar temporada, crear copiando plantilla (quién sigue), borrar | — |
-| 7 | Copia de seguridad | `copia-seguridad` | Interruptor de recordatorio (se guarda), guía paso a paso | Crear copia, comprobar copia automática, capturas de la guía |
-| 8 | Restaurar copia | `restaurar` | Aviso si ya hay equipos, ayuda "¿Dónde está mi copia?" | Elegir archivo e importar |
-| 9 | Bloqueo + PIN | `bloqueo`, `pin` (`?modo=crear` o `desbloquear`) | Teclado de PIN (crear y repetir), vista previa del desbloqueo | Guardar PIN, biometría, bloquear de verdad (los interruptores solo cambian en pantalla) |
+| 7 | Copia de seguridad | `copia-seguridad` | ✅ **Crear copia** (archivo `.basketstats` → Compartir), fecha de la última copia, recordatorio (aviso en Inicio), guía de la copia automática de iCloud/Google | Capturas de la guía |
+| 8 | Restaurar copia | `restaurar` | ✅ Elegir el archivo, ver qué contiene, confirmar escribiendo RESTAURAR si ya hay datos, sustituir y volver al inicio | — |
+| 9 | Bloqueo + PIN | `bloqueo`, `pin` (`?modo=crear`, `cambiar` o `desactivar`) | ✅ PIN cifrado, Face ID/huella, tiempo para volver a pedirlo, bloquear ahora, pantalla de bloqueo (`components/lock/LockScreen.tsx`), PIN olvidado | — |
 | 10 | Privacidad | `privacidad` | Abrir ajustes del móvil, **Borrar todos los datos** (escribiendo BORRAR) | Política de privacidad, condiciones |
 | 11 | Suscripción / paywall | `suscripcion` (`?paywall=1`) | Paywall al primer "Nuevo partido" con **suscripción SIMULADA** (`src/lib/subscription.ts`) | Pagos reales, precio, restaurar compras, gestionar |
 | 12 | Estadísticas (pestaña) | `(tabs)/estadisticas` | Vistas Equipo / Jugadores / Quintetos / Análisis, selector de temporada, tabla de jugadores → ficha | Todos los cálculos (salen "—"), informe PDF, gráficas, comparar temporadas, ejercicios (v2) |
@@ -107,7 +107,7 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
 
 **Navegación (pila):** `[Elegir equipo] → [Pestañas]`; "atrás"/"Cambiar" desde las pestañas vuelve a Elegir equipo. Tras crear un equipo, "Más tarde" (o el "atrás" físico de Android) deja la pila así: `[Elegir equipo] → [Inicio del equipo nuevo]`.
 
-**Estado (2026-11-25, sesión 3):** hechas todas las funcionalidades complejas salvo la **copia de seguridad real (10)**, el **bloqueo real (11)**, la **suscripción real (12)** y la **preparación de la publicación (13)**. Ver §14.
+**Estado (2026-11-25, sesión 4):** hechas todas las funcionalidades complejas salvo la **suscripción real (12)** y la **preparación de la publicación (13)**. Lo siguiente (pedido por el usuario): **ajuste visual de la app y detalles finos**. Ver §14.
 
 ### 4.1 Equipos y temporadas (decidido 2026-11-24)
 
@@ -181,7 +181,33 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 2. **Manual a archivo:** botón **"Crear copia"** → genera **un único archivo** con todo (datos + fotos) → menú **Compartir** → el usuario lo guarda en Google Drive, iCloud Drive, email, WhatsApp a sí mismo… Botón **"Restaurar copia"** para importarlo.
 3. **Recordatorio:** *"Hace 15 días que no haces copia"*.
 
-**Requisito:** todo explicado **paso a paso dentro de la app, con capturas**, para un usuario con conocimientos informáticos básicos.
+**Requisito:** todo explicado **paso a paso dentro de la app, con capturas**, para un usuario con conocimientos informáticos básicos. *(Capturas pendientes: se harán con el ajuste visual.)*
+
+**Cómo está hecha (2026-11-25, sesión 4):**
+- **Archivo:** un único archivo JSON `BasketStats-copia-AAAA-MM-DD.basketstats`. Lleva las filas de todas las tablas (equipos, temporadas, jugadores, plantillas, partidos, convocatorias, jugadas, entrenamientos y ajustes) y las fotos y escudos en base64 con su ruta relativa. También lleva la versión de la BD y un resumen (`src/lib/backup/format.ts`).
+- **No viaja en la copia** lo que es del móvil: el PIN (`lock_id`), la fecha de la última copia, el "Ahora no" del aviso y la prueba simulada de la suscripción.
+- **Crear:** "Crear copia ahora" → archivo en la caché → menú Compartir (Drive, Archivos/iCloud Drive, correo, WhatsApp…) → se apunta la fecha. No se puede saber si el usuario guardó el archivo o canceló; se apunta igual.
+- **Restaurar:** selector de archivos → comprobar el archivo → enseñar su contenido (fecha, equipos, jugadores, partidos, entrenamientos, fotos) → si ya hay datos, escribir **RESTAURAR** → **se sustituye todo**. La app vuelve a la carga y a "Elegir equipo".
+  - El orden es seguro: primero se escriben las fotos; después se cambian los datos en una sola transacción (si falla, quedan los de antes); por último se borran las fotos que ya no usa nadie.
+  - Una copia de una versión **anterior** de la app se restaura (lo nuevo toma su valor por defecto). Una copia de una versión **más nueva** se rechaza con el aviso "actualiza la app".
+  - Al restaurar se conserva el PIN de este móvil.
+- **Recordatorio:** aviso en Inicio a los **15 días** sin copia. Si nunca se ha hecho, se cuenta desde que se creó el primer equipo. "Ahora no" lo pospone **3 días**, se apaga en Ajustes → Copia de seguridad y se reinicia al hacer una copia. Es un aviso dentro de la app, no una notificación del móvil (eso necesitaría permisos de notificaciones).
+- **Copia automática del sistema:** la BD (`Documents/SQLite` en iOS, `files/SQLite` en Android) y las fotos (`Documents/images`) entran en la copia de iCloud y en la de Google (Expo deja `allowBackup` activado por defecto). El PIN no entra: en Android el llavero se excluye a propósito. La pantalla explica cómo comprobar que la copia automática está activada.
+
+### 5.1 Bloqueo con PIN (decidido por Claude el 2026-11-25 por delegación; a validar probándolo)
+
+- **PIN de 4 cifras.** Se guarda su huella (SHA-256 con sal), nunca el PIN, en el **llavero cifrado del móvil** (`expo-secure-store`). En la BD solo hay un identificador `lock_id` que tiene que coincidir con el del llavero, para que un PIN de una instalación anterior no bloquee una app recién instalada (en iPhone el llavero sobrevive a desinstalar).
+- **Cuándo se pide:**
+  - al abrir la app;
+  - al volver del segundo plano tras el tiempo elegido: **Al salir** (por defecto), 1, 5 o 15 min.
+  - **No** se pide al volver de la cámara, la galería, Compartir, el selector de archivos o Face ID (`withLockPaused`, `src/lib/lock/pause.ts`).
+- **Pantalla de bloqueo** en un Modal por encima de todo, con el escudo del equipo. **Face ID / huella** opcional: salta sola al aparecer.
+- **Fallos:** tras **5 PIN incorrectos** hay que esperar 30 s, luego 1 min, 5 min y 15 min. Los fallos se recuerdan aunque se cierre la app.
+- **PIN olvidado:**
+  - se entra con el **código de desbloqueo del propio móvil** (o cara/huella) y se crea un PIN nuevo ahí mismo;
+  - si el móvil no tiene código, la única salida es **borrar todos los datos** (escribiendo BORRAR) y, si se tiene, restaurar una copia.
+- **Cambiar** y **quitar** el PIN piden el PIN actual. "Borrar todos los datos" también quita el PIN.
+- **Expo Go en iPhone no permite Face ID**: allí pide el código del iPhone. Face ID se probará con la development build.
 
 ---
 
@@ -223,7 +249,9 @@ Después (orden propuesto, a confirmar a medida que avancemos): preparación del
 | Base de datos local | **SQLite** (`expo-sqlite`), archivo `basketstats.db`. `SQLiteProvider` en `_layout.tsx` + migraciones con `PRAGMA user_version` en `src/db/database.ts` (**versión 3**). IDs UUID (`expo-crypto`). Tablas: `teams`, `seasons`, `settings` (v1) · `players`, `season_players`, `matches`, `match_players` (v2) · `events` (jugada a jugada), `trainings` y columnas de reloj/vídeo/estadísticas en `matches` y `season_players.active` (v3). Todo cuelga del equipo con `ON DELETE CASCADE`. |
 | Pruebas | **Jest 30 + `jest-expo`** (`npm test`), **sql.js** (SQLite real en el portátil) y **@testing-library/react-native 14** (pantallas). Pruebas en `__tests__/*-test.ts(x)`; simulacros de lo nativo en `jest.setup.tsx`; utilidades en `test-utils/`. Detalle en [PRUEBAS.md](PRUEBAS.md). |
 | Lint | **ESLint 9 + `eslint-config-expo`** (`npx expo lint`), configurado en `eslint.config.js` (ignora `dist/` y `.expo/`). |
-| Imágenes | `expo-image-picker` (cámara/galería), `expo-image-manipulator` (reducir/comprimir), `expo-file-system` (guardar en documentos). Lógica en `src/lib/images.ts`. |
+| Imágenes | `expo-image-picker` (cámara/galería), `expo-image-manipulator` (reducir/comprimir), `expo-file-system` (guardar en documentos). Lógica en `src/lib/images.ts`. La BD guarda la ruta completa, pero **al mostrar o leer una imagen se recalcula con la carpeta actual** (`src/lib/imagePaths.ts` + `imageUri.ts`): en iPhone la carpeta de la app cambia al actualizarla o al restaurar desde iCloud. |
+| Copia de seguridad | `expo-document-picker` (elegir el archivo) + `expo-sharing` + `expo-file-system`. Ver §5. |
+| Bloqueo | `expo-secure-store` (PIN cifrado en el llavero) + `expo-local-authentication` (Face ID / huella / código del móvil). Ver §5.1. |
 | Plataformas | **iOS y Android (móvil y tablet) por igual.** Cada cambio se empaqueta para ambos (`expo export --platform android --platform ios`). La **vista web** ya **no** sirve para probar pantallas con base de datos (SQLite en web requiere configuración extra que no compensa): se prueba en los dispositivos. |
 | PDF / compartir | `expo-print` (HTML → PDF; las imágenes van en base64 por limitación de iOS) + `expo-sharing` (menú Compartir). Imagen del resultado con `react-native-view-shot`. |
 | Partido en directo | `expo-keep-awake` (pantalla siempre encendida). |
@@ -297,7 +325,7 @@ basket-stats/
 │  │  ├─ partido/preparar.tsx    ← 5. Nuevo partido / preparación (4 pasos; ?id= edita)
 │  │  ├─ copia-seguridad.tsx     ← 7
 │  │  ├─ restaurar.tsx           ← 8
-│  │  ├─ bloqueo.tsx, pin.tsx    ← 9
+│  │  ├─ bloqueo.tsx, pin.tsx    ← 9 (pin: crear / cambiar / desactivar)
 │  │  ├─ privacidad.tsx          ← 10 (incluye Borrar todos los datos)
 │  │  ├─ suscripcion.tsx         ← 11 (?paywall=1 al primer "Nuevo partido")
 │  │  ├─ (tabs)/           ← pestañas del equipo elegido
@@ -327,6 +355,9 @@ basket-stats/
 │  │  ├─ PrimaryButton.tsx (primary/secondary/danger, disabled, loading), SmallButton.tsx
 │  │  └─ form.tsx          ← Field, TextField, ChipGroup, SectionTitle
 │  ├─ context/CurrentTeam.tsx ← equipo y temporada actuales (selectTeam, selectSeason, refresh, clear)
+│  ├─ context/Lock.tsx     ← bloqueo: tapa la app al abrirla / al volver (useLock: config, reload, lockNow)
+│  ├─ components/lock/     ← PinPad (teclado) y LockScreen (pantalla de bloqueo, PIN olvidado)
+│  ├─ components/BackupReminder.tsx ← aviso de copia en Inicio
 │  ├─ db/
 │  │  ├─ database.ts       ← migraciones (v1 equipos/temporadas/ajustes, v2 jugadores/partidos)
 │  │  ├─ teams.ts          ← equipos, temporadas (listar/crear copiando plantilla/borrar), ajustes, borrar todo
@@ -336,9 +367,13 @@ basket-stats/
 │  ├─ lib/pdf/             ← html.ts (plantillas, puras) + share.ts (PDF y Compartir)
 │  ├─ lib/training/        ← drills (biblioteca) + planner (puro)
 │  ├─ lib/video.ts         ← enlaces y sincronización de vídeo (puro)
+│  ├─ lib/backup/          ← format.ts (archivo de copia, recordatorio; PURO) + files.ts (crear, compartir, elegir, restaurar)
+│  ├─ lib/lock/            ← logic.ts (PURO), pause.ts (cámara/Compartir no bloquean), store.ts (PIN en el llavero, biometría)
+│  ├─ lib/imagePaths.ts, imageUri.ts ← rutas de las fotos válidas aunque cambie la carpeta de la app
 │  ├─ components/live/     ← ventanas del directo (dorsal rival, mapa de tiro, cambios, menú)
 │  ├─ components/stats/    ← tablas, análisis, quintetos, mapa de tiro, gráficas
 │  ├─ db/events.ts, stats.ts, trainings.ts ← jugadas y reloj, cargar partidos calculados, entrenamientos
+│  ├─ db/backup.ts         ← exportar / importar todas las tablas (copia de seguridad)
 │  ├─ lib/                 ← lógica pura (con pruebas) y utilidades
 │  │  ├─ dates.ts, seasons.ts, text.ts, validation.ts, matchRules.ts, colors.ts  ← PURAS (probadas)
 │  │  ├─ images.ts         ← elegir/recortar/comprimir/guardar/borrar imágenes
@@ -365,7 +400,7 @@ basket-stats/
 
 ## 14. Hoja de ruta: funcionalidades complejas (2026-11-25)
 
-> ✅ = hecha el 2026-11-25 (sesión 3). **Pendientes: 10, 11, 12 y 13** (copia real, bloqueo real, suscripción real, publicación).
+> ✅ = hecha el 2026-11-25 (1–9, 14 y 15 en la sesión 3; 10 y 11 en la sesión 4). **Pendientes: 12 y 13** (suscripción real y publicación). Antes, por petición del usuario: **ajuste visual y detalles finos**.
 
 Las pantallas del MVP ya existen (§4). Para que la app esté **100 % funcional (v1)** faltan estas funcionalidades. Tamaño relativo: M (mediana) · L (grande) · XL (muy grande).
 
@@ -389,8 +424,8 @@ Las pantallas del MVP ya existen (§4). Para que la app esté **100 % funcional 
 ### C. Datos y seguridad
 | # | Funcionalidad | Qué incluye | Tamaño | Depende de |
 |---|---|---|---|---|
-| 10 | **Copia de seguridad real** | Archivo único con base de datos y fotos · compartirlo · importarlo con el selector de archivos · comprobar versión y sustituir datos · recordatorio a los 15 días · comprobar que entra en la copia automática de iCloud/Google. | L | — (mejor tras 2, cuando hay datos valiosos) |
-| 11 | **Bloqueo real** | PIN guardado cifrado, Face ID/huella, bloquear al volver a la app pasado el tiempo elegido, qué pasa si se olvida el PIN. | M | — |
+| 10 | ✅ **Copia de seguridad real** | Archivo único con base de datos y fotos · compartirlo · importarlo con el selector de archivos · comprobar versión y sustituir datos · recordatorio a los 15 días · comprobar que entra en la copia automática de iCloud/Google. | L | — (mejor tras 2, cuando hay datos valiosos) |
+| 11 | ✅ **Bloqueo real** | PIN guardado cifrado, Face ID/huella, bloquear al volver a la app pasado el tiempo elegido, qué pasa si se olvida el PIN. | M | — |
 
 ### D. Comercial y publicación
 | # | Funcionalidad | Qué incluye | Tamaño | Depende de |
