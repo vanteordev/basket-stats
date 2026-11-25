@@ -1,9 +1,11 @@
 /**
- * Biblioteca de ejercicios (v2, funcionalidad 14). CONTENIDO PROVISIONAL: lo debe revisar y
- * validar el entrenador (PROYECTO.md §2.1). Datos puros; el filtrado y el planificador están en
- * planner.ts (probados en __tests__/training-test.ts).
+ * Biblioteca de ejercicios (v2, funcionalidad 14). Lo debe revisar y validar el entrenador
+ * (PROYECTO.md §2.1). Datos puros; el filtrado y el planificador están en planner.ts.
+ * Los calentamientos basados en fuentes reconocidas están en warmups.ts (PROYECTO.md §4.1.4).
  */
 import type { Topic } from '@/lib/stats/analysis';
+import type { BallNeed, EquipmentNeed } from './equipment';
+import { WARMUP_DRILLS } from './warmups';
 
 export type Phase = 'calentamiento' | 'principal' | 'final';
 
@@ -17,7 +19,19 @@ export type Drill = {
   maxPlayers: number | null;
   /** Duración orientativa en minutos */
   minutes: number;
+  /** Material descrito para el entrenador (texto libre) */
   material: string;
+  /** Material imprescindible, para filtrar según lo que tiene el equipo (sin nada = solo balón) */
+  equipment?: readonly EquipmentNeed[];
+  /** Balones que hacen falta (por defecto, unos pocos) */
+  balls?: BallNeed;
+  /**
+   * Solo calentamientos: "prevencion" (activación, fuerza, equilibrio, aterrizajes; programas
+   * tipo FIFA 11+) o "balon" (calentamiento específico con balón). El planificador pone uno de cada.
+   */
+  block?: 'prevencion' | 'balon';
+  /** De dónde sale el ejercicio (se muestra en el detalle) */
+  source?: string;
   description: string;
   steps: string[];
   coachingPoints: string[];
@@ -29,7 +43,7 @@ export const PHASE_LABELS: Record<Phase, string> = {
   final: 'Parte final',
 };
 
-export const DRILLS: readonly Drill[] = [
+const BASE_DRILLS: readonly Drill[] = [
   // --- Calentamiento ---
   {
     id: 'cal-rueda-entradas',
@@ -40,6 +54,8 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 10,
     material: '1 balón cada 2 jugadores, 1 canasta',
+    balls: 'pair',
+    block: 'balon',
     description: 'Dos filas en los codos. Entrada por derecha e izquierda con rebote y pase a la otra fila.',
     steps: ['Fila de tiradores con balón en el lado derecho, fila de reboteadores en el izquierdo.', 'Entrada en carrera, el reboteador coge el balón y pasa a la fila de tiradores.', 'Cada uno cambia de fila. A los 5 minutos, cambiar de lado (entradas con la izquierda).'],
     coachingPoints: ['Último paso largo y alto', 'Mano exterior al aro', 'Pase al pecho y con ritmo'],
@@ -53,6 +69,8 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 8,
     material: '1 balón por jugador',
+    balls: 'each',
+    block: 'balon',
     description: 'Bote bajo, cambios de mano, entre piernas y por detrás, primero parados y luego de fondo a fondo.',
     steps: ['2 min: botes bajos y altos con cada mano sin mirar el balón.', '3 min: cambios por delante, entre piernas y por detrás parados.', '3 min: los mismos cambios avanzando de fondo a fondo.'],
     coachingPoints: ['Cabeza levantada', 'Bote protegido con el cuerpo', 'Ritmo creciente'],
@@ -66,6 +84,8 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 8,
     material: '1 balón por pareja',
+    balls: 'pair',
+    block: 'balon',
     description: 'Parejas que cruzan la pista pasándose el balón sin botar: pecho, picado y por encima de la cabeza.',
     steps: ['Ida con pase de pecho, vuelta con pase picado.', 'Ida con pase por encima de la cabeza, vuelta con pase de béisbol a una mano.', 'Terminar con entrada a canasta.'],
     coachingPoints: ['Pasar al hueco, por delante del compañero', 'Recibir con las manos preparadas', 'Comunicar: nombre del compañero'],
@@ -79,6 +99,8 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 8,
     material: 'Ninguno',
+    balls: 'none',
+    block: 'prevencion',
     description: 'Carrera suave, desplazamientos defensivos, skipping, saltos y movilidad articular.',
     steps: ['2 min de carrera suave.', '3 min de ejercicios de técnica de carrera (skipping, talones, laterales).', '3 min de movilidad de tobillos, caderas y hombros.'],
     coachingPoints: ['Progresivo', 'Postura defensiva baja en los laterales'],
@@ -135,6 +157,7 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: 12,
     minutes: 12,
     material: '1 balón cada 3 jugadores',
+    balls: 'pair',
     description: 'Un botador y un apoyo contra un defensor que presiona en pista entera. Pasar medio campo sin perder el balón.',
     steps: ['Saque desde el fondo, el defensor presiona al receptor.', 'El botador avanza; si le encierran, pasa al apoyo.', 'Rotar los papeles cada repetición.'],
     coachingPoints: ['Proteger el balón con el cuerpo', 'Bote de protección ante la presión', 'El apoyo siempre en línea de pase'],
@@ -148,6 +171,7 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: 12,
     minutes: 10,
     material: '1 balón, conos para limitar un cuadrado',
+    equipment: ['conos'],
     description: 'Cuatro atacantes sin botar mantienen el balón frente a dos defensores dentro de un cuadrado.',
     steps: ['Cuadrado de unos 6×6 m. Prohibido botar.', 'Si un defensor toca el balón, cambia con el que perdió.', 'Cuenta de pases seguidos como reto.'],
     coachingPoints: ['Fintar antes de pasar', 'Ocupar los espacios libres', 'Pases cortos y tensos'],
@@ -176,6 +200,7 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 8,
     material: '1 balón cada 2-3 jugadores',
+    balls: 'pair',
     description: 'Cada jugador crea y repite su rutina (botes, respiración, mirada al aro) y lanza series de 10.',
     steps: ['Series de 2 tiros como en el partido.', 'Apuntar anotados de 10.', 'Cambiar de canasta cada serie.'],
     coachingPoints: ['Siempre la misma rutina', 'Codo alineado con el aro', 'Acompañar el tiro con la muñeca'],
@@ -217,6 +242,8 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: 12,
     minutes: 10,
     material: '1 balón por jugador, conos',
+    balls: 'each',
+    equipment: ['conos'],
     description: 'Desde el centro, ataque al cono, cambio de dirección y tiro en suspensión.',
     steps: ['Cono en el codo o el ala.', 'Cambio por delante / entre piernas y tiro.', 'Alternar lados.'],
     coachingPoints: ['Parada en uno o dos tiempos equilibrada', 'Subir en vertical'],
@@ -273,6 +300,7 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 10,
     material: '1 balón por pareja',
+    balls: 'pair',
     description: 'El atacante avanza en zigzag de fondo a fondo y el defensor le corta el camino sin usar las manos.',
     steps: ['Primera ida: el defensor con las manos atrás.', 'Segunda: defensa normal, el atacante intenta ganar la posición.', 'Cambio de papeles.'],
     coachingPoints: ['Pies, no manos (evita faltas)', 'Cadera por delante del atacante', 'No cruzar los pies'],
@@ -286,6 +314,7 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: 12,
     minutes: 10,
     material: '1 balón cada 2 jugadores',
+    balls: 'pair',
     description: 'El defensor sale desde la zona a cerrar al tirador con pasos cortos al final y juega el 1c1.',
     steps: ['Defensor en la zona con el balón; pasa al atacante en el perímetro.', 'Sale a cerrar: carrera y pasos cortos con la mano arriba.', 'Se juega 1c1 hasta canasta o rebote defensivo.'],
     coachingPoints: ['Llegar equilibrado', 'Mano arriba en el tiro, sin saltar', 'Negar el lado fuerte'],
@@ -394,10 +423,13 @@ export const DRILLS: readonly Drill[] = [
     maxPlayers: null,
     minutes: 7,
     material: 'Ninguno',
+    balls: 'none',
     description: 'Estiramientos suaves y comentario final del entrenamiento.',
     steps: ['Estiramientos de piernas, cadera y espalda.', 'Repasar lo trabajado y lo que toca en el próximo partido.'],
     coachingPoints: ['Respiración tranquila', 'Feedback positivo'],
   },
 ];
+
+export const DRILLS: readonly Drill[] = [...BASE_DRILLS, ...WARMUP_DRILLS];
 
 export const drillById = (id: string) => DRILLS.find((d) => d.id === id) ?? null;

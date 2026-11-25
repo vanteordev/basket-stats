@@ -6,17 +6,22 @@ import SmallButton from '@/components/SmallButton';
 import { ChipGroup, Field } from '@/components/form';
 import { TOPIC_LABELS, type Topic } from '@/lib/stats/analysis';
 import DrillCard from '@/components/training/DrillCard';
+import KitPicker, { useKit } from '@/components/training/KitPicker';
+import { useCurrentTeam } from '@/context/CurrentTeam';
+import { PHASE_LABELS, type Phase } from '@/lib/training/drills';
 import { filterDrills, recommendDrills } from '@/lib/training/planner';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 const TOPIC_OPTIONS = (Object.keys(TOPIC_LABELS) as Topic[]).map((t) => ({ value: t, label: TOPIC_LABELS[t] }));
+const PHASE_OPTIONS = (Object.keys(PHASE_LABELS) as Phase[]).map((p) => ({ value: p, label: PHASE_LABELS[p] }));
 const DURATION_OPTIONS = [
   { value: '10', label: '≤ 10 min' },
   { value: '15', label: '≤ 15 min' },
 ] as const;
 
 /**
- * Biblioteca de ejercicios filtrable por nº de jugadores, objetivo y duración.
+ * Biblioteca de ejercicios filtrable por nº de jugadores, fase, objetivo, duración y material
+ * disponible (se recuerda por equipo).
  * Con `?temas=rebote,perdidas` (desde el análisis) muestra primero los recomendados.
  */
 export default function Ejercicios() {
@@ -25,13 +30,15 @@ export default function Ejercicios() {
   const [players, setPlayers] = useState<number | null>(null);
   const [topic, setTopic] = useState<Topic | null>(recommendedTopics[0] ?? null);
   const [maxMinutes, setMaxMinutes] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase | null>(null);
+  const { team } = useCurrentTeam();
+  const [kit, setKit] = useKit(team?.id);
 
-  const list = filterDrills({ players, topic, maxMinutes: maxMinutes ? Number(maxMinutes) : null });
-  const recommended = recommendedTopics.length > 0 ? recommendDrills(recommendedTopics, players).slice(0, 4) : [];
+  const list = filterDrills({ players, topic, phase, kit, maxMinutes: maxMinutes ? Number(maxMinutes) : null });
+  const recommended = recommendedTopics.length > 0 ? recommendDrills(recommendedTopics, players, undefined, kit).slice(0, 4) : [];
 
   return (
     <Screen>
-
       {recommended.length > 0 && (
         <View style={styles.block}>
           <Text style={styles.title}>Recomendados según el análisis</Text>
@@ -49,12 +56,16 @@ export default function Ejercicios() {
           <SmallButton label="＋" onPress={() => setPlayers((p) => Math.min(30, (p ?? 0) + 1))} />
         </View>
       </Field>
+      <Field label="Fase">
+        <ChipGroup options={PHASE_OPTIONS} value={phase} onChange={setPhase} allowDeselect />
+      </Field>
       <Field label="Objetivo">
         <ChipGroup options={TOPIC_OPTIONS} value={topic} onChange={setTopic} allowDeselect />
       </Field>
       <Field label="Duración">
         <ChipGroup options={DURATION_OPTIONS} value={maxMinutes as '10' | '15' | null} onChange={setMaxMinutes} allowDeselect />
       </Field>
+      <KitPicker kit={kit} onChange={setKit} />
 
       <Text style={styles.title}>
         {list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}

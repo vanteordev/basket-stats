@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { CompareBars, PointsSplitBar, RankedBars, ShootingRings } from '@/components/charts/Charts';
 import Notice from '@/components/Notice';
 import Screen from '@/components/Screen';
 import { Row, Section } from '@/components/SettingsList';
@@ -16,6 +17,7 @@ import { formatMatchDate } from '@/lib/dates';
 import { matchOutcome } from '@/lib/matchRules';
 import { shareMatchPdf } from '@/lib/pdf/share';
 import { analyzeMatch, TOPIC_LABELS, topicsToWork, type Insight } from '@/lib/stats/analysis';
+import { compareRows, topScorers } from '@/lib/stats/charts';
 import { computeAdvanced, emptyBox, pct, fga, fgm, reb } from '@/lib/stats/engine';
 import { periodLabel } from '@/lib/stats/events';
 import type { PlayedMatch } from '@/lib/stats/season';
@@ -36,7 +38,8 @@ const OUTCOME_TEXT = { victoria: 'Victoria', derrota: 'Derrota', empate: 'Empate
 
 /**
  * Funcionalidad 4 — Resumen del partido terminado: marcador, parciales, análisis automático,
- * box score propio y del rival, avanzadas, quintetos y mapa de tiro. Desde aquí: jugada a jugada,
+ * gráficas (anillos de tiro, reparto de puntos, comparativa, anotadores), box score propio y del
+ * rival, avanzadas, quintetos y mapa de tiro. Desde aquí: jugada a jugada,
  * PDF, imagen para redes, vídeo, reabrir y borrar.
  */
 export default function ResumenPartido() {
@@ -192,6 +195,20 @@ export default function ResumenPartido() {
               <Row icon="barbell-outline" label="Ver ejercicios recomendados" onPress={() => router.push({ pathname: '/entrenamientos/ejercicios', params: { temas: topics.join(',') } })} />
             </Block>
           )}
+          <Block title="Porcentajes de tiro">
+            <ShootingRings box={stats.us} rival={match.opponent_mode === 'marcador' ? null : stats.them} />
+          </Block>
+          <Block title="De dónde salen los puntos">
+            <PointsSplitBar box={stats.us} />
+          </Block>
+          {match.opponent_mode !== 'marcador' && (
+            <Block title={`Comparativa con ${match.opponent}`}>
+              <CompareBars rows={compareRows(stats.us, stats.them, enabled, match.opponent_mode)} usName={team.name} themName={match.opponent} />
+            </Block>
+          )}
+          <Block title="Anotadores">
+            <RankedBars items={topScorers(stats.players, name)} />
+          </Block>
           <Block title="El partido">
             <StatGrid>
               <StatTile label="Mayor ventaja" value={stats.largestLead.us} />

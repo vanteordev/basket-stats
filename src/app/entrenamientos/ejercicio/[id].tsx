@@ -5,6 +5,7 @@ import Screen from '@/components/Screen';
 import { StatGrid, StatTile } from '@/components/StatTile';
 import { TOPIC_LABELS } from '@/lib/stats/analysis';
 import { drillById, PHASE_LABELS } from '@/lib/training/drills';
+import { BALL_NEED_TEXT, needLabel } from '@/lib/training/equipment';
 import { COLORS, createStyles, SPACING } from '@/theme';
 
 /** Detalle de un ejercicio de la biblioteca */
@@ -33,6 +34,9 @@ export default function Ejercicio() {
       {drill.topics.length > 0 && <Text style={styles.topics}>Objetivos: {drill.topics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>}
       <Text style={styles.section}>Material</Text>
       <Text style={styles.text}>{drill.material}</Text>
+      <Text style={styles.muted}>
+        {[BALL_NEED_TEXT[drill.balls ?? 'few'], ...(drill.equipment ?? []).map(needLabel)].join(' · ')}
+      </Text>
       <Text style={styles.section}>Cómo se hace</Text>
       <View style={styles.list}>
         {drill.steps.map((s, i) => (
@@ -49,6 +53,12 @@ export default function Ejercicio() {
           </Text>
         ))}
       </View>
+      {drill.source && (
+        <>
+          <Text style={styles.section}>Fuente</Text>
+          <Text style={styles.muted}>Basado en {drill.source}.</Text>
+        </>
+      )}
     </Screen>
   );
 }
@@ -79,5 +89,10 @@ const styles = createStyles({
   },
   list: {
     gap: SPACING.xs,
+  },
+  muted: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

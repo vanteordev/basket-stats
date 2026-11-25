@@ -82,6 +82,7 @@ export async function shareMatchPdf(input: {
     enabled,
     insights,
     shots: stats.shots.filter((s) => s.team === 'us'),
+    scoreFlow: stats.scoreFlow,
   });
   await sharePdf(html, `Partido contra ${match.opponent}`);
 }

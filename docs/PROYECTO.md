@@ -181,10 +181,38 @@ Decisión del usuario: **las pantallas se diseñan y programan en el orden en qu
   - eFG%, TS%, % de rebote ofensivo y AST/PER.
   - Lo no registrado sale "—".
 - **Análisis** (`src/lib/stats/analysis.ts`): motor de reglas con los umbrales en `RULES`, para ajustarlos con la experiencia del entrenador.
-- **Ejercicios** (`src/lib/training/drills.ts`): 28 ejercicios de ejemplo, **pendientes de validar por el entrenador**. El planificador propone calentamiento, parte principal (según objetivos y asistencia) y parte final.
+- **Ejercicios** (`src/lib/training/drills.ts` + `warmups.ts`): **50 ejercicios** (27 de la biblioteca inicial y 23 calentamientos basados en fuentes reconocidas, §4.1.4), **pendientes de validar por el entrenador**. El planificador propone calentamiento (un bloque de prevención y otro con balón), parte principal (según objetivos, asistencia y material) y parte final.
 - **Vídeo**:
   - YouTube se puede sincronizar y saltar a cada jugada. Google Drive solo se puede ver: su reproductor no permite saltar.
   - Del móvil (galería) se elige el vídeo y se guarda solo la referencia. En iOS es una copia temporal: si se borra, se vuelve a elegir.
+
+### 4.1.4 Calentamientos y material (pedido por el usuario el 2026-11-25)
+
+El usuario pidió **más calentamientos y más "reales"**, sacados de **fuentes muy reputadas**, y una sección de **material** para planificar según lo que haya (conos, fitball, picas…).
+
+**Fuentes consultadas** (se cita la que corresponde en el detalle de cada ejercicio, "Fuente"):
+- **SHRED Basketball** (Universidad de Calgary): calentamiento neuromuscular de 10 min con partes aeróbica, de agilidad, de fuerza y de equilibrio, cada ejercicio con nivel 1 y 2. Sus equipos tuvieron un **36 % menos de lesiones de rodilla y tobillo**. Web: ucalgary.ca/shred-injuries/all-sports/basketball (y su hoja "NMT Basketball Handout").
+- **Basket-Up** (Valencia Basket y Universitat de València; *Applied Sciences* 2024, doi 10.3390/app14145969): 20 min en tres partes (movilidad; fuerza, cambios de dirección y saltos; agilidad y reacción), con tres niveles. En jugadores de 13 a 17 años mejoró la agilidad más que el FIFA 11+.
+- **FIFA 11+** (F-MARC): el programa de prevención más estudiado (planchas, nórdico, equilibrio a una pierna, saltos).
+- **FBCV** (Federación de Baloncesto de la Comunitat Valenciana, artículo de prevención de lesiones en jugadores jóvenes):
+  - calentamiento de infantil y cadete en este orden: continuo ligero con balón (6-7 min), prevención tipo FIFA 11+ (5-6 min), específicos (2c2, 1c1, trenzas, tiros libres) y sprints de activación (3 × 15 m);
+  - el 45 % de las lesiones ocurre en los aterrizajes;
+  - material: **fitball, discos de equilibrio / BOSU**, bote a una pierna, arrancadas y frenadas.
+- **Jr. NBA** (planes de entrenamiento oficiales): apoyos y saltos con balón a la voz del entrenador, calentamiento dinámico botando, juegos de bote.
+- Revisión de Berdejo-del-Fresno (2011): antes de jugar, **estiramientos dinámicos, no estáticos** (los estáticos bajan el salto y la velocidad).
+
+**Cómo queda:**
+- Cada calentamiento es de un **bloque**:
+  - **prevención**: activación, fuerza, equilibrio y aterrizajes (12 ejercicios);
+  - **con balón**: el calentamiento específico (14 contando los 3 que ya había).
+  - El planificador pone **uno de cada** (y otro con balón si el entrenamiento dura 105 min o más), siguiendo la estructura de la FBCV.
+- **Material** (`src/lib/training/equipment.ts`):
+  - conos, picas, vallas bajas, aros, escalera de coordinación, fitball, disco de equilibrio o BOSU, gomas elásticas, balón medicinal y pelotas de tenis;
+  - y los **balones**: uno por jugador, uno cada dos o pocos. Se dan por hechos la pista, las canastas y unos pocos balones.
+  - Cada ejercicio dice qué material le hace falta; "picas o vallas" vale con cualquiera de los dos.
+- **"Material disponible"** se elige en la biblioteca y en el planificador (se pliega y muestra un resumen). **Se recuerda por equipo** (ajuste `training_kit:<id>`, viaja en la copia). Si nunca se ha elegido, se supone que hay de todo y el entrenador quita lo que no tiene.
+- La biblioteca filtra también por **fase**. El planificador tiene **"Otra propuesta"**: da otra combinación con los mismos datos.
+- La tarjeta del ejercicio muestra el material que necesita, y el detalle muestra los balones, el material y la **fuente**.
 
 ### 4.2 Enfoque MVP (decidido 2026-11-24)
 
@@ -211,6 +239,29 @@ Tras probar cuatro estéticas con un botón de desarrollo, el usuario eligió es
   - pestañas monocromas con el icono relleno en la elegida;
   - cabecera con la flecha de atrás sin texto.
 - **Pantalla de carga corta (0,9 s, un bote del balón)** y **paso lateral a «Elige equipo»**, "como pasar una foto": 420 ms; fundido si el móvil tiene "Reducir movimiento".
+
+#### 4.3.1 Gráficas (pedidas por el usuario el 2026-11-25)
+
+"Para los PDF y los partidos, además de las estadísticas, algún gráfico básico pero visual; si son circulares, que se forme el círculo con una animación."
+
+- **En el resumen del partido** (pestaña Resumen, `components/charts/Charts.tsx`):
+  1. **Porcentajes de tiro**: tres **anillos** (tiros de 2, triples y tiros libres) que **se van formando** al abrir la pestaña (0,9 s, uno tras otro). Debajo, aciertos/intentos y el % del rival si se registró.
+  2. **De dónde salen los puntos**: barra partida en de 2, de 3 y tiros libres, que crece al aparecer, con el % escrito y una leyenda con los puntos.
+  3. **Comparativa con el rival**: puntos, canastas, triples y, si se registraron, rebotes, rebotes ofensivos, asistencias, pérdidas, recuperaciones, tapones y faltas. Nuestra barra crece hacia la izquierda y la del rival hacia la derecha; los números van siempre escritos. No sale si del rival solo hay marcador.
+  4. **Anotadores**: barras de puntos por jugador, de más a menos.
+  5. Siguen las casillas "El partido" y la línea de evolución del marcador.
+- **En los PDF** (`lib/pdf/charts.ts`, los mismos dibujos fijos en SVG):
+  - **partido**: anillos, reparto, comparativa, anotadores y evolución del marcador;
+  - **ficha del jugador**: anillos y reparto de la temporada, y puntos por partido;
+  - **temporada**: anillos, reparto, **diferencia de puntos por partido** (verde a favor, rojo en contra) y anotadores;
+  - plantilla: sin gráficas (no tiene estadísticas).
+  - Se fuerza la impresión en color (`print-color-adjust: exact`).
+- **Colores**: nuestro equipo en el naranja de la app y el rival en azul `#257DE0`; en el reparto, tiros libres en verde azulado `#00A383`.
+  - Se comprobaron con el **validador de paletas para daltonismo**: pasan todas las pruebas. El gris que se usaba para el rival en el campo se lee como gris y no sirve para distinguir series.
+  - El fondo del anillo es el mismo naranja muy claro.
+  - Verde y rojo solo para "a favor / en contra".
+- Con **"Reducir movimiento"** activado, las gráficas aparecen ya completas, sin animación.
+- Los datos se calculan en `lib/stats/charts.ts` (puro, con pruebas).
 
 #### Estilo de los textos (para que no parezca hecho por IA, 2026-11-25)
 - **Sin emojis** en la interfaz. Donde un símbolo ayuda, un **icono de línea** (Ionicons) en el botón (`icon` en `PrimaryButton` / `SmallButton`): añadir, cámara, galería, borrar, compartir, PDF, carpeta, nube. Las diapositivas de bienvenida, "¿Cómo quieres empezar?" y la suscripción usan iconos, no emojis.
@@ -352,7 +403,7 @@ npx expo start        # QR para Expo Go; 'w' abre el navegador
 
 ```
 basket-stats/
-├─ __tests__/              ← 218 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
+├─ __tests__/              ← 300 pruebas: lógica pura, BD real (db-test) y pantallas (screen-*-test)
 ├─ test-utils/             ← sql.js como BD de prueba, datos de ejemplo, generador de jugadas
 ├─ jest.setup.tsx          ← simulacros de lo nativo para las pruebas
 ├─ src/
@@ -411,14 +462,16 @@ basket-stats/
 │  │  ├─ teams.ts          ← equipos, temporadas (listar/crear copiando plantilla/borrar), ajustes, borrar todo
 │  │  ├─ players.ts        ← jugadores y plantillas por temporada, posiciones, mano
 │  │  └─ matches.ts        ← partidos, convocatoria, tipos, modos de rival, plantillas de stats
-│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, fullCourt, compare, resultCard (PURAS)
-│  ├─ lib/pdf/             ← html.ts (plantillas, puras) + share.ts (PDF y Compartir)
-│  ├─ lib/training/        ← drills (biblioteca) + planner (puro)
+│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, fullCourt, compare, resultCard, charts (PURAS)
+│  ├─ lib/pdf/             ← html.ts (plantillas) + charts.ts (gráficas en SVG), puras, + share.ts (PDF y Compartir)
+│  ├─ lib/training/        ← drills (biblioteca) + warmups (calentamientos con fuente) + equipment (material) + planner (puro)
 │  ├─ lib/video.ts         ← enlaces y sincronización de vídeo (puro)
 │  ├─ lib/backup/          ← format.ts (archivo de copia, recordatorio; PURO) + files.ts (crear, compartir, elegir, restaurar)
 │  ├─ lib/lock/            ← logic.ts (PURO), pause.ts (cámara/Compartir no bloquean), store.ts (PIN en el llavero, biometría)
 │  ├─ lib/imagePaths.ts, imageUri.ts ← rutas de las fotos válidas aunque cambie la carpeta de la app
 │  ├─ components/live/     ← FullCourt (campo completo del directo) y ventanas (dorsal rival, cambios, menú)
+│  ├─ components/charts/Charts.tsx ← anillos de tiro animados, reparto de puntos, comparativa, anotadores
+│  ├─ components/training/ ← DrillCard (tarjeta de ejercicio) y KitPicker (material disponible, se recuerda por equipo)
 │  ├─ components/stats/    ← tablas, análisis, quintetos, mapa de tiro, gráficas
 │  ├─ db/events.ts, stats.ts, trainings.ts ← jugadas y reloj, cargar partidos calculados, entrenamientos
 │  ├─ db/backup.ts         ← exportar / importar todas las tablas (copia de seguridad)
@@ -437,7 +490,7 @@ basket-stats/
 
 ## 13. Decisiones pendientes
 
-- Nombre comercial de la app.
+- Nombre comercial de la app y **logo** (para el final, ver §14 "Para el final").
 - Lista detallada de estadísticas a registrar y calcular.
 - Precio de la suscripción mensual.
 - Diseño detallado de cada pantalla (se irá haciendo en orden de aparición).
@@ -487,6 +540,27 @@ Ayuda/preguntas frecuentes, contacto (email), valorar la app, textos legales, en
 ### v2
 - ✅ **14. Biblioteca de ejercicios + planificador por asistencia**, enlazada con las debilidades del análisis (contenido del usuario). L.
 - ✅ **15. Vídeo enlazado y sincronizado** (Drive/YouTube, sincronizar un punto, saltar a cada jugada). L.
+
+### Para el final (pedido por el usuario el 2026-11-25)
+- **Logo y nombre de la app**, y ponerlos donde convenga:
+  - en la **imagen del resultado para redes** (hoy pone "Basket Stats" abajo);
+  - en el pie de **todos los PDF** (hoy, "Generado con Basket Stats");
+  - en el icono de la app y la pantalla de arranque del sistema;
+  - en la pantalla de carga, la bienvenida y la ficha de la tienda.
+
+### Qué falta (revisión del 2026-11-25, además del pago y la publicación)
+- **Ayuda y preguntas frecuentes**, **Contactar / sugerencias** (correo) y **Valorar la app** (Ajustes, Ayuda): siguen con "Próximamente".
+- **Política de privacidad** y **condiciones de uso**: los textos y dónde se publican (Privacidad y Suscripción). Van con la publicación.
+- **Suscripción**: "Restaurar compras" y "Gestionar suscripción" van con los pagos reales (12).
+- **Capturas de la guía de copia automática** (iCloud / Google): pendientes desde la copia de seguridad.
+- **Detalles finos de estilo** que quedaron anotados:
+  - avisos que solo informan como alertas;
+  - títulos grandes en las pantallas principales;
+  - barra de pestañas de cristal de iOS 26;
+  - la imagen del resultado aún dice "¡VICTORIA!" con exclamación.
+- **Color del equipo en la app**: el escudo y el color ya salen en la carga, los PDF y la imagen. El resto de la app usa el naranja (decisión del diseño definitivo). Queda por decidir si se usa en más sitios.
+- **Validar contenidos con el entrenador**: ejercicios (50) y umbrales del análisis (`RULES`).
+- **Pruebas manuales en el móvil** (PRUEBAS.md §3) y **development build** para Face ID y pagos.
 
 ### Orden recomendado
 1 → 2 → 3 → 4 → 5 → 6 → 7 (con esto la app ya sirve en un partido real) → 10 (antes de la beta, para que nadie pierda datos) → 8 → 11 → 9 → 12 → 13.

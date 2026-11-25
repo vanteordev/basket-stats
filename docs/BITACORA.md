@@ -752,3 +752,51 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
 - **Pruebas:** `theme-test.ts` (3) sustituye a `design-test`. **283, todas en verde.**
 - **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1441 / Android 1464 OK; `expo-doctor` 20/20.
 - **Siguiente paso:** el que proponga el usuario.
+
+### Sesión 5 (cont.) — Qué falta, gráficas animadas y calentamientos con material
+- **Petición del usuario:**
+  - revisar la app y decir qué falta, además del pago y la publicación;
+  - apuntar para el final un **logo y un nombre**, y ponerlos donde convenga (imagen para redes, PDF);
+  - **gráficos básicos pero visuales** en los PDF y en los partidos; si son circulares, con animación "como de que se forma el círculo";
+  - **más calentamientos, más "reales"**, investigando en fuentes muy reputadas, y una sección de **material** (conos, fitball, picas…).
+- **Revisión de lo que falta:** apuntada en PROYECTO.md §14 ("Para el final" y "Qué falta"). En el código solo quedan 7 botones con `soon()`:
+  - Ayuda, Contacto y Valorar (Ajustes);
+  - Política de privacidad y Condiciones (Privacidad y Suscripción);
+  - Restaurar compras y Gestionar suscripción.
+- **Investigación de calentamientos** (detalle en PROYECTO.md §4.1.4):
+  - SHRED Basketball (Universidad de Calgary): web y hoja oficial en PDF;
+  - Basket-Up (Valencia Basket y Universitat de València, artículo de *Applied Sciences* 2024): tabla del protocolo;
+  - FIFA 11+;
+  - artículo de prevención de la FBCV: estructura del calentamiento y uso de fitball y discos;
+  - planes de entrenamiento de Jr. NBA;
+  - revisión de Berdejo-del-Fresno (2011) sobre estiramientos dinámicos.
+  - Los PDF se leyeron con `pypdf` (la herramienta web no extraía su texto). Los PDF del calentamiento de Jr. NBA no se pudieron descargar (tiempo agotado).
+- **Calentamientos y material:**
+  - `src/lib/training/equipment.ts` (puro): 10 tipos de material, balones (`none` / `few` / `pair` / `each`), `canDoWithKit`, `parseKit` (si no hay nada, todo el material) y `kitSummary`.
+  - `src/lib/training/warmups.ts`: **23 calentamientos nuevos**, de prevención o con balón, con niveles, claves y fuente.
+  - `drills.ts`: tipo `Drill` con `equipment`, `balls`, `block` y `source`; `DRILLS = BASE_DRILLS + WARMUP_DRILLS` (50 ejercicios); material y balones puestos en los ejercicios que ya había.
+  - `planner.ts`:
+    - filtra por material (`kit`) y fase;
+    - calentamiento = un bloque de prevención y otro con balón (otro más con 105 min o más);
+    - `seed` + `seededShuffle` (mulberry32) para "Otra propuesta".
+  - `db/trainings.ts`: `getKit` / `saveKit` (ajuste `training_kit:<equipo>`).
+  - `components/training/KitPicker.tsx`: "Material disponible", plegable con resumen, más `useKit`.
+  - Pantallas:
+    - biblioteca: filtros de fase y material;
+    - planificador: material y "Otra propuesta" (antes "Volver a proponer", que daba siempre lo mismo);
+    - tarjeta y detalle: material, balones y fuente.
+- **Gráficas:**
+  - Se cargó la guía de visualización de datos. Se usó su validador de paletas:
+    - el gris del rival falla (se lee como gris), así que se usa azul `#257DE0`;
+    - naranja, azul y verde azulado `#00A383` pasan con todos los pares.
+  - `lib/stats/charts.ts` (puro): `shootingMeters`, `pointsSplit`, `compareRows`, `topScorers`, `ringLength`, `ringOffset` y `CHART_COLORS`.
+  - `components/charts/Charts.tsx`:
+    - `ShootingRings`: anillos con `Animated` sobre el `Circle` de react-native-svg y `strokeDashoffset`, en escalera de 120 ms;
+    - `PointsSplitBar`, `CompareBars` y `RankedBars`: crecen al aparecer;
+    - `useGrow`: sin animación con "Reducir movimiento".
+  - `partido/[id].tsx`: en Resumen, bloques "Porcentajes de tiro", "De dónde salen los puntos", "Comparativa con <rival>" y "Anotadores".
+  - `lib/pdf/charts.ts`: las mismas gráficas en SVG/HTML para los PDF, más evolución del marcador y columnas por partido. En `html.ts` van en partido, ficha y temporada; se añadió `print-color-adjust: exact`. `share.ts` pasa `scoreFlow`.
+  - Se revisó el aspecto del PDF de partido y de temporada con capturas de Edge sin ventana. Se agrandaron los textos de las columnas.
+- **Pruebas:** `charts-test.ts` (9, nuevo); `features-test` +7 (calentamientos y material); `screen-flows-test` +1 (planificador con material) y el resumen comprueba las gráficas. **300, todas en verde.**
+- **Verificación:** `tsc` OK; `eslint` 0 problemas (se cambió `useRef(...).current` por `useState` en la animación); `expo export` iOS 1437 / Android 1470 OK.
+- **Siguiente paso:** el usuario prueba las gráficas y los entrenamientos (PRUEBAS.md §3, 13 y 14) y decide lo siguiente (lista "Qué falta" en PROYECTO.md §14).

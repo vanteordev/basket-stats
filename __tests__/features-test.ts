@@ -12,7 +12,8 @@ import { resultCard } from '@/lib/stats/resultCard';
 import { compareSeasons } from '@/lib/stats/compare';
 import { runningScore } from '@/lib/stats/live';
 import { DRILLS, drillById } from '@/lib/training/drills';
-import { filterDrills, fitsPlayers, planMinutes, planSession, recommendDrills } from '@/lib/training/planner';
+import { filterDrills, fitsPlayers, planMinutes, planSession, recommendDrills, seededShuffle } from '@/lib/training/planner';
+import { canDoWithKit, FULL_KIT, kitSummary, parseKit, type Kit } from '@/lib/training/equipment';
 import { computeOffset, formatVideoTime, parseVideoUrl, videoSecondsFor, youtubePlayerHtml } from '@/lib/video';
 import { CTX, lineup, oppShot, periodEnd, resetSeq, shot, stat, FIVE } from '../test-utils/events';
 import type { PlayedMatch } from '@/lib/stats/season';
@@ -264,6 +265,63 @@ describe('planificador de entrenamientos', () => {
   it('sin ejercicios repetidos', () => {
     const plan = planSession({ attendance: 12, durationMin: 120, topics: [] });
     expect(new Set(plan.map((p) => p.drillId)).size).toBe(plan.length);
+  });
+});
+
+describe('calentamientos y material', () => {
+  const bare: Kit = { items: [], balls: 'few' };
+  it('hay calentamientos de prevención y con balón, con su fuente cuando vienen de un programa', () => {
+    const warm = DRILLS.filter((d) => d.phase === 'calentamiento');
+    expect(warm.length).toBeGreaterThanOrEqual(20);
+    expect(warm.every((d) => d.block === 'prevencion' || d.block === 'balon')).toBe(true);
+    expect(warm.filter((d) => d.source).length).toBeGreaterThanOrEqual(12);
+    expect(new Set(DRILLS.map((d) => d.id)).size).toBe(DRILLS.length);
+  });
+  it('material: hace falta todo lo pedido; en una lista vale cualquiera; y los balones cuentan', () => {
+    expect(canDoWithKit({ equipment: ['conos'] }, bare)).toBe(false);
+    expect(canDoWithKit({ equipment: ['conos'] }, { ...bare, items: ['conos'] })).toBe(true);
+    expect(canDoWithKit({ equipment: [['picas', 'vallas']] }, { ...bare, items: ['vallas'] })).toBe(true);
+    expect(canDoWithKit({ balls: 'each' }, { items: [], balls: 'pair' })).toBe(false);
+    expect(canDoWithKit({ balls: 'none' }, bare)).toBe(true);
+    expect(canDoWithKit({}, bare)).toBe(true);
+  });
+  it('lo guardado se lee bien, y si no hay nada se supone que hay de todo', () => {
+    expect(parseKit(null)).toEqual(FULL_KIT);
+    expect(parseKit('roto')).toEqual(FULL_KIT);
+    expect(parseKit(JSON.stringify({ items: ['conos', 'nada'], balls: 'pair' }))).toEqual({ items: ['conos'], balls: 'pair' });
+    expect(kitSummary({ items: ['conos', 'fitball'], balls: 'few' })).toBe('Balones: pocos · Conos, Fitball');
+    expect(kitSummary(FULL_KIT)).toBe('Balones: uno por jugador · todo el material');
+  });
+  it('la biblioteca filtra por material y por fase', () => {
+    const list = filterDrills({ kit: bare });
+    expect(list.every((d) => canDoWithKit(d, bare))).toBe(true);
+    expect(list.some((d) => d.id === 'cal-fitball-finalizar')).toBe(false);
+    expect(filterDrills({ kit: { ...bare, items: ['fitball'] } }).some((d) => d.id === 'cal-fitball-finalizar')).toBe(true);
+    expect(filterDrills({ phase: 'calentamiento' }).every((d) => d.phase === 'calentamiento')).toBe(true);
+  });
+  it('el calentamiento del plan tiene un bloque de prevención y otro con balón', () => {
+    const plan = planSession({ attendance: 10, durationMin: 90, topics: [] }).map((p) => drillById(p.drillId)!);
+    expect(plan[0]).toMatchObject({ phase: 'calentamiento', block: 'prevencion' });
+    expect(plan[1]).toMatchObject({ phase: 'calentamiento', block: 'balon' });
+  });
+  it('el plan solo usa el material que hay', () => {
+    const kit: Kit = { items: [], balls: 'few' };
+    for (const seed of [0, 1, 2, 3]) {
+      const plan = planSession({ attendance: 10, durationMin: 90, topics: ['perdidas'], kit, seed });
+      expect(plan.length).toBeGreaterThan(2);
+      for (const p of plan) expect(canDoWithKit(drillById(p.drillId)!, kit)).toBe(true);
+    }
+  });
+  it('"Otra propuesta" cambia la combinación sin romper las reglas', () => {
+    const plans = [0, 1, 2, 3, 4].map((seed) => planSession({ attendance: 10, durationMin: 90, topics: ['rebote'], seed }));
+    expect(new Set(plans.map((p) => p.map((i) => i.drillId).join(','))).size).toBeGreaterThan(1);
+    for (const plan of plans) {
+      expect(planMinutes(plan)).toBeLessThanOrEqual(90);
+      expect(drillById(plan[0].drillId)?.phase).toBe('calentamiento');
+      expect(drillById(plan[plan.length - 1].drillId)?.phase).toBe('final');
+    }
+    expect(seededShuffle([1, 2, 3], 0)).toEqual([1, 2, 3]);
+    expect(seededShuffle([1, 2, 3, 4, 5], 7).sort()).toEqual([1, 2, 3, 4, 5]);
   });
 });
 

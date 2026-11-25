@@ -18,6 +18,8 @@ import { commonStats, seasonOpponentMode } from '@/lib/stats/season';
 import { DRILLS, drillById } from '@/lib/training/drills';
 import { fitsPlayers, planMinutes, planSession, type PlanItem } from '@/lib/training/planner';
 import DrillCard from '@/components/training/DrillCard';
+import KitPicker, { useKit } from '@/components/training/KitPicker';
+import { canDoWithKit } from '@/lib/training/equipment';
 import { COLORS, createStyles, SPACING } from '@/theme';
 
 const DURATIONS = [
@@ -29,8 +31,8 @@ const DURATIONS = [
 const TOPIC_OPTIONS = (Object.keys(TOPIC_LABELS) as Topic[]).map((t) => ({ value: t, label: TOPIC_LABELS[t] }));
 
 /**
- * Planificador de entrenamientos según asistencia: con cuántos jugadores, cuánto dura y qué se
- * quiere trabajar (precargado con lo que detecta el análisis de la temporada), propone una sesión
+ * Planificador de entrenamientos según asistencia: con cuántos jugadores, cuánto dura, qué material
+ * hay y qué se quiere trabajar (precargado con lo que detecta el análisis de la temporada), propone una sesión
  * que se puede retocar y guardar.
  */
 export default function NuevoEntrenamiento() {
@@ -44,6 +46,8 @@ export default function NuevoEntrenamiento() {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [seed, setSeed] = useState(0);
+  const [kit, setKit] = useKit(team?.id);
 
   // Precargar asistencia (plantilla) y objetivos (análisis de la temporada)
   useEffect(() => {
@@ -60,7 +64,16 @@ export default function NuevoEntrenamiento() {
   if (!team) return null;
 
   const toggleTopic = (t: Topic) => setTopics((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]));
-  const generate = () => setPlan(planSession({ attendance, durationMin: Number(duration), topics }));
+  const generate = () => {
+    setPlan(planSession({ attendance, durationMin: Number(duration), topics, kit, seed: 0 }));
+    setSeed(0);
+  };
+  /** Otra combinación con los mismos datos */
+  const regenerate = () => {
+    const next = seed + 1;
+    setSeed(next);
+    setPlan(planSession({ attendance, durationMin: Number(duration), topics, kit, seed: next }));
+  };
   const remove = (i: number) => setPlan((p) => (p ? p.filter((_, idx) => idx !== i) : p));
   const move = (i: number, dir: -1 | 1) =>
     setPlan((p) => {
@@ -71,7 +84,7 @@ export default function NuevoEntrenamiento() {
       [copy[i], copy[j]] = [copy[j], copy[i]];
       return copy;
     });
-  const addable = DRILLS.filter((d) => fitsPlayers(d, attendance) && !plan?.some((p) => p.drillId === d.id));
+  const addable = DRILLS.filter((d) => fitsPlayers(d, attendance) && canDoWithKit(d, kit) && !plan?.some((p) => p.drillId === d.id));
 
   const save = async () => {
     const iso = parseDisplayDate(date);
@@ -97,6 +110,7 @@ export default function NuevoEntrenamiento() {
       <Field label="Duración">
         <ChipGroup options={DURATIONS} value={duration} onChange={(v) => v && setDuration(v)} />
       </Field>
+      <KitPicker kit={kit} onChange={setKit} />
       <Field label="Qué quieres trabajar" hint="Precargado con los puntos débiles del análisis de la temporada">
         <View style={styles.topics}>
           {TOPIC_OPTIONS.map((o) => (
@@ -114,7 +128,7 @@ export default function NuevoEntrenamiento() {
         <>
           <View style={styles.planHead}>
             <Text style={styles.title}>Plan · {planMinutes(plan)} de {duration} min</Text>
-            <SmallButton label="Volver a proponer" icon="refresh" onPress={generate} />
+            <SmallButton label="Otra propuesta" icon="refresh" onPress={regenerate} />
           </View>
           {plan.length === 0 && <Notice variant="warning">No hay ejercicios que encajen. Prueba con otra duración o asistencia.</Notice>}
           {plan.map((item, i) => {

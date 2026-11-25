@@ -14,7 +14,9 @@ import { addEvent, endPeriod, finishMatch, listEvents, startMatch } from '@/db/e
 import { getMatch } from '@/db/matches';
 import { listRoster, removeFromSeason } from '@/db/players';
 import { listSeasons } from '@/db/teams';
-import { listTrainings } from '@/db/trainings';
+import { getKit, listTrainings } from '@/db/trainings';
+import { canDoWithKit } from '@/lib/training/equipment';
+import { drillById } from '@/lib/training/drills';
 import { TEMPLATE_KEYS } from '@/lib/stats/catalog';
 import PrepararPartido from '@/app/partido/preparar';
 import NuevoJugador from '@/app/jugador/nuevo';
@@ -156,6 +158,14 @@ describe('Resumen del partido (pantalla)', () => {
     await screen.findByText('Victoria');
     expect(screen.getAllByText('5').length).toBeGreaterThan(0);
     expect(screen.getByText('Máximo anotador: Ana con 5 puntos.')).toBeTruthy();
+    // Gráficas: anillos de tiro, reparto de puntos, comparativa y anotadores
+    expect(screen.getByLabelText('Tiros de 2: 50%, 1 de 2')).toBeTruthy();
+    expect(screen.getByLabelText('Triples: 100%, 1 de 1')).toBeTruthy();
+    expect(screen.getByLabelText('Tiros libres: —, 0 de 0')).toBeTruthy();
+    expect(screen.getByText('De dónde salen los puntos')).toBeTruthy();
+    expect(screen.getByText('Comparativa con CB Rival')).toBeTruthy();
+    expect(screen.getByLabelText('Puntos: 5 a 4')).toBeTruthy();
+    expect(screen.getByLabelText('Ana: 5 pts')).toBeTruthy();
 
     await press(screen.getByText('Jugadores'));
     expect(screen.getByText('4 Ana')).toBeTruthy();
@@ -171,6 +181,8 @@ describe('Resumen del partido (pantalla)', () => {
     await waitFor(() => expect(Print.printToFileAsync).toHaveBeenCalled());
     const html = (Print.printToFileAsync as jest.Mock).mock.calls[0][0].html as string;
     expect(html).toContain('CB Pruebas 5 – 4 CB Rival');
+    expect(html).toContain('De dónde salen los puntos');
+    expect(html).toContain('Comparativa con CB Rival');
     expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/informe.pdf', expect.objectContaining({ mimeType: 'application/pdf' }));
   });
 });
@@ -245,6 +257,27 @@ describe('Planificar entrenamiento (pantalla)', () => {
     await press(screen.getByText('Guardar entrenamiento'));
     await waitFor(async () => expect((await listTrainings(db, teamId)).length).toBe(1));
     expect((await listTrainings(db, teamId))[0].attendance).toBe(8);
+  });
+  it('con el material elegido (se recuerda) solo propone lo que se puede hacer', async () => {
+    const { teamId } = await seedTeam(db);
+    await renderScreen(<NuevoEntrenamiento />);
+    await screen.findByText('8');
+    await press(screen.getByLabelText('Material disponible'));
+    await press(screen.getByText('Pocos'));
+    for (const label of ['Conos', 'Picas', 'Vallas bajas', 'Aros', 'Escalera de coordinación', 'Fitball', 'Disco de equilibrio o BOSU', 'Gomas elásticas', 'Balón medicinal', 'Pelotas de tenis']) {
+      await press(screen.getByLabelText(label));
+    }
+    await waitFor(async () => expect(await getKit(db, teamId)).toEqual({ items: [], balls: 'few' }));
+    expect(screen.getByText('Balones: pocos · sin material')).toBeTruthy();
+    await press(screen.getByText('Proponer entrenamiento'));
+    await screen.findByText(/Plan · \d+ de 90 min/);
+    await press(screen.getByText('Otra propuesta'));
+    await screen.findByText(/Plan · \d+ de 90 min/);
+    await press(screen.getByText('Guardar entrenamiento'));
+    await waitFor(async () => expect((await listTrainings(db, teamId)).length).toBe(1));
+    const plan = JSON.parse((await listTrainings(db, teamId))[0].drills) as { drillId: string }[];
+    expect(plan.length).toBeGreaterThan(2);
+    for (const p of plan) expect(canDoWithKit(drillById(p.drillId)!, { items: [], balls: 'few' })).toBe(true);
   });
 });
 

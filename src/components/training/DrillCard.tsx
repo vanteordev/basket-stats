@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TOPIC_LABELS } from '@/lib/stats/analysis';
 import { PHASE_LABELS, type Drill } from '@/lib/training/drills';
+import { needLabel } from '@/lib/training/equipment';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
 
 /** Tarjeta de ejercicio (biblioteca y planificador). Tocar = ver el detalle. */
@@ -19,6 +20,7 @@ export default function DrillCard({ drill, minutes, right }: { drill: Drill; min
           {drill.maxPlayers ? `–${drill.maxPlayers}` : '+'} jugadores
         </Text>
         {drill.topics.length > 0 && <Text style={styles.topics}>{drill.topics.map((t) => TOPIC_LABELS[t]).join(', ')}</Text>}
+        {drill.equipment && drill.equipment.length > 0 && <Text style={styles.muted}>Material: {drill.equipment.map(needLabel).join(', ')}</Text>}
       </View>
       {right ?? <Ionicons name="chevron-forward" size={20} color={COLORS.textMuted} />}
     </Pressable>

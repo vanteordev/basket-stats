@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
+import { getSetting, setSetting } from '@/db/teams';
+import { parseKit, type Kit } from '@/lib/training/equipment';
 import type { PlanItem } from '@/lib/training/planner';
 
 export type Training = {
@@ -44,4 +46,17 @@ export async function getTraining(db: SQLiteDatabase, id: string) {
 
 export async function deleteTraining(db: SQLiteDatabase, id: string) {
   await db.runAsync('DELETE FROM trainings WHERE id = ?', [id]);
+}
+
+// --- Material del equipo (para filtrar ejercicios) ---------------------------------
+
+const kitKey = (teamId: string) => `training_kit:${teamId}`;
+
+/** Material que tiene el equipo; si nunca se ha elegido, se supone que hay de todo */
+export async function getKit(db: SQLiteDatabase, teamId: string): Promise<Kit> {
+  return parseKit(await getSetting(db, kitKey(teamId)));
+}
+
+export async function saveKit(db: SQLiteDatabase, teamId: string, kit: Kit) {
+  await setSetting(db, kitKey(teamId), JSON.stringify(kit));
 }

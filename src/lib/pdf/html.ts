@@ -9,7 +9,9 @@ import type { Insight } from '@/lib/stats/analysis';
 import type { StatKey } from '@/lib/stats/catalog';
 import { visibleColumns } from '@/lib/stats/columns';
 import { shotsByZone, ZONE_LABELS, type Zone } from '@/lib/stats/court';
+import { compareRows, type RankItem } from '@/lib/stats/charts';
 import type { Box, ShotPoint } from '@/lib/stats/engine';
+import { CHART_CSS, columnsHtml, compareHtml, leadSvgHtml, rankedHtml, ringsHtml, splitHtml } from './charts';
 
 /** Escapa texto para meterlo en HTML */
 export function esc(s: string | number | null | undefined): string {
@@ -34,7 +36,7 @@ const page = (title: string, color: string, body: string) => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
   @page { margin: 28px; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; font-size: 11px; margin: 0; }
   header { display: flex; align-items: center; gap: 14px; border-bottom: 4px solid ${esc(color)}; padding-bottom: 10px; margin-bottom: 14px; }
   header img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
@@ -57,6 +59,7 @@ const page = (title: string, color: string, body: string) => `<!doctype html>
   li.bad { color: #B3261E; } li.good { color: #2E7D32; }
   .photo { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; }
   footer { margin-top: 18px; color: #999; font-size: 9px; text-align: center; }
+${CHART_CSS}
 </style></head><body>${body}<footer>Generado con Basket Stats · ${esc(new Date().toLocaleDateString('es-ES'))}</footer></body></html>`;
 
 const headerHtml = (t: TeamHeader, title: string) => `
@@ -104,7 +107,20 @@ export type MatchReportData = {
   enabled: readonly StatKey[];
   insights: readonly Insight[];
   shots: readonly ShotPoint[];
+  /** Marcador acumulado canasta a canasta (gráfica de evolución) */
+  scoreFlow?: readonly { us: number; them: number }[];
 };
+
+/** Los que más puntos han hecho, a partir de las filas de la tabla */
+const rankFromRows = (rows: readonly TableRow[], limit = 6): RankItem[] =>
+  rows
+    .filter((r) => r.box.pts > 0)
+    .sort((a, b) => b.box.pts - a.box.pts)
+    .slice(0, limit)
+    .map((r) => ({ key: r.label, label: r.label, value: r.box.pts }));
+
+/** ¿Hay estadística de tiro del rival? */
+const hasShots = (b: Box) => b.fg2a + b.fg3a + b.fta > 0;
 
 export function matchReportHtml(d: MatchReportData): string {
   const periodTable = `<table><thead><tr><th class="l"></th>${d.periods.map((p) => `<th>${esc(p.label)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
@@ -120,6 +136,10 @@ export function matchReportHtml(d: MatchReportData): string {
 <p class="center sub">${esc(d.dateText)} · ${d.isHome ? 'Local' : 'Visitante'} · ${esc(d.matchTypeText)}</p>
 <div class="score">${esc(d.team.name)} ${d.us.pts} – ${d.them.pts} ${esc(d.opponent)}</div>
 <h2>Parciales</h2>${periodTable}
+<h2>Gráficas</h2>
+<div class="charts">${ringsHtml(d.us, d.opponentMode === 'marcador' ? null : d.them)}${splitHtml(d.us)}</div>
+<div class="charts" style="margin-top:12px">${compareHtml(compareRows(d.us, d.them, d.enabled, d.opponentMode), d.team.name, d.opponent)}${rankedHtml(rankFromRows(d.players), 'Anotadores')}</div>
+${d.scoreFlow && d.scoreFlow.length > 1 ? `<div class="charts" style="margin-top:12px">${leadSvgHtml(d.scoreFlow)}</div>` : ''}
 <h2>Análisis</h2>${insightsHtml(d.insights)}
 <h2>${esc(d.team.name)}</h2>${boxTableHtml(d.players, d.enabled, { label: 'Equipo', box: d.us })}
 <h2>${esc(d.opponent)}</h2>${opp}
@@ -156,6 +176,8 @@ export function playerReportHtml(d: PlayerReportData): string {
 <h2>Datos</h2><div class="grid">${facts}</div>
 <h2>Temporada ${esc(d.seasonName)} · ${d.games} ${d.games === 1 ? 'partido' : 'partidos'}</h2>
 ${d.games > 0 ? boxTableHtml([{ label: 'Promedio', box: d.total, games: d.games }], d.enabled, { label: 'Total', box: d.total }, false, '') : '<p class="sub">Todavía no ha jugado partidos esta temporada.</p>'}
+${d.games > 0 ? `<h2>Gráficas</h2><div class="charts">${ringsHtml(d.total, null, 'Tiro en la temporada')}${splitHtml(d.total)}</div>` : ''}
+${d.log.length > 1 ? `<div class="charts" style="margin-top:12px">${columnsHtml([...d.log].reverse().map((g) => g.box.pts), [...d.log].reverse().map((_, i) => `J${i + 1}`), 'Puntos por partido')}</div>` : ''}
 ${d.log.length ? `<h2>Partido a partido</h2>${boxTableHtml(d.log, d.enabled, undefined, false, 'Partido')}` : ''}
 ${zonesHtml(d.shots)}
 ${d.notes ? `<h2>Notas</h2><p>${esc(d.notes)}</p>` : ''}`;
@@ -188,6 +210,9 @@ export function seasonReportHtml(d: SeasonReportData): string {
   <div class="tile"><b>${d.games ? (d.us.pts / d.games).toFixed(1).replace('.', ',') : '—'}</b>Pts a favor</div>
   <div class="tile"><b>${d.games ? (d.them.pts / d.games).toFixed(1).replace('.', ',') : '—'}</b>Pts en contra</div>
 </div>
+<h2>Gráficas</h2>
+<div class="charts">${ringsHtml(d.us, hasShots(d.them) ? d.them : null, 'Tiro en la temporada')}${splitHtml(d.us)}</div>
+<div class="charts" style="margin-top:12px">${columnsHtml([...d.results].reverse().map((r) => r.us - r.them), [...d.results].reverse().map((_, i) => `J${i + 1}`), 'Diferencia de puntos por partido', true)}${rankedHtml(rankFromRows(d.players), 'Anotadores (puntos totales)')}</div>
 <h2>Análisis</h2>${insightsHtml(d.insights)}
 <h2>Jugadores (promedios)</h2>${boxTableHtml(d.players, d.enabled)}
 <h2>Resultados</h2><table><thead><tr><th class="l">Fecha</th><th class="l">Rival</th><th>Resultado</th><th></th></tr></thead><tbody>${results}</tbody></table>`;
