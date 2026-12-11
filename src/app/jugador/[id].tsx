@@ -20,11 +20,13 @@ import {
   type Player,
 } from '@/db/players';
 import { ageOn, formatDisplayDate } from '@/lib/dates';
-import { loadPlayerMatches } from '@/db/stats';
+import { loadPlayedMatches, loadPlayerMatches } from '@/db/stats';
 import { sharePlayerPdf } from '@/lib/pdf/share';
 import { visibleColumns } from '@/lib/stats/columns';
-import { aggregatePlayers, commonStats, type PlayerSeason } from '@/lib/stats/season';
-import { ShotChart } from '@/components/stats/StatsViews';
+import { aggregatePlayers, aggregateTeam, commonStats, type PlayerSeason } from '@/lib/stats/season';
+import { compareWithReference, previousSeason, referenceOf, weakPoints, weakPointsEmpty, type ReferenceKind, type ShootingData } from '@/lib/stats/reference';
+import { InsightList, ReferenceGrid, ShotChart } from '@/components/stats/StatsViews';
+import { ChipGroup } from '@/components/form';
 import type { StatKey } from '@/lib/stats/catalog';
 import { playerFullName } from '@/lib/text';
 import { COLORS, createStyles, RADIUS, SPACING } from '@/theme';
@@ -36,6 +38,9 @@ type Data = {
   /** Temporada que se está viendo, calculada a partir de los partidos */
   season: PlayerSeason;
   enabled: StatKey[];
+  /** Referencias para comparar (PROYECTO.md §15): el equipo esta temporada y el jugador la anterior */
+  teamRef: ShootingData;
+  prevRef: { name: string; data: ShootingData } | null;
 };
 
 /**
@@ -47,26 +52,33 @@ export default function FichaJugador() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { team, season } = useCurrentTeam();
   const [data, setData] = useState<Data | null>(null);
+  const [refKind, setRefKind] = useState<ReferenceKind>('equipo');
 
   // Recargar al volver de "Editar" (y salir si el jugador se ha borrado)
   useFocusEffect(
     useCallback(() => {
       if (!id || !season) return;
       let active = true;
-      Promise.all([getPlayer(db, id), getPlayerNumber(db, id, season.id), listPlayerSeasons(db, id), loadPlayerMatches(db, id)]).then(
-        ([player, number, seasons, matches]) => {
+      Promise.all([getPlayer(db, id), getPlayerNumber(db, id, season.id), listPlayerSeasons(db, id), loadPlayerMatches(db, id), loadPlayedMatches(db, season.id)]).then(
+        ([player, number, seasons, matches, teamMatches]) => {
           if (!active) return;
           if (!player) {
             router.back();
             return;
           }
           const inSeason = matches.filter((m) => m.seasonId === season.id);
+          const team = aggregateTeam(teamMatches);
+          const prevSeason = previousSeason(seasons, season.id);
+          const prevMatches = prevSeason ? matches.filter((m) => m.seasonId === prevSeason.season_id) : [];
+          const prev = prevMatches.length ? aggregatePlayers(prevMatches, [id])[id] : null;
           setData({
             player,
             number,
             seasons,
             season: aggregatePlayers(inSeason, [id])[id],
             enabled: inSeason.length > 0 ? commonStats(inSeason) : ['tiros'],
+            teamRef: { total: team.us, shots: team.shots },
+            prevRef: prev && prev.games > 0 && prevSeason ? { name: prevSeason.name, data: prev } : null,
           });
         },
       );
@@ -84,7 +96,14 @@ export default function FichaJugador() {
     );
   }
 
-  const { player, number, seasons, season: ps, enabled } = data;
+  const { player, number, seasons, season: ps, enabled, teamRef, prevRef } = data;
+  // Comparación con la referencia y puntos débiles (sin temporada anterior, siempre el equipo)
+  const kind: ReferenceKind = refKind === 'anterior' && prevRef ? 'anterior' : 'equipo';
+  const refData = kind === 'anterior' && prevRef ? prevRef.data : teamRef;
+  const refText = referenceOf(kind, prevRef?.name);
+  const byZone = enabled.includes('shot_map') && ps.shots.length > 0;
+  const metrics = compareWithReference(ps, refData, byZone);
+  const weak = weakPoints(metrics, refText);
   const cols = visibleColumns(enabled);
   const col = (key: string) => cols.find((c) => c.key === key);
   const avgOf = (key: string) => (ps.games > 0 && col(key) ? col(key)!.value(ps.total, ps.games) : null);
@@ -115,6 +134,7 @@ export default function FichaJugador() {
         enabled,
         shots: ps.shots,
         notes: player.notes,
+        comparison: ps.games > 0 ? { title: `Comparado con la media ${refText}`, metrics, weakPoints: weak.length ? weak : [weakPointsEmpty(metrics)] } : null,
       });
     } catch (e) {
       console.error('[Ficha] PDF', e);
@@ -213,6 +233,26 @@ export default function FichaJugador() {
         <View style={styles.block}>
           <Text style={styles.blockTitle}>Mapa de tiro {season.name}</Text>
           <ShotChart shots={ps.shots} />
+        </View>
+      )}
+
+      {/* --- Comparado con una referencia y puntos débiles (PROYECTO.md §15) --- */}
+      {ps.games > 0 && (
+        <View style={styles.block}>
+          <Text style={styles.blockTitle}>Comparado con</Text>
+          {prevRef && (
+            <ChipGroup
+              options={[
+                { value: 'equipo', label: 'Media del equipo' },
+                { value: 'anterior', label: `Temporada ${prevRef.name}` },
+              ]}
+              value={kind}
+              onChange={(v) => v && setRefKind(v as ReferenceKind)}
+            />
+          )}
+          <ReferenceGrid metrics={metrics} refLabel={kind === 'equipo' ? 'equipo' : prevRef!.name} />
+          <Text style={styles.blockTitle}>Puntos débiles</Text>
+          <InsightList insights={weak.map((text, i) => ({ id: `debil-${i}`, tone: 'bad' as const, text }))} empty={weakPointsEmpty(metrics)} />
         </View>
       )}
 

@@ -367,6 +367,24 @@ describe('Ficha del jugador (pantalla)', () => {
     await waitFor(() => expect(Print.printToFileAsync).toHaveBeenCalled());
     expect((Print.printToFileAsync as jest.Mock).mock.calls[0][0].html).toContain('#4 Ana');
   });
+
+  it('comparado con la media del equipo y puntos débiles (en pantalla y en el PDF)', async () => {
+    const { players } = await finishedMatch();
+    setTestParams({ id: players[0] });
+    await renderScreen(<FichaJugador />);
+    expect(await screen.findByText('Comparado con')).toBeTruthy();
+    expect(screen.getByText('Puntos débiles')).toBeTruthy();
+    // Un solo partido con 3 tiros: no hay muestra suficiente y se dice
+    expect(screen.getAllByText('pocos tiros').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Faltan tiros para comparar/)).toBeTruthy();
+    // Sin temporada anterior no hay que elegir referencia
+    expect(screen.queryByText('Media del equipo')).toBeNull();
+    await press(screen.getByText('Ficha en PDF'));
+    await waitFor(() => expect(Print.printToFileAsync).toHaveBeenCalled());
+    const html = (Print.printToFileAsync as jest.Mock).mock.calls[0][0].html as string;
+    expect(html).toContain('Comparado con la media del equipo');
+    expect(html).toContain('Puntos débiles');
+  });
 });
 
 describe('Elige equipo (pantalla)', () => {

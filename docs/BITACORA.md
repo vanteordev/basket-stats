@@ -881,3 +881,18 @@ El usuario prueba el fondo blanco y la transición en el móvil (`npx expo start
   - **329, todas en verde.**
 - **Verificación:** `tsc` OK; `eslint` 0 problemas; `expo export` iOS 1494 / Android 1485 OK.
 - **Siguiente paso:** el usuario lo prueba en un partido (PRUEBAS.md §3, 18).
+
+### 2026-12-11 — Comparar con una referencia y puntos débiles (idea del reel 55)
+- **Qué y por qué:** el usuario aprobó el 2026-12-11 aplicar las ideas de reels apuntadas en PROYECTO.md §15 (reel 55 de `Proyectos/_inspiracion`: un entrenador con IA que comparaba a cada jugador con una referencia y encontraba sus puntos débiles). Claude decidió el detalle siguiendo la propuesta ya escrita, adaptado a todo local; queda a validar probándolo. Decisión completa en PROYECTO.md §15.
+- **Lógica pura** (`src/lib/stats/reference.ts`):
+  - `compareWithReference(jugador, referencia, porZonas)`: porcentaje del jugador y de la referencia, diferencia en puntos y nivel (`arriba`, `abajo`, `igual`, `pocos`) en las 4 zonas del mapa de tiro (o de 2 y triples si no hay mapa) y en tiros libres.
+  - `REFERENCE_RULES`: 5 intentos del jugador, 10 de la referencia, 5 puntos de diferencia, 3 frases.
+  - `weakPoints()`: frases de lo que más se aleja por debajo (empates: más intentos y luego el orden de la cancha). `weakPointsEmpty()` explica por qué no hay frases. `referenceOf()` ("del equipo", "de la temporada 2025-26"), `formatDiff()` ("+6", "−14", "=") y `previousSeason()`.
+- **Interfaz:**
+  - `src/components/stats/StatsViews.tsx`: `ReferenceGrid`, mapa de calor por zonas (fondo verde o rojo suave, icono de flecha y diferencia escrita; "pocos tiros" en gris). Verde y rojo solo para "por encima / por debajo", como manda `_comun/ESTILO.md`.
+  - `src/app/jugador/[id].tsx`: carga también los partidos de la temporada del equipo (`loadPlayedMatches` + `aggregateTeam`) y los del jugador en la temporada anterior; bloque "Comparado con" (con los botones "Media del equipo" / "Temporada X" solo si hay temporada anterior) y "Puntos débiles" (reutiliza `InsightList`).
+  - `src/lib/pdf/html.ts`: la ficha en PDF añade "Comparado con la media …" (zonas con la diferencia en color y escrita) y "Puntos débiles".
+- **Pruebas nuevas (11):** `__tests__/reference-test.ts` (10) y `screen-flows-test.tsx` (+1: bloque en la ficha con pocos tiros, sin elegir referencia y en el PDF).
+- **Verificación:** `jest` → **340 en verde**. `tsc` OK; `expo lint` 0 problemas; `expo export` iOS 3,8 MB / Android 3,9 MB OK.
+- **No hecho (a proponer al probarlo):** referencia escrita por el entrenador (media de la liga) y puntos débiles en el repaso del partido y en el análisis de temporada.
+- **Siguiente paso:** el usuario lo prueba con varios partidos (PRUEBAS.md §3, 19). Sigue pendiente el punto 18.

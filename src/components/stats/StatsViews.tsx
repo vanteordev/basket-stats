@@ -9,6 +9,7 @@ import type { StatKey } from '@/lib/stats/catalog';
 import { visibleColumns } from '@/lib/stats/columns';
 import { shotsByZone, ZONE_LABELS, type Zone } from '@/lib/stats/court';
 import { formatMinutes, type Box, type LineupStats, type ShotPoint } from '@/lib/stats/engine';
+import { formatDiff, type Level, type Metric } from '@/lib/stats/reference';
 import { COLORS, createStyles, MAX_CONTENT_WIDTH, RADIUS, SPACING } from '@/theme';
 
 // --- Box score -------------------------------------------------------------------
@@ -119,6 +120,45 @@ const TONE = {
   good: { icon: 'checkmark-circle', color: COLORS.success },
   info: { icon: 'information-circle', color: COLORS.textMuted },
 } as const;
+
+const LEVEL: Record<Level, { icon: React.ComponentProps<typeof Ionicons>['name']; color: string; bg: string; text: string }> = {
+  arriba: { icon: 'arrow-up-circle', color: COLORS.success, bg: 'rgba(36,138,61,0.12)', text: 'por encima' },
+  abajo: { icon: 'arrow-down-circle', color: COLORS.danger, bg: 'rgba(229,48,47,0.12)', text: 'por debajo' },
+  igual: { icon: 'remove-circle-outline', color: COLORS.textMuted, bg: COLORS.surface, text: 'parecido' },
+  pocos: { icon: 'ellipsis-horizontal-circle-outline', color: COLORS.textMuted, bg: COLORS.surface, text: 'pocos tiros' },
+};
+
+/**
+ * Mapa de calor por zonas frente a una referencia (PROYECTO.md §15): verde si está por encima, rojo
+ * si está por debajo, y siempre la cifra, la diferencia escrita y un icono (el color nunca va solo).
+ */
+export function ReferenceGrid({ metrics, refLabel }: { metrics: readonly Metric[]; refLabel: string }) {
+  return (
+    <View style={styles.zones}>
+      {metrics.map((m) => {
+        const l = LEVEL[m.level];
+        return (
+          <View
+            key={m.id}
+            style={[styles.zone, { backgroundColor: l.bg }]}
+            accessible
+            accessibilityLabel={`${m.label}: ${m.pct ?? 0}%, ${m.made} de ${m.attempts}. ${refLabel}: ${m.refPct ?? 0}%. ${l.text}`}
+          >
+            <Text style={styles.zoneLabel}>{m.label}</Text>
+            <Text style={styles.zoneValue}>{m.pct != null ? `${m.pct}%` : '—'}</Text>
+            <Text style={styles.zoneLabel}>
+              {m.made}/{m.attempts} · {refLabel} {m.refPct != null ? `${m.refPct}%` : '—'}
+            </Text>
+            <View style={styles.refDiff}>
+              <Ionicons name={l.icon} size={15} color={l.color} />
+              <Text style={[styles.zonePct, { color: l.color }]}>{m.level === 'pocos' ? l.text : `${formatDiff(m.diff)} · ${l.text}`}</Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 export function InsightList({ insights, empty }: { insights: readonly Insight[]; empty?: string }) {
   if (insights.length === 0) return <Text style={styles.muted}>{empty ?? 'Sin datos suficientes para el análisis.'}</Text>;
@@ -405,6 +445,12 @@ const styles = createStyles({
   zoneLabel: {
     color: COLORS.textMuted,
     fontSize: 12,
+  },
+  refDiff: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   zonePct: {
     color: COLORS.primary,

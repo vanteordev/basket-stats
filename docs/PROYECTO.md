@@ -506,7 +506,7 @@ basket-stats/
 │  │  ├─ teams.ts          ← equipos, temporadas (listar/crear copiando plantilla/borrar), ajustes, borrar todo
 │  │  ├─ players.ts        ← jugadores y plantillas por temporada, posiciones, mano
 │  │  └─ matches.ts        ← partidos, convocatoria, tipos, modos de rival, plantillas de stats
-│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, fullCourt, compare, resultCard, charts (PURAS)
+│  ├─ lib/stats/           ← catalog, events, engine, live, season, analysis, columns, court, fullCourt, compare, reference, resultCard, charts (PURAS)
 │  ├─ lib/pdf/             ← html.ts (plantillas) + charts.ts (gráficas en SVG), puras, + share.ts (PDF y Compartir)
 │  ├─ lib/training/        ← drills (biblioteca) + warmups (calentamientos con fuente) + equipment (material) + planner (puro)
 │  ├─ lib/video.ts         ← enlaces y sincronización de vídeo (puro)
@@ -613,3 +613,26 @@ Ayuda/preguntas frecuentes, contacto (email), valorar la app, textos legales, en
 
 ### Orden recomendado
 1 → 2 → 3 → 4 → 5 → 6 → 7 (con esto la app ya sirve en un partido real) → 10 (antes de la beta, para que nadie pierda datos) → 8 → 11 → 9 → 12 → 13.
+
+## 15. Comparar con una referencia y puntos débiles (decidido por Claude el 2026-12-11 tras el OK del usuario a la idea; a validar probándolo)
+
+Origen: reel 55 de `Proyectos/_inspiracion` (un "entrenador de tenis con IA" que comparaba los golpes de dos amigos con
+los de profesionales y encontraba los puntos débiles de cada uno). El usuario aprobó el 2026-12-11 aplicarlo; el
+detalle lo decidió Claude siguiendo la propuesta, adaptado a la regla de todo local (sin vídeo ni IA externa).
+
+- **Dónde:** ficha del jugador, bloque **"Comparado con"** después del mapa de tiro (solo si ha jugado partidos esta
+  temporada), y en el **PDF de la ficha**.
+- **Referencias:** la **media del equipo** en la temporada (todos los tiros del equipo) y, si el jugador tiene
+  **temporada anterior**, él mismo en esa temporada (se elige con dos botones; sin temporada anterior no se pregunta).
+- **Qué se compara:** porcentajes de tiro. Con mapa de tiro, las **4 zonas** (pintura, media distancia, triple
+  esquina, triple frontal); sin él, **tiros de 2 y triples**. Siempre los **tiros libres**.
+- **Mapa de calor por zonas:** cada zona en verde si está 5 puntos o más por encima de la referencia, en rojo si está
+  5 o más por debajo, neutra si se parece y gris con "pocos tiros" si el jugador tiene menos de 5 intentos o la
+  referencia menos de 10. Siempre con la cifra, la diferencia escrita ("−14") y un icono: el color nunca va solo.
+- **Puntos débiles:** como mucho **3 frases** con lo que más se aleja por debajo, con las cifras reales ("Tira el 38% en
+  triples desde la esquina (5 de 13), frente al 52% del equipo."). Si no hay nada por debajo o faltan tiros, se dice.
+- **Reglas fijas** en `src/lib/stats/reference.ts` (`REFERENCE_RULES`: 5 intentos, 10 de la referencia, 5 puntos, 3
+  frases). Pruebas en `__tests__/reference-test.ts`.
+- **No hecho (proponer si lo pide al probarlo):** una referencia que escriba el entrenador (por ejemplo, la media de la
+  liga; necesitaría guardarla en la base de datos) y llevar los puntos débiles al repaso del partido y al análisis de
+  temporada.

@@ -9,6 +9,7 @@ import type { Insight } from '@/lib/stats/analysis';
 import type { StatKey } from '@/lib/stats/catalog';
 import { visibleColumns } from '@/lib/stats/columns';
 import { shotsByZone, ZONE_LABELS, type Zone } from '@/lib/stats/court';
+import { formatDiff, type Metric } from '@/lib/stats/reference';
 import { compareRows, type RankItem } from '@/lib/stats/charts';
 import { valuation, type Box, type ShotPoint } from '@/lib/stats/engine';
 import { CHART_CSS, columnsHtml, compareHtml, leadSvgHtml, rankedHtml, ringsHtml, splitHtml } from './charts';
@@ -177,6 +178,21 @@ export type PlayerReportData = {
   enabled: readonly StatKey[];
   shots: readonly ShotPoint[];
   notes: string | null;
+  /** Comparado con una referencia y puntos débiles (PROYECTO.md §15) */
+  comparison?: { title: string; metrics: readonly Metric[]; weakPoints: readonly string[] } | null;
+};
+
+const comparisonHtml = (c: PlayerReportData['comparison']) => {
+  if (!c) return '';
+  const color = (m: Metric) => (m.level === 'arriba' ? '#248A3D' : m.level === 'abajo' ? '#E5302F' : '#6E6E73');
+  const word = (m: Metric) => (m.level === 'arriba' ? 'por encima' : m.level === 'abajo' ? 'por debajo' : m.level === 'igual' ? 'parecido' : 'pocos tiros');
+  const tiles = c.metrics
+    .map(
+      (m) =>
+        `<div class="tile"><b>${m.pct != null ? `${m.pct}%` : '—'}</b>${esc(m.label)} · ${m.made}/${m.attempts}<br>Referencia ${m.refPct != null ? `${m.refPct}%` : '—'} · <span style="color:${color(m)};font-weight:700">${m.level === 'pocos' ? word(m) : `${formatDiff(m.diff)} ${word(m)}`}</span></div>`,
+    )
+    .join('');
+  return `<h2>${esc(c.title)}</h2><div class="grid">${tiles}</div><h2>Puntos débiles</h2><ul>${c.weakPoints.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`;
 };
 
 export function playerReportHtml(d: PlayerReportData): string {
@@ -194,6 +210,7 @@ ${d.games > 0 ? `<h2>Gráficas</h2><div class="charts">${ringsHtml(d.total, null
 ${d.log.length > 1 ? `<div class="charts" style="margin-top:12px">${columnsHtml([...d.log].reverse().map((g) => g.box.pts), [...d.log].reverse().map((_, i) => `J${i + 1}`), 'Puntos por partido')}</div>` : ''}
 ${d.log.length ? `<h2>Partido a partido</h2>${boxTableHtml(d.log, d.enabled, undefined, false, 'Partido')}` : ''}
 ${zonesHtml(d.shots)}
+${comparisonHtml(d.comparison)}
 ${d.notes ? `<h2>Notas</h2><p>${esc(d.notes)}</p>` : ''}`;
   return page(`Ficha de ${d.fullName}`, d.team.color, body);
 }
